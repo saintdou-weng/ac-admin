@@ -170,8 +170,16 @@ function kpiRel(el,p){var tb=paneTable(el);if(!tb)return recRel(el,p);var M=tmod
  var g=pick(/客戶|customer|buyer/i)||ec[0];
  if(c){var tr2='';paneTables(el).some(function(t){if(t===tb)return false;var P=tmodel(t);if(!P||!/日期|date|期間|月|年|週|period/i.test(P.hs[0]||''))return false;var pc2=/usd|金額|\$|amount/i.test(lab+p.v)?usdCol(P):pcsCol(P)||P.cols.filter(function(x){return x.numeric&&nz(x.h)===nz(c.h);})[0];if(!pc2)return false;tr2=trendHtml(P,pc2);return true;});return tr2+topHtml(M,c,'最大的幾筆')+(g?groupHtml(M,g.c,g.e,'依'+g.e[1]+'分',6):'');}
  return g?groupHtml(M,g.c,g.e,'依'+g.e[1]+'分'):topHtml(M,M.cols.filter(function(c){return c.numeric;})[0]||{vals:[]},'最大的幾筆');}
-function kpiSec(it,k,first){var p=kpiParts(it);
+/* v4（2026-11-29 Paul）點某一組卡片上的「人數」→ 直接列出那組當天的出勤人員（PSJHR），點人開員工卡 */
+function psjlLoad(){if(G.PSJLinks||document.getElementById('psjLinksJs'))return;var x=document.createElement('script');x.id='psjLinksJs';x.src='https://saintdou-weng.github.io/PSJERP/psj-links.js?v=7';x.async=true;(document.head||document.documentElement).appendChild(x);}
+function staffCtx(it,p){try{if(!/人數|人力|人员|人員|worker|manpower|operator|headcount/i.test((p.l||'')+' '+(p.s||'')))return null;var line='',n=it;
+  for(var up=0;n&&up<7&&!line;up++){n=n.parentElement;if(!n)break;var hs=n.querySelectorAll('h1,h2,h3,h4,b,strong,.title,[class*=title],[class*=name]');for(var j=0;j<hs.length&&j<6;j++){var m=String(hs[j].textContent||'').match(/\b(?:LINE|L)\s*0*(\d{1,2})\b/i);if(m){line='LINE'+(+m[1]);break;}}}
+  if(!line)return null;var d='';[].some.call(document.querySelectorAll('input[type=date],input,select'),function(f){var v=String(f.value||'');if(f.offsetParent!==null&&/^20\d\d-\d\d-\d\d$/.test(v)){d=v;return true;}return false;});
+  if(!d)d=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);return {line:line,from:d,to:d};}catch(e){return null;}}
+function staffMount(root){try{var ns=root.querySelectorAll('.pkn-staff:not([data-done])');if(!ns.length)return;if(!G.PSJLinks||!G.PSJLinks.mount){psjlLoad();setTimeout(function(){staffMount(root);},700);return;}[].forEach.call(ns,function(n){n.setAttribute('data-done','1');G.PSJLinks.mount(n,JSON.parse(n.getAttribute('data-o')));});}catch(e){}}
+function kpiSec(it,k,first){var p=kpiParts(it);var so=staffCtx(it,p);if(so)psjlLoad();
  return '<section class="pkn-sec" data-i="'+k+'"><div class="pkn-sh"><b>📊 '+esc(p.l||p.v)+'</b><span>'+(k+1)+' / '+S.list.length+'</span></div><div class="pkn-big"><div class="pkn-bv">'+esc(p.v)+'</div>'+(p.s?'<div class="pkn-bs">'+esc(p.s)+'</div>':'')+'</div>'+
+  (so?'<div style="font-weight:800;margin:12px 14px 4px;font-size:14px">👥 '+esc(so.line+' · '+so.from)+' 出勤人員（PSJHR；點人看員工卡）</div><div class="pkn-staff" style="margin:0 10px" data-o="'+esc(JSON.stringify(so))+'"></div>':'')+
   (first&&S.list.length>1?'<div class="pkn-grid">'+S.list.map(function(o,i){var q=kpiParts(o);return '<button class="pkn-g'+(i===k?' on':'')+'" data-pk="'+i+'"><div class="pkn-gl">'+esc(q.l)+'</div><div class="pkn-gv">'+esc(q.v)+'</div></button>';}).join('')+'</div>':'')+(function(){var sm=null;try{if(typeof G.acSmartCard==='function')sm=G.acSmartCard(it,p.l||'',p.v||'','',p.s||'');}catch(e){}var r0=sm&&sm.filtered?'':kpiRel(it,p);return r0+smartHtml(sm,r0);})()+'</section>';}
 /* v3（2026-11-25 Paul：其他頁照入離職的方式——名單、分布、走勢都要，每條可點）*/
 function smartHtml(sm,r0){try{if(!sm||!sm.panes)return '';var want=(r0||'').length<400?['ppl','grp','num']:['ppl','num'];return sm.top+sm.panes.filter(function(x){return want.indexOf(x[0])>=0;}).map(function(x){return '<div class="pkn-sm"><div style="font-weight:800;margin:14px 14px 0;font-size:14px">'+x[1]+'</div>'+x[2]+'</div>';}).join('');}catch(e){return '';}}
@@ -202,12 +210,12 @@ function titleOf(k){var it=S.list[k];if(!it)return '';if(S.kind==='kpi'){var p=k
 function setHead(){var h=box.querySelector('.pkn-h');if(!h)return;h.querySelector('.pkn-t').innerHTML=titleOf(S.i);h.querySelector('.pkn-pos').textContent=(S.i+1)+' / '+S.list.length;var p=h.querySelector('[data-pk=p]'),n=h.querySelector('[data-pk=n]');if(p)p.disabled=S.i<=0;if(n)n.disabled=S.i>=S.list.length-1;
  if(S.kind==='row')try{S.list[S.i].scrollIntoView({block:'nearest'});}catch(e){}}
 function label(){var m=box.querySelector('.pkn-more');if(!m)return;var nx=S.list[last+1];m.innerHTML=nx?'⬇ 繼續往下滑：下一個 <b>'+titleOf(last+1)+'</b>':'— 已經是最後一個 —';}
-function add(){if(!S.list[last+1])return false;var m=box.querySelector('.pkn-more');m.insertAdjacentHTML('beforebegin',sec(last+1));last++;label();return true;}
+function add(){if(!S.list[last+1])return false;var m=box.querySelector('.pkn-more');m.insertAdjacentHTML('beforebegin',sec(last+1));last++;label();staffMount(box);return true;}
 function near(){var m=box.querySelector('.pkn-more');return m&&m.getBoundingClientRect().top<box.getBoundingClientRect().bottom+420;}
 function fill(){var n=0;while(near()&&n++<3&&add());}
 function draw(){if(!S.list[S.i])return;box.classList.toggle('dk',dark());base=last=S.i;
  box.innerHTML='<div class="pkn-h">'+(STK.length?'<button data-pk="b" aria-label="back" title="回上一層">↩</button>':'')+'<div class="pkn-t"></div><span class="pkn-pos"></span>'+(S.list.length>1?'<button data-pk="p" aria-label="prev" title="上一筆">▲</button><button data-pk="n" aria-label="next" title="下一筆">▼</button>':'')+'<button data-pk="x" aria-label="close">✕</button></div>'+(S.i>0?'<div class="pkn-up">▲ 往上滑看前面 '+S.i+' 筆</div>':'')+sec(S.i,true)+'<div class="pkn-more" data-pk="more"></div>';
- label();setHead();box.scrollTop=0;mask.classList.add('on');
+ label();setHead();box.scrollTop=0;mask.classList.add('on');staffMount(box);
  if(IO)IO.disconnect();if(G.IntersectionObserver){IO=new IntersectionObserver(function(es){if(es.some(function(x){return x.isIntersecting;}))fill();},{root:box,rootMargin:'0px 0px 420px 0px'});IO.observe(box.querySelector('.pkn-more'));}
  setTimeout(fill,50);}
 function openRows(tr){ui();setTimeout(function(){kfx(1,1);},0);STK=[];REG=[];var tb=tr.closest('tbody');S.kind='row';S.list=tb?[].filter.call(tb.rows,function(r){return r.classList.contains('pkn-row')&&r.offsetParent!==null;}):[tr];if(S.list.indexOf(tr)<0)S.list=[tr];S.i=Math.max(0,S.list.indexOf(tr));draw();}
