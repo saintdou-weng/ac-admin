@@ -89,3 +89,11 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 輔料（Hub 布料 → 輔料）改成大類卡片（線、拉鍊、鈕扣扣件、標籤、織帶鬆緊羅紋、襯棉、包裝、其他）＋卡片內小分類。
 - 待 Chrome：在 PROD 把 ACCESSORY_PHOTO_2.pdf（85 筆 DLBC 標籤）與機台表重新匯入／補匯，對照雲端已有張數（之前說只進 117 張的那份要一起查）。檔案在工作區 /home/claude/work/acc/。
 - 全平台巡檢：建議改排程每 4 天 1 個模組（清單見對話），排程建立被權限擋下，等 Paul 同意再建。
+
+## 2026-11-29 照片標準推到各平台
+- 共用元件（vrt-prod 為正本，各平台複製一份）：`vrt-photo-std-v1.js`（主照片／以前的標準照／類別標籤／一次刪一張／ZIP 匯出）、`vrt-mail-parse-v1.js`（.msg/.eml）、`vrt-photo-import-v1.js` v1.9.1、`vrt-photo-chart-v1.js`（= ac-gas-sec/shared/sec-photo-chart.js，沒有 SEC 也能用 → `VRTPhotoChart`）。
+- 資料欄位只「加」：`photos`（第一張＝主照片）、`photoHist`、`photoStage`；舊程式照常讀 `photos`。
+- 已接：SEC 消防、CCTV（詳細卡「🖼 照片管理」＋頁首「匯入照片／匯出照片 ZIP」）；SEC 保全人員只升級匯入格式（大頭照仍是換新）；GASCheck 資產（1 張主照片＋以前的標準照，元件按了才載入）；GA-EXP 工務設備／工具／水電登記簿（3 張）；PROD 機台／布／瑕疵原本就有（v4.63）。
+- 單張 JPG 匯入用檔名當編號；匯出的「編號_2」「編號_old1」再匯回會回到原位置。
+- 未在真頁面／雲端測過：照片歷史跟著雲端同步的大小（舊主照片多半已是 Drive 連結）；Chrome 未連線。
+- 還沒接：PSJHR 員工照、HRA Portal、Audit 的照片欄。
