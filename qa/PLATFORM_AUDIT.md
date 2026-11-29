@@ -117,3 +117,10 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 鑰匙頁：部門前面加圖示＋大類（管理部／生產部／宿舍）。
 - 器具工具：加 2025 清冊各區棧板（VRTPP）。
 - 找過沒找到：獨立的廚房設備清單、清潔用品清單（清冊裡的廚房／清潔項目已併進資產匯入檔）。
+
+## 2026-11-29 晚：設備／器具圖片破圖、照片、語言
+- 破圖原因：工廠數位地圖的 repo 叫 `PSJGAS`（大寫），網址寫成 `/psjgas/` → 404。改法：從地圖裁出 13 張項目圖放 `ac-ga-exp/img/fm/`、`vrt-prod/img/fm/`（腳本邏輯：preview 寬 1000 的座標裁切），原圖網址存 `refSheet`（大寫路徑）。
+- GA-EXP `ga-register.js`：`fixPhotos()` 雲端讀到後把舊網址換新（只換網址不刪照片）；`NM()/TR()` 名稱自動翻譯（`FAC_I18N.terms`）；新增「部門 dept」欄；清單地點／部門／負責人可點開清單；縮圖破掉顯示類別圖示。
+- GA-EXP `ga-usage.js`：司機車輛／叉車／發電機編輯加照片（新照變主照片、舊的進 photoHist、刪除一次一張要確認），清單有縮圖。
+- PROD `vrt-tools-base-v1.js` v1.2：`fix()` 換舊 refImg、補 name_en/name_km；頁面名稱與單位隨語言換，卡片加保管人、規格、日期。
+- 未在真頁面測：要 Chrome 連上後打開 facility.html（水電、設備）和器具工具確認雲端資料已換圖。棧板 9 項沒有地圖圖，要現場拍。
