@@ -83,3 +83,9 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - Admin OS 外籍相關 →「👤 完整檔案（只我看）」 apps/admin/expat_full.html（088ac0b）：同網域只讀各模組瀏覽器資料；本頁不存不傳。
 - 宿舍：搬出欄可填「?」＝已搬出日期待查（85155c1）。
 - 外籍住房歷史資料只在工作區 /home/claude/work/dorm/（不進 repo）。待 Chrome 連上：宿舍頁匯入→雲端同步；PSJHR #expat 帶入合約並上傳；三處真頁截圖給 Paul。
+
+## 2026-11-29 晚 照片／輔料
+- PROD 照片匯入 v1.7（vrt-prod 9dee64c）：PDF 有照片頁用 3.5 倍畫（ACCESSORY_PHOTO_2.pdf 85 張全切出、約 390px，原圖約 360px）；Excel 照片蓋到編號欄不再漏編號（B SHOP 機台表 325 台全對到編號＋照片，原圖只有約 270×138）。存檔大圖 1600／0.84、小圖 320／0.74。
+- 輔料（Hub 布料 → 輔料）改成大類卡片（線、拉鍊、鈕扣扣件、標籤、織帶鬆緊羅紋、襯棉、包裝、其他）＋卡片內小分類。
+- 待 Chrome：在 PROD 把 ACCESSORY_PHOTO_2.pdf（85 筆 DLBC 標籤）與機台表重新匯入／補匯，對照雲端已有張數（之前說只進 117 張的那份要一起查）。檔案在工作區 /home/claude/work/acc/。
+- 全平台巡檢：建議改排程每 4 天 1 個模組（清單見對話），排程建立被權限擋下，等 Paul 同意再建。
