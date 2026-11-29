@@ -77,3 +77,9 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 在住分兩張表：🏢 外籍宿舍（名單讀 Admin OS 外籍→合約的瀏覽器資料 vrt_employees/vrt_contracts/vrt_terminations，只讀；入職＝第一份合同起日、離職＝解約最後工作日）、🏘️ 當地宿舍（原表，沒房號的從歷史補）。
 - 🕘 房間歷史：本地＝已核准搬入／搬出自動配對；外籍＝手動／Excel 匯入，存 state.db().roomHist，同步雲端 tool dormitory_roomhist（後端不支援時只存本機）。🔀 換房：舊房自動在新入住日結束。刪除一次一筆、要確認。
 - 待辦：郵件整理的外籍歷史 13 筆在工作區 /home/claude/work/dorm/expat_room_history_from_email.xlsx（不能進 repo），等 Chrome 連上後在宿舍頁「📥 匯入」並觸發同步；之後到真頁確認合約名單與雲端同步。
+
+## 2026-11-29（下午）外籍三處串接
+- PSJHR #expat（psjhr 59bea3f）：🌏 外籍幹部。DB.expat 走 SYS 雲端（sheet EXPAT，rep expat）。不含薪資。自動帶 Admin OS 合約（不帶 salary）、HRA Portal 簽證到期、GASCheck 房號。照片壓縮進紀錄。刪人／刪照片一次一個要確認。
+- Admin OS 外籍相關 →「👤 完整檔案（只我看）」 apps/admin/expat_full.html（088ac0b）：同網域只讀各模組瀏覽器資料；本頁不存不傳。
+- 宿舍：搬出欄可填「?」＝已搬出日期待查（85155c1）。
+- 外籍住房歷史資料只在工作區 /home/claude/work/dorm/（不進 repo）。待 Chrome 連上：宿舍頁匯入→雲端同步；PSJHR #expat 帶入合約並上傳；三處真頁截圖給 Paul。
