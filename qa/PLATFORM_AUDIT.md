@@ -104,3 +104,10 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - GASCheck 資產：`photoRef` 同款沿用照片（照片分頁打編號，或一鍵給同名稱同型號沿用）。自製無編號品：一筆＋數量。
 - PROD：款式卡併入裁剪嘜架（cutting 近 12 個月）；portal 加 9 器具工具；PSJERP 選單加 p-tools；裁剪計劃分頁改名「裁剪嘜架」。
 - 未在真頁面測：雲端資料（真實問句筆數、真實款號 6137R 是否在裁剪雲端資料）。
+
+## 2026-11-29 深夜：設備基準＋BOM 對照成本
+- GA-EXP 設備／水電：`cfg.base`（facility.html）＋ ga-register `applyBase()`：雲端讀得到才補一次、固定 id、刪了不回來；照片先放工廠數位地圖的圖（psjgas/factory-map-assets）。
+- PROD 器具工具：`vrt-tools-base-v1.js`（29 筆：裁剪桌 10、輔助桌、車縫 1–10 線桌椅籃、樣本組、第 11 線、組別看板、棧板 3 種＝2024-11 包裝成品部盤點表）；`refImg` 當縮圖，拍實物照就換。
+- 公開 repo 不放人名；數量只放圖面估算與盤點表總數。
+- 款式 → 📊 BOM 對照成本（vrt_bom_cost_v1.html，讀 hub 的 VRT_REF.style ＋同裝置 PSJERP IDB：price、orders、ACC）。PSJERP 沒 ACC 時用 2026/1–10 費率 $0.0239／$0.0153 每分。
+- 未測：真實 BOM／PSJERP 資料、真雲端補基準。
