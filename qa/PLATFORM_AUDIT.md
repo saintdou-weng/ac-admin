@@ -72,3 +72,8 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 2026-11-29 Paul：所有平台都要有「日／週／月／年」或「月／年」歷史篩選；名單依時間：離職看離職日、產假／留停不列在當期名單。員工分組：PSJHR 組別優先，備註（中英柬：L1,3,5、ខ្សែ ១,៣、accessory、គ្រឿងតុបតែង…）為輔。
 - 2026-11-29 完成：共用員工卡 PSJLinks.empCard（psj-links v13，swipe-tabs 自動載入；PSJGAS CSP 已加白名單）、表格工號／姓名自動可點（psjhr、hra-pay、hra-portal 不套，有自己的員工卡）、KPI「保安／清潔／廚房／司機／機修／品管／裁剪／包裝／倉庫 人數」→ 當天名單、生產人員頁日／週／月／年。
 - 尚未：各平台自己的段落（PSJLinks.addSection：GASCheck 清潔區域、PSJGAS 宿舍／保安班表、Audit 培訓）；hub 各分段的日週月年；原始 7 模組的 2（樣品）、3（技能矩陣）、4（績效獎金）、5（機修耗材）、7（區域物品編號）。
+
+## 2026-11-29 宿舍：外籍／本地分開＋房間歷史（ac-gascheck 6495e73）
+- 在住分兩張表：🏢 外籍宿舍（名單讀 Admin OS 外籍→合約的瀏覽器資料 vrt_employees/vrt_contracts/vrt_terminations，只讀；入職＝第一份合同起日、離職＝解約最後工作日）、🏘️ 當地宿舍（原表，沒房號的從歷史補）。
+- 🕘 房間歷史：本地＝已核准搬入／搬出自動配對；外籍＝手動／Excel 匯入，存 state.db().roomHist，同步雲端 tool dormitory_roomhist（後端不支援時只存本機）。🔀 換房：舊房自動在新入住日結束。刪除一次一筆、要確認。
+- 待辦：郵件整理的外籍歷史 13 筆在工作區 /home/claude/work/dorm/expat_room_history_from_email.xlsx（不能進 repo），等 Chrome 連上後在宿舍頁「📥 匯入」並觸發同步；之後到真頁確認合約名單與雲端同步。
