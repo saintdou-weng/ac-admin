@@ -30182,6 +30182,44 @@ window.addEventListener('keyup', e => {
   if (map[e.code]) tour.keys.delete(map[e.code]);
 });
 
+// GPT-004c-camera：依模型實際外框（含宣禮塔）＋上下操作列安全區算鏡位，不再用假高度把鏡頭拉低。
+const FIT4 = new Set(['istanbul']);
+function fitBox4(m) {
+  const key = tour.mode; if (m._fit4 && m._fit4.key === key) return m._fit4.pts;
+  const box = new T.Box3(), tmp = new T.Box3(); m.root.updateMatrixWorld(true);
+  const v = V(0, 0, 0);   // 逐頂點取外框，地坪與廣場鋪面（離地 1.2 以下）不算，只框建築本體與宣禮塔
+  m.root.traverseVisible(o => { if (!o.isMesh || !o.geometry) return;
+    if (o.isInstancedMesh) { o.computeBoundingBox(); tmp.copy(o.boundingBox).applyMatrix4(o.matrixWorld); if (tmp.max.y > 1.2) box.union(tmp); return; }
+    const pa = o.geometry.attributes.position; if (!pa) return;
+    for (let k = 0; k < pa.count; k++) { v.fromBufferAttribute(pa, k).applyMatrix4(o.matrixWorld); if (v.y > 1.2) box.expandByPoint(v); } });
+  const a = box.min, b = box.max, pts = [];
+  for (const x of [a.x, b.x]) for (const y of [a.y, b.y]) for (const z of [a.z, b.z]) pts.push(V(x, y, z));
+  m._fit4 = { key, pts, c: box.getCenter(V(0, 0, 0)) }; return pts;
+}
+function safeBand4() {
+  const H = innerHeight || 800, W = innerWidth || 1200, rb = id => { const e = document.getElementById(id); return e && !e.hidden ? e.getBoundingClientRect() : null; };
+  let top = 12, bot = H - 12; const hd = document.querySelector('header')?.getBoundingClientRect(), tp = rb('lm4Top'), pn = rb('lm4Panel');
+  for (const r of [hd, tp]) if (r && r.height) top = Math.max(top, r.bottom + 10);
+  if (pn && pn.height && pn.top > H * .5) bot = Math.min(bot, pn.top - 10);
+  if (bot - top < H * .35) { top = H * .12; bot = H * .9; }
+  return { yTop: 1 - 2 * top / H, yBot: 1 - 2 * bot / H, xLim: 1 - 2 * 14 / W };
+}
+function fitCamera4(m, yaw, pitch, zoom, aspect) {
+  const pts = fitBox4(m), c = m._fit4.c, fov = 46, t = Math.tan(fov * Math.PI / 360), band = safeBand4();
+  const az = (m.az ?? .5) + yaw, el = clamp(.3 + pitch, .06, 1.38);
+  const e = V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+  const s = V(0, 1, 0).cross(e).normalize(), u = e.clone().cross(s).normalize();
+  const P = pts.map(p => { const q = p.clone().sub(c); return [q.dot(s), q.dot(u), q.dot(e)]; });
+  const fits = r => { let lo = -1e9, hi = 1e9;
+    for (const [x, y, z] of P) { const D = r - z; if (D <= .5 || Math.abs(x) / (D * t * aspect) > band.xLim) return null;
+      lo = Math.max(lo, y - band.yTop * D * t); hi = Math.min(hi, y - band.yBot * D * t); }
+    return lo <= hi ? (lo + hi) / 2 : null; };
+  let a = 1, b = 400; for (let i = 0; i < 40; i++) { const mid = (a + b) / 2; if (fits(mid) === null) a = mid; else b = mid; }
+  const r = b * 1.04, d = fits(r) ?? 0;
+  const target = c.clone().addScaledVector(u, d);
+  return { position: target.clone().addScaledVector(e, r * zoom), target, fov };
+}
+
 function buildingCamera4(yaw, pitch, zoom, aspect, dt = .016) {
   const m = models[tour.id]; if (!m) return { position: V(0, 12, 24), target: V(0, 4, 0), fov: 48 };
   const lv = m.levels[tour.floor] || m.levels[0];
@@ -30199,6 +30237,7 @@ function buildingCamera4(yaw, pitch, zoom, aspect, dt = .016) {
     const target = tour.walkPos.clone().add(V(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)).multiplyScalar(6));
     return { position: tour.walkPos.clone(), target, fov: 62 };
   }
+  if (m.whole && FIT4.has(m.id) && !(tour.focus && tour.mode === 'cut')) return fitCamera4(m, yaw, pitch, zoom, aspect);
   if (m.whole) { const f = tour.focus && tour.mode === 'cut', H = m.height || 20, r = (tour.mode === 'exterior' ? m.radius : (m.cutR || m.radius)) * (f ? .8 : tour.mode === 'exterior' ? 1.56 : 1.5) * zoom * Math.max(1, .76 / aspect);
     const az = (m.az ?? .5) + yaw, el = clamp((f ? .26 : .3) + pitch, .06, 1.38), ec = tour.mode === 'exterior' && m.extCenter ? m.extCenter : [0, 0], target = V(ec[0], f ? lv.y + lv.h * .5 : H * .5, ec[1]);
     return { position: target.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(r)), target, fov: 46 }; }
