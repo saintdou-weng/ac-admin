@@ -124,3 +124,9 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - GA-EXP `ga-usage.js`：司機車輛／叉車／發電機編輯加照片（新照變主照片、舊的進 photoHist、刪除一次一張要確認），清單有縮圖。
 - PROD `vrt-tools-base-v1.js` v1.2：`fix()` 換舊 refImg、補 name_en/name_km；頁面名稱與單位隨語言換，卡片加保管人、規格、日期。
 - 未在真頁面測：要 Chrome 連上後打開 facility.html（水電、設備）和器具工具確認雲端資料已換圖。棧板 9 項沒有地圖圖，要現場拍。
+
+## 2026-11-29 深夜：BOM＋成本重做、上方縮小
+- `vrt_bom_cost_v1.html` v1.1：PSJERP 10/28 起 BOM／單價／採購存在 `db_real_v5#bom`、`#price`、`#purchase`（舊版只讀 `db_real_v5` → BOM 空、料價空 → 毛利 80%）。現在 BOM 用 ERP W_COD550（款號 → 最近一張有 BOM 的訂單，期間內優先），單價 ERP→PO，單位換算（YD/M/PC/DZ/GRS/KG/LB）。成本＝主料＋副料＋工資（SMV÷效率×lpm）＋製費（50% 或 ACC）＋運費＋關稅（DDP）＋其他 0.02。價格條件存 localStorage `vrt_bc_terms`，預設 WPL DDP 運費 0.18、額外關稅 10%、基本稅 0（待 HTS）。⚠️：料費<售價 15%、毛利>45%、缺單價、單位不符、缺 SMV。
+- 生產平台款式分頁：`bomcost` 標「BOM＋成本（日週月年）」放前面，舊 BOM 頁改名「✏️ BOM 匯入／編輯」（id 仍 bom）。
+- 器具工具、鑰匙頁上方縮小。棧板圖用 map-012（木）、map-021（塑膠＋紙箱）。叉車、公司車、發電機在工廠數位地圖裡沒有圖。
+- 鑰匙／資產仍待 Chrome 匯入（已排 11/30 08:20 提醒）。
