@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<script src="../../shared/gate.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>外籍幹部完整檔案</title>
+<!-- 2026-11-29 Paul：Admin OS 外籍＝最終完整版（只 Paul 看）：結合 PSJHR 外籍資料（照片、個人資料、證件、年假）＋合約（含薪資）＋薪資單＋宿舍房號。
+     本頁不存任何資料、不上傳：薪資只讀這台瀏覽器裡 Admin OS 合約／薪資模組的資料，所以只有 Paul 的瀏覽器看得到薪資；別台電腦只會看到 PSJHR 那份（本來 HR 就看得到的）。 -->
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--ink:#1b2738;--mut:#6b7a8d;--line:#d5deea;--acc:#2563eb;--warn:#b45309;--crit:#b91c1c;--ok:#15803d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#1a1a19;--ink:#f0efec;--mut:#9b9a92;--line:#2e2e2b;--acc:#60a5fa}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px}
+.top h1{font-size:17px;margin:0}.top .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;padding:0 14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:130px}.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--mut)}
+.note{margin:10px 14px;font-size:12px;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:8px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;padding:6px 14px 30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.card.left{opacity:.6}
+.hd{display:flex;gap:12px;align-items:center}.ph{width:76px;height:76px;border-radius:50%;object-fit:cover;flex:none;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:32px;cursor:zoom-in}
+.hd b{font-size:17px}.mut{color:var(--mut);font-size:12px}
+.room{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:1px 8px;font-weight:700;font-size:13px}
+h3{font-size:13px;margin:14px 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}.kv span:nth-child(odd){color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mut);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;border-radius:6px;padding:0 6px;font-size:11.5px;font-weight:700}.chip.w{background:#fef3c7;color:var(--warn)}.chip.x{background:#fee2e2;color:var(--crit)}.chip.o{background:#dcfce7;color:var(--ok)}
+.tw{overflow-x:auto}
+.empty{padding:30px 14px;color:var(--mut)}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:99;cursor:zoom-out}#zoom img{max-width:92vw;max-height:88vh;border-radius:12px}
+</style>
+</head>
+<body>
+<div class="top"><h1 id="ttl">👤 外籍幹部完整檔案</h1><span class="sp"></span>
+  <label class="mut"><input type="checkbox" id="showLeft"> <span id="lLeft">含已離職</span></label>
+  <button class="btn" id="reload">🔄</button><button class="btn" id="lang">EN</button></div>
+<div class="kpis" id="kpis"></div>
+<div class="note" id="note"></div>
+<div class="grid" id="grid"></div>
+<div id="zoom"><img alt=""></div>
+<script>
+(function(){
+'use strict';
+let lang=(()=>{try{const v=JSON.parse(localStorage.getItem('ac_admin_lang')||'"zh"');return v==='zh'?'zh':'en'}catch(e){return 'zh'}})();
+const L=(zh,en)=>lang==='zh'?zh:en;
+const $=id=>document.getElementById(id);
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const NN=v=>String(v==null?'':v).toLowerCase().replace(/[\s.\-_()（）]/g,'');
+const same=(a,b)=>{const x=NN(a),y=NN(b);return !!x&&!!y&&(x===y||(Math.min(x.length,y.length)>=3&&(x.indexOf(y)===0||y.indexOf(x)===0)))};
+const d10=v=>String(v||'').slice(0,10);
+const today=(()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())})();
+const lim60=(()=>{const d=new Date(Date.now()+60*864e5),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())})();
+const due=d=>!d?'—':d<today?`<span class="chip x">${L('已過期','Expired')} ${E(d)}</span>`:d<=lim60?`<span class="chip w">${L('快到期','Due')} ${E(d)}</span>`:E(d);
+const money=v=>v===''||v==null||isNaN(+v)?'—':'$'+(+v).toLocaleString('en-US',{maximumFractionDigits:2});
+/* PSJHR（同網域 IndexedDB，只讀） */
+function psjhr(){return new Promise(res=>{try{const rq=indexedDB.open('psjhr');rq.onupgradeneeded=()=>{try{rq.transaction.abort()}catch(e){}res({})};rq.onerror=()=>res({});
+  rq.onsuccess=()=>{const db=rq.result;try{if(!db.objectStoreNames.contains('kv')){db.close();return res({})}const g=db.transaction('kv','readonly').objectStore('kv').get('db_v1');g.onsuccess=()=>{db.close();const d=g.result||{};res(d.expat||{})};g.onerror=()=>{db.close();res({})}}catch(e){db.close();res({})}}}catch(e){res({})}})}
+async function build(){
+  const X=await psjhr(),Emp=ls('vrt_employees')||{},Con=ls('vrt_contracts')||{},Ter=ls('vrt_terminations')||{},Pay=(ls('vrt3')||{}).expats||[],Dorm=ls('vrt_dorm_hub_v2')||{},Lv=ls('VRT_LEAVE_DATA_V4');
+  const rh=(Array.isArray(Dorm.roomHist)?Dorm.roomHist:[]).filter(h=>h&&!h._deleted&&h.kind==='expat');
+  const P=[];
+  Object.values(X).filter(r=>r&&!r._deleted).forEach(r=>P.push({hr:r,name:r.name}));
+  Object.values(Emp).forEach(e=>{if(!e||!e.name)return;let p=P.find(x=>(x.hr&&x.hr.adminId===e.id)||same(x.name,e.name)||(x.hr&&(same(x.hr.nick,e.name)||(e.passport&&x.hr.passport&&NN(x.hr.passport)===NN(e.passport)))));if(!p){p={name:e.name};P.push(p)}p.emp=e});
+  P.forEach(p=>{const names=[p.name,p.hr&&p.hr.nick,p.hr&&p.hr.nameZh,p.emp&&p.emp.name].filter(Boolean);const hit=n=>names.some(x=>same(x,n));
+    p.cons=p.emp?Object.values(Con).filter(c=>c&&c.empId===p.emp.id).sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate))):[];
+    p.term=p.emp?Object.values(Ter).filter(t=>t&&t.empId===p.emp.id).sort((a,b)=>String(a.lastDay).localeCompare(String(b.lastDay))).pop():null;
+    p.pay=Pay.filter(r=>r&&hit(r.name)).sort((a,b)=>String(b.period||'').localeCompare(String(a.period||'')));
+    p.rooms=rh.filter(h=>hit(h.name)).sort((a,b)=>String(b.from||'').localeCompare(String(a.from||'')));
+    p.room=(p.rooms.find(h=>!h.to||(h.to!=='?'&&h.to>=today))||{}).room||(p.hr&&p.hr.room)||'';
+    p.leave=(p.term&&d10(p.term.lastDay))||(p.hr&&p.hr.leaveDate)||'';p.left=!!(p.leave&&p.leave<today);
+    p.lv=Lv&&Lv.settings&&hit(Lv.settings.name)?Lv:null;});
+  return {P,src:{hr:Object.keys(X).length,con:Object.keys(Emp).length,pay:Pay.length,room:rh.length}};
+}
+function card(p){const h=p.hr||{},e=p.emp||{},lc=p.cons[p.cons.length-1],lp=p.pay[0];
+  const photo=h.photo?`<img class="ph" src="${E(h.photo)}" alt="" data-z>`:`<div class="ph">👤</div>`;
+  const alT=h.alTotal!=null&&h.alTotal!==''?+h.alTotal:null;
+  let s=`<div class="card ${p.left?'left':''}"><div class="hd">${photo}<div style="min-width:0"><b>${E(p.name)}</b>${h.nameZh?` <span class="mut">${E(h.nameZh)}</span>`:''}<div class="mut">${E([h.position||e.position,h.nationality||e.nationality].filter(Boolean).join(' · '))}</div>${p.room?`<div>🛏 <span class="room">${E(p.room)}</span></div>`:''}</div></div>`;
+  s+=`<h3>🪪 ${L('個人資料','Personal')}</h3><div class="kv">`+[[L('護照號','Passport'),h.passport||e.passport],[L('生日','DOB'),h.dob],[L('電話','Phone'),h.phone],['Email',h.email],[L('緊急聯絡','Emergency'),h.emerg],[L('入職','Joined'),h.joinDate||(p.cons[0]&&d10(p.cons[0].startDate))],[L('離職','Left'),p.leave]].filter(x=>x[1]).map(x=>`<span>${x[0]}</span><span>${E(x[1])}</span>`).join('')+`</div>`;
+  s+=`<h3>🛂 ${L('證件到期','Documents')}</h3><div class="kv"><span>${L('護照','Passport')}</span><span>${due(h.passportExp)}</span><span>${L('簽證','Visa')}</span><span>${due(h.visaExp)}</span><span>${L('工作證','Work permit')}</span><span>${due(h.wpExp)}</span></div>`;
+  s+=`<h3>📄 ${L('合約（含薪資）','Contracts (with salary)')}</h3>`;
+  const cons=p.cons.length?p.cons.map(c=>({t:c.type,a:d10(c.startDate),b:d10(c.endDate),sal:c.salary})):(h.contracts||[]).map(c=>({t:c.type,a:c.start,b:c.end,sal:''}));
+  s+=cons.length?`<div class="tw"><table><tr><th>${L('類型','Type')}</th><th>${L('起','Start')}</th><th>${L('迄','End')}</th><th>${L('月薪','Salary')}</th></tr>${cons.slice().reverse().map((c,i)=>`<tr><td>${c.t==='probation'?L('試用','Probation'):L('正式','Regular')}</td><td>${E(c.a)}</td><td>${i===0&&!p.left?due(c.b):E(c.b)}</td><td class="n">${money(c.sal)}</td></tr>`).join('')}</table></div>`:`<div class="mut">—</div>`;
+  if(p.term)s+=`<div class="mut">👋 ${L('解約','Termination')}：${E(d10(p.term.lastDay))} ${E(p.term.reason||'')}</div>`;
+  s+=`<h3>💵 ${L('薪資單（最近 6 期）','Payroll (last 6)')}</h3>`;
+  s+=p.pay.length?`<div class="tw"><table><tr><th>${L('期間','Period')}</th><th>${L('底薪','Basic')}</th><th>${L('合計','Total')}</th><th>${L('實發','Net')}</th><th>${L('匯台','To TW')}</th><th>${L('當地','Local')}</th></tr>${p.pay.slice(0,6).map(r=>`<tr><td>${E(r.period||'')}</td><td class="n">${money(r.bas)}</td><td class="n">${money(r.tot)}</td><td class="n"><b>${money(r.act2)}</b></td><td class="n">${money(r.twd)}</td><td class="n">${money(r.cam)}</td></tr>`).join('')}</table></div>`:`<div class="mut">${L('這台瀏覽器沒有薪資單資料','No payroll data in this browser')}</div>`;
+  s+=`<h3>🌴 ${L('年假','Annual leave')}</h3><div class="kv">`;
+  if(alT!=null)s+=`<span>${L('每年','Per year')}</span><span>${alT} ${L('天','days')}</span><span>${L('今年已休','Used')}</span><span>${+h.alUsed||0}</span><span>${L('剩餘','Left')}</span><span><b>${alT-(+h.alUsed||0)}</b></span>`;
+  if(p.lv){const st=p.lv.settings||{},used=(p.lv.records||[]).filter(r=>String(r.start||r.date||'').slice(0,4)===today.slice(0,4)).reduce((a,r)=>a+(+r.days||0),0);s+=`<span>${L('年假模組','Leave module')}</span><span>${E(st.totalDays)} ${L('天／年','days/yr')} · ${L('入職紀念日','Anniversary')} ${E(st.entryDate)} · ${L('今年請','Taken')} ${used}</span>`}
+  if(lp&&(lp.al||lp.pl))s+=`<span>${L('最近薪資單','Latest payslip')}</span><span>AL ${E(lp.al||0)} · PL ${E(lp.pl||0)}</span>`;
+  if(alT==null&&!p.lv&&!(lp&&(lp.al||lp.pl)))s+=`<span>—</span><span></span>`;
+  s+=`</div>`;
+  if(p.rooms.length)s+=`<h3>🛏 ${L('住房歷史','Room history')}</h3><div class="tw"><table>${p.rooms.map(r=>`<tr><td><b>${E(r.room)}</b></td><td>${E(r.from||'—')} → ${r.to==='?'?L('已搬出（日期待查）','moved out (date unknown)'):r.to?E(r.to):L('目前','now')}</td><td class="mut">${E(r.note||'')}</td></tr>`).join('')}</table></div>`;
+  if(h.notes)s+=`<h3>📝 ${L('備註','Notes')}</h3><div style="white-space:pre-wrap;font-size:13px">${E(h.notes)}</div>`;
+  return s+`</div>`}
+let DATA=null;
+async function draw(re){if(re||!DATA)DATA=await build();const {P,src}=DATA,all=$('showLeft').checked;
+  $('ttl').textContent=L('👤 外籍幹部完整檔案','👤 Expat full file');$('lang').textContent=lang==='zh'?'EN':'中';$('lLeft').textContent=L('含已離職','Include left');
+  const act=P.filter(p=>!p.left),list=(all?P:act).sort((a,b)=>a.left-b.left||String(a.name).localeCompare(String(b.name)));
+  const pay=act.reduce((a,p)=>a+(p.pay[0]?+p.pay[0].act2||0:0),0);
+  $('kpis').innerHTML=`<div class="kpi"><b>${act.length}</b><span>${L('在職外籍','Active expats')}</span></div><div class="kpi"><b>${money(pay)}</b><span>${L('最近一期實發合計','Latest net total')}</span></div><div class="kpi"><b>${act.filter(p=>{const h=p.hr||{},lc=p.cons[p.cons.length-1];return [h.passportExp,h.visaExp,h.wpExp,lc&&d10(lc.endDate)].some(d=>d&&d<=lim60)}).length}</b><span>${L('60 天內到期','Due in 60 days')}</span></div>`;
+  $('note').innerHTML='🔒 '+L(`來源：PSJHR 外籍幹部 ${src.hr} 筆（照片、證件、年假）、Admin OS 合約 ${src.con} 人、薪資單 ${src.pay} 筆、GASCheck 住房 ${src.room} 筆。本頁不存不傳；薪資只在這台有合約／薪資資料的瀏覽器顯示。`,`Sources: PSJHR expat ${src.hr}, contracts ${src.con}, payroll ${src.pay}, rooms ${src.room}. Nothing is stored or uploaded here; salary shows only in the browser that holds the contract/payroll data.`);
+  $('grid').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${L('這台瀏覽器還沒有外籍資料。先在 PSJHR「外籍幹部」或「合約」分頁建立。','No expat data in this browser yet.')}</div>`;
+  document.title=L('外籍幹部完整檔案','Expat full file')}
+$('grid').addEventListener('click',e=>{const i=e.target.closest('[data-z]');if(!i)return;const z=$('zoom');z.querySelector('img').src=i.src;z.style.display='flex'});
+$('zoom').onclick=()=>$('zoom').style.display='none';
+$('showLeft').onchange=()=>draw();$('reload').onclick=()=>draw(true);
+$('lang').onclick=()=>{lang=lang==='zh'?'en':'zh';try{localStorage.setItem('ac_admin_lang',JSON.stringify(lang))}catch(e){}draw()};
+window.addEventListener('storage',e=>{if(e.key==='ac_admin_lang'){try{lang=JSON.parse(e.newValue)==='zh'?'zh':'en'}catch(x){}draw()}else if(/^(vrt_employees|vrt_contracts|vrt_terminations|vrt3|vrt_dorm_hub_v2)$/.test(e.key||''))draw(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});
+draw(true);
+})();
+</script>
+</body>
+</html>
