@@ -360,3 +360,6 @@
 
 /* legible：字與底色對比不足自動加深、卡片微浮（Paul 11/27）。一支檔案在 ac-admin/shared/legible.js */(function(){try{if(window.VRTLegible||document.querySelector('script[src*="legible.js"]'))return;var s=document.createElement("script");s.src="https://saintdou-weng.github.io/ac-admin/shared/legible.js?v=1.1.0";s.async=true;(document.head||document.documentElement).appendChild(s)}catch(e){}})();
 /* 人員共用模組（Paul 11/29）：各平台一致的員工卡、人數→出勤名單、表格工號／姓名自動可點。一支檔案在 PSJERP/psj-links.js */(function(){try{if(window.PSJLinks||document.querySelector('script[src*="psj-links.js"]'))return;var s=document.createElement("script");s.src="https://saintdou-weng.github.io/PSJERP/psj-links.js?v=14";s.async=true;(document.head||document.documentElement).appendChild(s)}catch(e){}})();
+
+/* 2026-11-30 Paul：卡片傾斜、吸頂導航、平滑滾動 → 共用 motion-fx.js */
+(function(){try{if(window.VRTMotionFx||document.querySelector('script[src*="motion-fx.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/motion-fx.js?v=1';s.defer=true;(document.head||document.documentElement).appendChild(s)}catch(_){}})();
