@@ -69,3 +69,4 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 3. HRA Portal／HRA-PAY：出勤、請假、薪資卡連員工卡；人數 KPI → 名單。（不改 Telegram、HRA 核可功能）
 4. AC Security／GASCheck／Audit：區域、人員、驗廠項目（公開頁不放客戶稽核內容）。
 共用元件：psj-links.js（人員名單 mount）、psj-keynote.js（KPI 大字卡）、legible.js（字色、照片）、swipe-tabs.js。
+- 2026-11-29 Paul：所有平台都要有「日／週／月／年」或「月／年」歷史篩選；名單依時間：離職看離職日、產假／留停不列在當期名單。員工分組：PSJHR 組別優先，備註（中英柬：L1,3,5、ខ្សែ ១,៣、accessory、គ្រឿងតុបតែង…）為輔。
