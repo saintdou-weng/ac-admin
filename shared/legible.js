@@ -52,3 +52,18 @@ function start(){if(off())return;css();later(500);setTimeout(function(){later(0)
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
 g.VRTLegible={version:'1.0.1',run:pass};
 })(window);
+/* v1.1（Paul 11/29）照片永遠是正常顏色：深色主題用 invert 反相、外層 iframe 也可能再反相，
+   有的頁面照片被反了兩次、三次，看起來像底片。這裡逐張算「上面疊了幾層 invert」，單數層才替照片再反一次。
+   員工、機台、物品…所有 <img> 與 background-image 照片都適用；照片本身原有的濾鏡（灰階、模糊）不動。 */
+(function(g){var D=g.document;if(!D||g.__photoFix)return;g.__photoFix=1;var RE=/invert\(\s*(1|100%)/,tm=0,busy=0;
+function frameInv(){var c=0,w=g;try{while(w!==w.parent){var fe=w.frameElement;if(!fe)break;var p=w.parent,n=fe;while(n&&n.nodeType===1){if(RE.test(p.getComputedStyle(n).filter||''))c++;n=n.parentElement}w=p}}catch(e){}return c}
+function pass(){busy=1;try{var base=frameInv(),cache=new Map();var anc=function(n){var c=0,chain=[];while(n&&n.nodeType===1){if(cache.has(n)){c+=cache.get(n);break}chain.push(n);n=n.parentElement}
+   for(var i=chain.length-1;i>=0;i--){var x=chain[i];var own=RE.test(g.getComputedStyle(x).filter||'')&&!x.__pfx?1:0;c+=own;cache.set(x,c-(i>0?0:0))}return c};
+  var els=D.querySelectorAll('img,[style*="background-image"]');for(var i=0;i<els.length&&i<1500;i++){var el=els[i];if(el.tagName!=='IMG'&&!/url\(/.test(el.getAttribute('style')||''))continue;if(el.hasAttribute('data-nofix'))continue;
+   var c=base+anc(el.parentElement);var cur=el.style.getPropertyValue('filter');var want=c%2?'invert(1) hue-rotate(180deg)':'';
+   if(want){if(cur!==want){el.style.setProperty('filter',want,'important');el.__pfx=1}}else if(el.__pfx||RE.test(g.getComputedStyle(el).filter||'')){el.style.setProperty('filter','none','important');el.__pfx=1}}}catch(e){}busy=0}
+function later(ms){clearTimeout(tm);tm=setTimeout(function(){(g.requestIdleCallback||function(f){setTimeout(f,1)})(pass,{timeout:800})},ms)}
+function start(){later(300);setTimeout(function(){later(0)},1500);try{new MutationObserver(function(){if(!busy)later(250)}).observe(D.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','src','data-theme']});
+  if(g.parent!==g){try{new MutationObserver(function(){later(150)}).observe(g.parent.document.documentElement,{attributes:true,subtree:true,attributeFilter:['class','style','data-theme','data-dark']})}catch(e){}}g.addEventListener('storage',function(){later(200)})}catch(e){}}
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();g.VRTPhotoFix={run:pass};
+})(window);
