@@ -365,3 +365,6 @@
 (function(){try{if(window.VRTMotionFx||document.querySelector('script[src*="motion-fx.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/motion-fx.js?v=1';s.defer=true;(document.head||document.documentElement).appendChild(s)}catch(_){}})();
 /* 2026-11-30：請瀏覽器把本站 IndexedDB 設成「持久保存」，空間不夠時不會被瀏覽器自動清掉（各平台的大量資料都存在 IndexedDB） */
 (function(){try{if(navigator.storage&&navigator.storage.persist&&!window.__vrtPersistAsked){window.__vrtPersistAsked=1;navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist()})}}catch(_){}})();
+
+/* 2026-11-30：localStorage 空間守門（備份搬進 IndexedDB、滿了自動騰空間，不刪資料） */
+(function(){try{if(window.VRTLsVault||document.querySelector('script[src*="ls-guard.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/ls-guard.js?v=1';(document.head||document.documentElement).appendChild(s)}catch(_){}})();
