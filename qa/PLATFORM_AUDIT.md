@@ -130,3 +130,9 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 生產平台款式分頁：`bomcost` 標「BOM＋成本（日週月年）」放前面，舊 BOM 頁改名「✏️ BOM 匯入／編輯」（id 仍 bom）。
 - 器具工具、鑰匙頁上方縮小。棧板圖用 map-012（木）、map-021（塑膠＋紙箱）。叉車、公司車、發電機在工廠數位地圖裡沒有圖。
 - 鑰匙／資產仍待 Chrome 匯入（已排 11/30 08:20 提醒）。
+
+## 2026-11-30：瀏覽器空間（localStorage 滿）
+- 原因：saintdou-weng.github.io 所有平台共用一份 localStorage（約 5M 字元≈10MB）；IndexedDB 在 Paul 筆電配額約 11GB、已用約 947MB、已設 persisted。生產平台本來就 IndexedDB-first，所以沒滿過。
+- 採購中心 `shared/ga-proc-cloud.js` v3.9.27：本機暫存改 IndexedDB（ga_proc_local），舊 `ga_proc_state_v3921_*` 搬過去後才清（兩把鍵是不同登入者的暫存，不是重複）。
+- 新共用 `ac-admin/shared/ls-guard.js`（swipe-tabs、vrt-theme 載入）：backup／_before_／conflict_backup 類鍵搬進 IndexedDB `vrt_ls_vault`（getItem 照樣讀得到）；setItem 遇 quota 自動搬再重存。11/30 實測搬 8 把（含 ehs_backup_20261120，保留未刪），localStorage 9.4→8.2MB。
+- 之後：大的模組快取（VRT_LAW_OS_OFFLINE_V2 648K、vrt_emps 367K、pptg_item 332K、ac_hra_calendar_changes 298K、vrt_receive_data 282K、vrt_dashConts 260K）改到 IndexedDB 時，比照採購的做法搬家。
