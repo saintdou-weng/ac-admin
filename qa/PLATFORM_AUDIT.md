@@ -136,3 +136,9 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 採購中心 `shared/ga-proc-cloud.js` v3.9.27：本機暫存改 IndexedDB（ga_proc_local），舊 `ga_proc_state_v3921_*` 搬過去後才清（兩把鍵是不同登入者的暫存，不是重複）。
 - 新共用 `ac-admin/shared/ls-guard.js`（swipe-tabs、vrt-theme 載入）：backup／_before_／conflict_backup 類鍵搬進 IndexedDB `vrt_ls_vault`（getItem 照樣讀得到）；setItem 遇 quota 自動搬再重存。11/30 實測搬 8 把（含 ehs_backup_20261120，保留未刪），localStorage 9.4→8.2MB。
 - 之後：大的模組快取（VRT_LAW_OS_OFFLINE_V2 648K、vrt_emps 367K、pptg_item 332K、ac_hra_calendar_changes 298K、vrt_receive_data 282K、vrt_dashConts 260K）改到 IndexedDB 時，比照採購的做法搬家。
+
+## 2026-12-01 交接
+- 採購中心 procurement.html：庫存欄改「本月實收」（照逐筆收貨日期累計，分批收會落在各自月份）；PO 已核可的「訂／待收」只當參考顯示；新增「實盤」欄（存在 state.invCounts，有實盤就當期末並帶到下月期初，後續月份按儲存一起存）。PO 參考需登入才看得到，未在登入狀態實測。
+- GASCheck 清潔頁：設備／耗材清冊按鈕改成本頁展開（卡片／列表、搜尋），資料讀本機 vrt_a7／vrt_photos。
+- HRA-PAY shutdown：歷史停工掃描排除「全廠都沒打卡」的日子（資料缺）；停工名單各部門的停工數可點 → sdxSec 依組別對 PSJHR empdet.group 列名冊＋打卡工時判定。
+- vrt-prod：vrt-people-v1.js v1.8.1 新增 effPerson()；Hub 員工卡加「📊 歷史效率」（每天＋每月，30/90/365 天）；人員頁加月表與「近 12 個月」。QC／機修要在「負責工作／線別」勾線，才會用那幾組平均。
