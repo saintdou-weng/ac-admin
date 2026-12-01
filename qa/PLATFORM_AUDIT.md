@@ -150,3 +150,12 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - vrt-people v1.9.0：效率可看 2020 起；每天自動讀報告裡「誰負責哪組」(qc/sewing 列裡的 inspector/emp/mechanic… 欄位＋線別)；新增「🚛 上下櫃」分頁（kind:'cont'），員工卡顯示他做的櫃。
 - 停工歷史掃描：每年統計、損失工時、每人停工天數（Excel 多兩張表）。注意：名冊裡已離職但仍在考勤檔的人會被算成停工，待查。
 - 未做：GA-EXP 運輸 → GASCheck／SEC 通勤搬移、etc 搬移、通勤月年顯示；月年三層標準推到 HRA／GA-EXP／GASCheck／PSJGA／PSJHR／Audit。
+
+## 2026-12-01 晚（第三輪）
+- del-guard v2.3：清單「🧹 重複的刪、其餘保留」任何裝置都有效；這頁找不到的資料會到同網域 IDB（ac_gascheck_data_v1、ac_sec_data_v1、ga_proc_local）找；重複→重送刪除，不是重複／資料已不在→拿掉申請（資料保留）。core/gate ?v=20261201dg3。
+- 消防：開頁自動合併重複巡檢（同日同人、同批重複項目），舊匯入只有總數的完全相同才刪；種子匯入改看 importKeys 不再重建。筆電實測 51→19 筆，EL12 的 05-29 只剩一筆。
+- 通勤：車輛派遣、出入閘、遲到加月／年總表＋抽屜（月 → 明細 → 同車牌／同工號全部歷史）；交通車月表恢復。資料裡有 2017-08 的 42 筆出入閘（日期可能打錯）。
+- PO 預覽／核可：跟上月比（品項、數量、金額＝有單價才算、平均每天、新增／變多／變少／沒買），每列 ▲▼🆕；單位視窗可填單價（itemSettings.price）。上月資料來源：已核可 PO（要登入才讀得到）→ 否則上月收貨。
+- 上下櫃：Hub「成品與出貨」多一個分頁、vrt_people_v1.html?view=cont；範本 vrt-prod/templates/VRT_Container_Loading_Template_EN_KM.xlsx；匯入會找標題列、跳過範例列，收 20/40 呎、人數、工號、時間、箱數。
+- PSJERP／PSJHR：左側選單、調色盤加遮罩、✕、Esc、左滑關閉。
+- 未做：PSJERP 異常報告、布料收發分頁的月年＋卡片細節；手機分頁字重疊（要 Paul 指出是哪一頁）。
