@@ -1,5 +1,6 @@
 # 精修紀錄（新的在上）
 
+- 2026-11-30 規則更新（Paul 在對話要求，非排程施工）：裝精簡版 3D 參考技能 w3d-machine／w3d-teardown／w3d-factory 與專案指引 world-railway-3d（`.claude/skills/`），PLAYBOOK 加按需載入與省用量規則，backlog 加機械近看與第一島工廠項目。沒改任何 HTML。
 - 2026-11-29 GPT-004c-camera（清真寺鏡位）過：排程 session https://claude.ai/code/session_01R7jrcbHpgqrCvgB7hx19dR（11/29 20:23 那次因用量額度不足中斷，同一 session 接續完成）；base c09c89f → candidate 本筆 commit「world refine #GPT-004c-camera」。
   - 成因：清真寺預設剖面鏡位是用 `height`（V70 改成 25 的假高度）和固定倍數算距離，宣禮塔約高 38，塔頂被頂欄裁掉、手機下方操作列也壓到塔身。
   - 改法（只動 `island4-landmarks-cutaway-v67`，island4 與合集同步）：新增 `fitCamera4`，清真寺（`FIT4={'istanbul'}`）在剖面與外觀模式改成「逐頂點取實際外框（離地 1.2 以下的地坪、廣場鋪面不算）＋量頁面頂欄、模式列、底部說明卡的位置當安全區」，用二分法求剛好裝得下的距離，再上下平移取景中心置中在安全區，留 4% 邊。角度（az .34、el .3）、拖曳旋轉、雙指縮放、點樓層拉近、走入室內都照舊。巴黎、城堡維持原鏡位（不在 FIT4）。
