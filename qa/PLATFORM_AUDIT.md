@@ -172,3 +172,14 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 機修零件頁多「👷 機修人員」：PSJHR 機修組別自動帶入（kind:'mechStaff' 可加／拿掉）；負責組別 assignOf 自動判斷（目前資料判斷不出，顯示提示）；效率＝負責組平均（沒有就全廠平均）；換零件／換針＝負責組的近 30 天。
 - localStorage 筆電用到 4.09MB（上限約 5MB）。最大：VRT_LAW_OS_OFFLINE_V2 648K、vrt_emps 367K、pptg_item_1787555680331 332K、ac_hra_calendar_changes 298K、vrt_receive_data 282K、shoeos_v1_data 261K、vrt_dashConts 260K、ac_hra_calendar_db 143K、cambodia_hols 137K、hrpay_empflow_v1 126K。跨平台共用的鍵不能單邊壓縮（沒載入解壓的頁會壞），要逐模組改 IDB（先讀 IDB 再開畫面）。
 - 還沒做：第 8 項（GA-EXP 運輸／etc 移到通勤）、第 9 項（月年三層推到 HRA／GA-EXP／GASCheck／PSJGA／PSJHR／Audit）、上面 localStorage 逐模組搬 IDB。
+
+## 2026-12-02 00:30–01:20（接續）
+- localStorage → IndexedDB：用既有 ac-storage.js 盾牌（data-offload）搬了前 7 大：
+  HRA 12 頁加 vrt_dashConts, ac_hra_calendar_changes, vrt_emps（請假頁新掛盾牌、腳本改 text/x-ac-after-storage）；
+  GA-EXP receiving 掛盾牌 vrt_receive_data，ga-item-master / ga-photo-chart 改讀 IDB(ac_ls_offload) 備份；
+  ACC Flow law/global、ai-ppt-generator(pptg_item_*)、biz/shoe 掛盾牌。筆電實測 4.10M → 1.66M 字元，頁面正常。
+  下一批（跨平台讀者，要一起改才可搬）：ac_hra_calendar_db（SEC/GASCheck ac-holidays.js 也讀）、cambodia_hols（HRA-PAY shutdown）、hrpay_empflow_v1、ac_hra_maternity_clinic_v1（GA smart-sync 也讀）。
+- 第 8 項：SEC 通勤頁加「🛣 行車紀錄」「💳 ETC 通行費」分頁（iframe 嵌 GA-EXP transportation/etc ?embed=1，同一份資料）；?tab=trip|etc 可直接開；
+  GA-EXP 首頁卡片與 PSJGA 選單改指到通勤頁；通勤分頁列改一行可滑。
+- 第 9 項：ac-admin/shared/period-drill.js v1.0，由 swipe-tabs.js 自動載入到所有平台：任何有日期欄的表格上方出現「📅 月／年明細」→ 年＋月份卡＋圖 → 每天（往下滑接前一個月）→ 那天每筆 → 單筆 → 「↗ 開原本的」。只讀畫面表格。關閉 ?pd=off / data-nopd。
+  GA-EXP 收發記錄實測四層都通。其他平台要等 swipe-tabs 快取更新（約 10 分鐘）才會出現，未逐頁點過。
