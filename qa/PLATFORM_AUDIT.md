@@ -165,3 +165,10 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - SEC 抽屜可連續下滑（drillSeq）：消防月份 → 巡檢一筆接一筆、設備歷史一台接一台。sec-period-table ?v=20261201c。
 - 上下櫃獨立頁 vrt-prod/vrt_containers_v1.html（Hub 成品與出貨分頁指到這）：名單＝倉庫／船務／出貨／包裝組別自動＋手動加／拿掉（kind:'contStaff'）；月份卡 → 每天 → 每櫃人員；點人看他的櫃。人員頁的上下櫃分頁拿掉（?view=cont 轉到新頁）。
 - 宿舍：沒有 Admin OS 合約時讀 PSJHR 外籍幹部（expat 表，含 room / roomHist）；月／年有 12 個月卡片。但 PSJHR 外籍表目前是空的，房間歷史雲端工具 dormitory_roomhist 後端不認得（Missing/unknown smart tool）→ 只存本機。要 Paul 在 PSJHR「外籍幹部」新增 3 人（我用程式新增被系統擋下）。
+
+## 2026-12-02 凌晨（第五輪）
+- 「85 個刪除」一直出現的原因：dg_req_v2 存在同網域 localStorage（所有平台共用），還開著的舊分頁（舊版 del-guard 在記憶體裡）一存檔就把清單寫回來；PSJERP 外殼分頁沒重新整理一直跑舊版。v2.5：拿掉的記在 dg_req_drop_v1、跨分頁 storage 事件同步、2026-12-02 以前的舊申請全部拿掉（資料保留）。舊分頁要重新整理一次才會換新版。
+- 智慧匯入：交給頁面但沒按「確認存入」的不再算已匯入（ledger 'handed' 可再匯）；車縫／裁剪／裁剪計劃／PO 交期解析後沒紅色差異就自動按確認存入；頁面確認後 markDone。11/28、11/30 的車縫檔要重新丟一次。未用真檔實測。
+- 機修零件頁多「👷 機修人員」：PSJHR 機修組別自動帶入（kind:'mechStaff' 可加／拿掉）；負責組別 assignOf 自動判斷（目前資料判斷不出，顯示提示）；效率＝負責組平均（沒有就全廠平均）；換零件／換針＝負責組的近 30 天。
+- localStorage 筆電用到 4.09MB（上限約 5MB）。最大：VRT_LAW_OS_OFFLINE_V2 648K、vrt_emps 367K、pptg_item_1787555680331 332K、ac_hra_calendar_changes 298K、vrt_receive_data 282K、shoeos_v1_data 261K、vrt_dashConts 260K、ac_hra_calendar_db 143K、cambodia_hols 137K、hrpay_empflow_v1 126K。跨平台共用的鍵不能單邊壓縮（沒載入解壓的頁會壞），要逐模組改 IDB（先讀 IDB 再開畫面）。
+- 還沒做：第 8 項（GA-EXP 運輸／etc 移到通勤）、第 9 項（月年三層推到 HRA／GA-EXP／GASCheck／PSJGA／PSJHR／Audit）、上面 localStorage 逐模組搬 IDB。
