@@ -368,3 +368,6 @@
 
 /* 2026-11-30：localStorage 空間守門（備份搬進 IndexedDB、滿了自動騰空間，不刪資料） */
 (function(){try{if(window.VRTLsVault||document.querySelector('script[src*="ls-guard.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/ls-guard.js?v=1';(document.head||document.documentElement).appendChild(s)}catch(_){}})();
+
+/* 2026-12-02 第 9 項：月／年明細（period-drill）跟著 swipe-tabs 一起載入到所有平台 */
+(function(){try{if(window.VRTPeriodDrill||document.querySelector('script[src*="period-drill.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/period-drill.js?v=1.0';s.defer=true;(document.head||document.documentElement).appendChild(s)}catch(e){}})();
