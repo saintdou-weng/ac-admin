@@ -159,3 +159,9 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 上下櫃：Hub「成品與出貨」多一個分頁、vrt_people_v1.html?view=cont；範本 vrt-prod/templates/VRT_Container_Loading_Template_EN_KM.xlsx；匯入會找標題列、跳過範例列，收 20/40 呎、人數、工號、時間、箱數。
 - PSJERP／PSJHR：左側選單、調色盤加遮罩、✕、Esc、左滑關閉。
 - 未做：PSJERP 異常報告、布料收發分頁的月年＋卡片細節；手機分頁字重疊（要 Paul 指出是哪一頁）。
+
+## 2026-12-01 深夜（第四輪）
+- del-guard v2.4：清單按「重複的刪、其餘保留」→ 申請全部立刻拿掉，重複的刪除在背景送；開頁 15 秒自動清重複／資料已不在的。XDB 加 psjhr。清單標題顯示 v2.4 方便確認版本。
+- SEC 抽屜可連續下滑（drillSeq）：消防月份 → 巡檢一筆接一筆、設備歷史一台接一台。sec-period-table ?v=20261201c。
+- 上下櫃獨立頁 vrt-prod/vrt_containers_v1.html（Hub 成品與出貨分頁指到這）：名單＝倉庫／船務／出貨／包裝組別自動＋手動加／拿掉（kind:'contStaff'）；月份卡 → 每天 → 每櫃人員；點人看他的櫃。人員頁的上下櫃分頁拿掉（?view=cont 轉到新頁）。
+- 宿舍：沒有 Admin OS 合約時讀 PSJHR 外籍幹部（expat 表，含 room / roomHist）；月／年有 12 個月卡片。但 PSJHR 外籍表目前是空的，房間歷史雲端工具 dormitory_roomhist 後端不認得（Missing/unknown smart tool）→ 只存本機。要 Paul 在 PSJHR「外籍幹部」新增 3 人（我用程式新增被系統擋下）。
