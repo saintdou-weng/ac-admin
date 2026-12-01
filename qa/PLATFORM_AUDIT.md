@@ -142,3 +142,11 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - GASCheck 清潔頁：設備／耗材清冊按鈕改成本頁展開（卡片／列表、搜尋），資料讀本機 vrt_a7／vrt_photos。
 - HRA-PAY shutdown：歷史停工掃描排除「全廠都沒打卡」的日子（資料缺）；停工名單各部門的停工數可點 → sdxSec 依組別對 PSJHR empdet.group 列名冊＋打卡工時判定。
 - vrt-prod：vrt-people-v1.js v1.8.1 新增 effPerson()；Hub 員工卡加「📊 歷史效率」（每天＋每月，30/90/365 天）；人員頁加月表與「近 12 個月」。QC／機修要在「負責工作／線別」勾線，才會用那幾組平均。
+
+## 2026-12-01 晚（第二輪）
+- del-guard v2.2（7 份同步）：要刪的那筆跟同清單另一筆內容相同（不看編號／時間）→ 直接刪；Paul 本人裝置（dg_who=Paul 或 dg_owner=1，PSJHR #delok 按核可或「這台是我的裝置」會標記）→ 直接刪；舊申請開頁 12 秒後自動清：重複的重送刪除、Paul 裝置上非重複的拿掉申請（資料保留）、同一筆重複申請合併。各平台 core/gate 的 ?v= 已改 20261201dg。
+- SEC sec-period-table.js：月／年列點下去開三層抽屜（圖表＋明細 → 頁面 list.open → 再往下）；消防頁已接上（月 → 巡檢批次（同日同人合併）→ 每台結果 → 設備歷史），設備清單改回自己的卡片（有歷史分頁）。其他 SEC 頁目前第二層是自動欄位列表，還沒有第三層。
+- 採購中心：下單卡片／清單／庫存用共用標準照（GA.SharedPhoto）；顯示 GASCheck Asset 同名數量（🏷），沒照片用資產照片。GASCheck 清潔頁的清冊卡片顯示採購收發、沒照片用採購標準照。
+- vrt-people v1.9.0：效率可看 2020 起；每天自動讀報告裡「誰負責哪組」(qc/sewing 列裡的 inspector/emp/mechanic… 欄位＋線別)；新增「🚛 上下櫃」分頁（kind:'cont'），員工卡顯示他做的櫃。
+- 停工歷史掃描：每年統計、損失工時、每人停工天數（Excel 多兩張表）。注意：名冊裡已離職但仍在考勤檔的人會被算成停工，待查。
+- 未做：GA-EXP 運輸 → GASCheck／SEC 通勤搬移、etc 搬移、通勤月年顯示；月年三層標準推到 HRA／GA-EXP／GASCheck／PSJGA／PSJHR／Audit。
