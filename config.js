@@ -417,7 +417,7 @@ window.AC_CONFIG = {
       "source": "Current repository salary-management.html read 2026-09-13; original archive retained"
     }
   ],
-  "verifiedAt": "2026-11-11",
+  "verifiedAt": "2026-12-02",
   "timezone": "Asia/Phnom_Penh",
   "hubUrl": "https://script.google.com/macros/s/AKfycbyEWtDE39lzCC_qAIyXNTojWOHlAJj35hnBcj3ayePtJOBhG_zydaQ60AaI2NkMCyo2/exec",
   "authMode": "google-owner",
@@ -546,6 +546,22 @@ window.AC_CONFIG = {
           "ic": "🔧"
         },
         {
+          "k": "p-staffeff",
+          "zh": "部門人員效率",
+          "en": "Staff efficiency",
+          "g": "生產",
+          "ge": "Production",
+          "ic": "📊"
+        },
+        {
+          "k": "p-tools",
+          "zh": "器具工具",
+          "en": "Tools & fixtures",
+          "g": "生產",
+          "ge": "Production",
+          "ic": "🧰"
+        },
+        {
           "k": "finished-goods",
           "zh": "成品",
           "en": "FG inbound",
@@ -560,6 +576,54 @@ window.AC_CONFIG = {
           "g": "成品與出貨",
           "ge": "FG & shipping",
           "ic": "🚢"
+        },
+        {
+          "k": "invoices",
+          "zh": "INVOICE",
+          "en": "Invoices",
+          "g": "財務",
+          "ge": "Finance",
+          "ic": "🧾"
+        },
+        {
+          "k": "payables",
+          "zh": "應付帳款",
+          "en": "Payables",
+          "g": "財務",
+          "ge": "Finance",
+          "ic": "💳"
+        },
+        {
+          "k": "factory-cost",
+          "zh": "製造費用",
+          "en": "Factory cost",
+          "g": "成本",
+          "ge": "Cost",
+          "ic": "💰"
+        },
+        {
+          "k": "labor",
+          "zh": "人工彙總",
+          "en": "Labour summary",
+          "g": "成本",
+          "ge": "Cost",
+          "ic": "👷"
+        },
+        {
+          "k": "costing",
+          "zh": "成本分析",
+          "en": "Costing",
+          "g": "成本",
+          "ge": "Cost",
+          "ic": "🧮"
+        },
+        {
+          "k": "reports",
+          "zh": "報表",
+          "en": "Reports",
+          "g": "成本",
+          "ge": "Cost",
+          "ic": "📑"
         },
         {
           "k": "sync",
@@ -687,6 +751,14 @@ window.AC_CONFIG = {
           "ic": "👷"
         },
         {
+          "k": "expat",
+          "zh": "外籍幹部",
+          "en": "Expat staff",
+          "g": "人員",
+          "ge": "People",
+          "ic": "🌏"
+        },
+        {
           "k": "x-hra-cert",
           "zh": "證書／簽證",
           "en": "Certificates / visas",
@@ -709,6 +781,14 @@ window.AC_CONFIG = {
           "g": "人員",
           "ge": "People",
           "ic": "📛"
+        },
+        {
+          "k": "rawpunch",
+          "zh": "原始打卡",
+          "en": "Raw punch",
+          "g": "出勤",
+          "ge": "Time & attendance",
+          "ic": "🖐️"
         },
         {
           "k": "att",
@@ -775,12 +855,28 @@ window.AC_CONFIG = {
           "ic": "💰"
         },
         {
+          "k": "bonus",
+          "zh": "生產獎金試算",
+          "en": "Production bonus",
+          "g": "薪資福利",
+          "ge": "Pay & benefits",
+          "ic": "🏆"
+        },
+        {
           "k": "recon",
           "zh": "試算對帳",
           "en": "Pay reconciliation",
           "g": "薪資福利",
           "ge": "Pay & benefits",
           "ic": "🧮"
+        },
+        {
+          "k": "x-adm-labor",
+          "zh": "直接／間接人工預算 vs 實際",
+          "en": "DL / IDL labour budget vs actual",
+          "g": "薪資福利",
+          "ge": "Pay & benefits",
+          "ic": "📊"
         },
         {
           "k": "meal",
@@ -799,12 +895,52 @@ window.AC_CONFIG = {
           "ic": "🚌"
         },
         {
+          "k": "hrcal",
+          "zh": "人資行事曆",
+          "en": "HR calendar",
+          "g": "薪資福利",
+          "ge": "Pay & benefits",
+          "ic": "🗓️"
+        },
+        {
+          "k": "severance",
+          "zh": "遣散費試算",
+          "en": "Closure pay estimate",
+          "g": "薪資福利",
+          "ge": "Pay & benefits",
+          "ic": "🏭"
+        },
+        {
           "k": "benefits",
           "zh": "福利結算",
           "en": "Benefits",
           "g": "薪資福利",
           "ge": "Pay & benefits",
           "ic": "🎁"
+        },
+        {
+          "k": "regs",
+          "zh": "規章",
+          "en": "Regulations",
+          "g": "文件",
+          "ge": "Documents",
+          "ic": "📜"
+        },
+        {
+          "k": "x-aud-rules",
+          "zh": "廠規手冊 2027",
+          "en": "Factory rules 2027",
+          "g": "文件",
+          "ge": "Documents",
+          "ic": "📕"
+        },
+        {
+          "k": "x-aud-train",
+          "zh": "培訓計劃",
+          "en": "Training plan",
+          "g": "文件",
+          "ge": "Documents",
+          "ic": "🎓"
         },
         {
           "k": "sync",
@@ -938,6 +1074,14 @@ window.AC_CONFIG = {
           "g": "門禁與安全",
           "ge": "Security & access",
           "ic": "🧯"
+        },
+        {
+          "k": "sec.gatelog",
+          "zh": "人員車輛出入",
+          "en": "People & vehicle in/out",
+          "g": "門禁與安全",
+          "ge": "Security & access",
+          "ic": "🚗"
         },
         {
           "k": "sec.personnel",
