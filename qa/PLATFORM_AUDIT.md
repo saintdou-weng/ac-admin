@@ -202,3 +202,10 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - GA-EXP fuel.html 新分頁「⛽ 發電機進油」：shared/ga-diesel-refill.js v1.0。讀「發電機加油匯總表」Excel（每年一塊、多張表合併，同日同升數不重複），Excel 內照片放到檔案裡最新那次進油；存 PROFILES_DB key fuel:genRefill，照片走 recvItemAttachment。主匯入區直接丟檔也會自動分流到這裡。已匯入 2018–2026 共 56 次、2026-12-02 那次 6 張照片。
 - GA 共用 ga.css 3.9.36：分頁一律不准被擠窄（手機柴油頁分頁字疊在一起）。手機上未實測。
 - 機修零件真正 bug：vrt-maintenance-v39.js 的 filteredTxns 選年／選月固定用「今年／本月」，選別的月份就空白 → 4.45.5 改成照選到的期間。vrt-parts-period-v1.js 1.7：月＝上面一年 12 個月卡＋每天卡＋品項合計；點卡留在採購記錄；各分頁單位／簡體轉中文（有節流防循環）。
+
+## 2026-12-02 16:30 · QC 人員
+- Final QC 報表每組 row2「QC ID : 5981 & 6033」→ vrt-import-core-v40.js 4.19.1 存成 record.inspector；VRTPeople H.who 自動讀（key 名 inspector）。
+- vrt-qc-staff-v1.js：QC 頁新分頁「👷 QC 人員」；匯入時每個工號用最新報告的組別存成今年負責組（kind mechLines、role qc、id QL_<pid>_auto<yr>，手動的優先）。11/30 報告已匯入，20 位品管已分組（L1–L11）。
+- 定義：QC 主要效率＝負責組車縫效率（依天數平均）；負責組瑕疵率只並列當看板、不排名（等客戶驗貨退貨資料再加漏抓率）。VRTPeople 2.0.6：品管當天報告有寫就用當天組別優先。
+- psj-links 19：組別點進去品管只列負責這組的人（實測 L11 只剩 1522、1945）。
+- QC 頁很慢：存檔約 1–2 分鐘、HR 讀取約 20 秒；Paul 那份 Excel 的圖形 XML 每張 28MB，但解析本身不到 1 秒。
