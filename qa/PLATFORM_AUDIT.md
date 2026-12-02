@@ -228,3 +228,11 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 第1層 主料/輔料卡＋廠商比較；第2層 料號表（搜尋/只看漲降/排序）；第3層 料號歷史（曲線、每年均價、廠商比較、每一筆採購→自編單號/客戶/款式）。
 - 漲價通知試算存在 localStorage psjerp_pricenotice（只在該裝置）：廠商關鍵字含「同料號曾跟該廠商買過的」（經大江進的也算）＋料名關鍵字逗號 OR。
 - 未測：Excel 匯出（會觸發下載）、手機版面。待辦：通知改存雲端。
+
+## 2026-12-02 晚 各部門人員列表＋PSJHR 生產獎金試算
+- vrt-prod/vrt-dept-staff-v1.js（VRTDeptStaff.render(box,'cut'|'iron'|'pack'|'fg'|'sample')）：裁剪頁「👷 裁剪人員」、成品頁「👷 成品人員」、裁剪用布＋裝箱頁「🎁 包裝人員／♨️ 整燙人員」、樣品頁「👷 樣本人員」。裁剪＝裁剪日報效率＋獎金級距；樣本＝樣品記錄 maker 筆數件數（試算）；其他只列人員＋出勤，算法待定。vrt_staff_eff_v1 加整燙、成品、樣本部門（TBD）。
+- psjhr/psj-bonus.js（#bonus，NAV g_pay）：規則（單位門檻/金額/級距/第二段、職務倍數、請假扣減）可改存雲端；逐人試算（VRTPeople.effHistory＋PSJHR 打卡；多數人沒打卡的報告日不算工作天）；摘要卡；HRA-PAY 核可狀態（HP_URL approvalStatus module=bonus，唯讀）；實發比對（Excel 工號＋金額／各組手填；PDF/JPG 只本機預覽）；歷史（存過的試算、HRA-PAY hrpay_ot_bonus type=bonus 2020–2025 各組、車縫各線年度達標表）。
+- 雲端：EDITS ds='__bonus'，rk=cfg / run:YYYY-MM / act:YYYY-MM / man:YYYY-MM（index.html sysRows+pullSys 已接）。只存工號與金額，不存姓名。
+- 核可仍走 HRA-PAY「加班／獎金」既有流程；ot_bonus.html 頁首加「🧮 生產獎金試算」連結。
+- 規則：2020.06 辦法；裁剪 2022.09 起只除有布可裁天數（=有裁剪日報的天數）。
+- 未測：成品／包裝／整燙人員分頁、部門人員效率頁新部門、實發 Excel 匯入、手機版面。2026 各線月均都未達 45%，所以試算金額 0 是資料本身。
