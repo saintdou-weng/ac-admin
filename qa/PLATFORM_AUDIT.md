@@ -244,3 +244,8 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 包裝、整燙：效率跟車縫走（負責組，沒有用全廠）；PSJHR 獎金規則 v2 自動把舊的「手填」改成跟車縫。
 - Admin OS config 2.3.2：ERP 加部門人員效率、器具工具、財務成本 6 頁；HR 加外籍幹部、原始打卡、生產獎金試算、直接間接人工、人資行事曆、遣散費試算、規章／廠規 2027／培訓；GA 加人員車輛出入。PSJGAS 加 sec.gatelog 模組。
 - 未做：各平台其他分頁逐一計時（只量了 hub 員工卡）；catalog.js 裡有 Drive 連結（舊的）未動。
+
+## 2026-12-03 大組長多組效率＋動態壁紙
+- 管多組（A.lines>1 或組長以上）：VRTPeople.effPerson、vrt_people_v1 ehSeries（人員頁自己一份算法）、effBlock（當天／近 30 天合計＋每組分列）、hub 卡片 KPI 都改成那幾組人數加權合計。實測工號 30：L1,L2,L3 合計 26.5%（L1 32%、L2 36%、L3 12%）。
+- 動態壁紙 PSJERP/music.js v2.30（全平台共用調色盤）：🎞️ 無／雪夜／星空／光點／雨夜（自己畫的 canvas 動畫）＋自己的影片（mp4/webm ≤80MB、最多 3 支、IDB vrt_pal 'mv:<id>'＋'mvids'，各平台共用、不上傳）；st.mw/mwv 每平台各記；底色層變透明（wpCss '__mwp'，WPROPS 加 background-color）；切走暫停、減少動態只畫靜止、反相時影片反回來。vrt-theme 版本 4.61.0。
+- Paul 給的範例影片是丁丁（版權角色），沒放進任何 repo；他可以自己用「＋ 我的影片」放進自己的裝置。
