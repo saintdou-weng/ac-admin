@@ -118,6 +118,29 @@ footer{margin-top:26px;color:var(--mut);font-size:12px;display:flex;gap:14px;fle
  body.athome #fab{display:none}
  .step{flex-basis:170px}
 }
+
+/* VRT OS graph home 20261205.1 — isolated from the classic workspace */
+#osGraphHome{color:#e5eaf0;background:radial-gradient(ellipse at 70% 40%,#191319 0%,#0c1016 48%,#080b10 100%);border:1px solid #34303a;border-radius:15px;padding:12px;overflow:hidden;touch-action:pan-y}
+#osGraphHome[hidden],#osClassicHome[hidden]{display:none!important}
+.osModeBar{display:flex;align-items:center;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.osModeBar button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 12px;font-weight:700;font-size:13px}
+.osModeBar button[aria-pressed="true"]{color:#fff;background:#303b50;border-color:#303b50}
+.osModeBar small{color:var(--mut);margin-left:auto}
+.osGraphHeader{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #34303a;padding:4px 2px 12px}
+.osGraphHeader b{font-size:16px;letter-spacing:.04em;color:#fff}.osGraphHeader small{display:block;color:#98a5b8;font-size:11px}
+.osGraphStats{display:flex;gap:8px;flex-wrap:wrap}.osGraphStats span{border:1px solid #40333a;padding:5px 9px;border-radius:5px;font-size:11px;color:#aeb8c6}.osGraphStats strong{display:block;color:#fff;font-size:20px;line-height:1.1}
+.osGraphBody{display:grid;grid-template-columns:minmax(125px,24%) minmax(0,1fr);gap:10px;margin-top:12px}
+.osGraphSide{border:1px solid #282e39;border-radius:8px;padding:8px;min-width:0}.osGraphSide h3{font-size:11px;color:#a6b0bf;letter-spacing:.06em;margin:2px 0 8px}.osGraphSide button{width:100%;display:flex;align-items:center;gap:7px;text-align:left;color:#e4e9f2;background:#141820;border:1px solid #2b3039;border-radius:5px;padding:9px 7px;margin:5px 0;font-size:12px;overflow-wrap:anywhere}.osGraphSide button[aria-pressed=true]{border-color:#e27c7c;background:#38202a}.osGraphSide .dot{flex:none}.osGraphSide small{color:#a5afbf;font-size:11px;display:block}
+.osGraphCanvas{min-width:0;position:relative;border:1px solid #292b34;border-radius:8px;background:radial-gradient(ellipse at center,#2a1a23 0%,transparent 65%),#090d13;overflow:hidden}
+.osGraphCanvas svg{display:block;width:100%;height:auto;max-height:68vh;min-height:240px;touch-action:pan-y}
+.osGraphCanvas .osEdge{stroke:#a7abb8;stroke-width:.65;opacity:.25;fill:none}.osGraphCanvas .osFlow{stroke:#f3a3a3;stroke-width:1.15;opacity:.7;fill:none;stroke-dasharray:3 50;animation:osNetFlow 6s linear infinite}.osGraphCanvas .osNode{cursor:pointer;outline:none}.osGraphCanvas .osNode rect,.osGraphCanvas .osNode polygon{stroke:#f0b2b2;stroke-width:1.1;fill:#3b1e29}.osGraphCanvas .osNode:hover rect,.osGraphCanvas .osNode:focus rect,.osGraphCanvas .osNode:hover polygon,.osGraphCanvas .osNode:focus polygon{stroke:#fff;stroke-width:2;fill:#7d3b46}.osGraphCanvas .osNode text{fill:#f2f5fb;paint-order:stroke;stroke:#0a0c12;stroke-width:3;stroke-linejoin:round;pointer-events:none;font-size:12px}.osGraphCanvas .osHub rect{fill:#39252e;stroke:#fff}.osGraphCanvas .osHub text{font-size:14px;font-weight:700}.osGraphCanvas .osParticle{fill:#ffc4bc;opacity:.42;animation:osNetPulse 4s ease-in-out infinite alternate;pointer-events:none}.osGraphCanvas .osWire{fill:none;stroke:#e5b2b4;stroke-width:.45;opacity:.22}
+@keyframes osNetFlow{to{stroke-dashoffset:-106}}@keyframes osNetPulse{to{opacity:.1}}
+#osGraphHome.osPaused .osFlow,#osGraphHome.osPaused .osParticle,body:not(.athome) #osGraphHome .osFlow,body:not(.athome) #osGraphHome .osParticle{animation-play-state:paused}
+.osGraphFoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#a5afbf;font-size:11px;margin-top:9px}
+.osGraphLinks{display:flex;gap:5px;flex-wrap:wrap;max-height:180px;overflow:auto;margin-top:10px}.osGraphLinks button{border:1px solid #40333a;background:#151922;color:#e2e8f0;border-radius:5px;font-size:12px;padding:6px 9px;text-align:left}
+@media(max-width:600px){.osGraphBody{grid-template-columns:1fr}.osGraphSide{display:flex;gap:5px;overflow-x:auto;align-items:center;padding:5px}.osGraphSide h3,.osGraphSide small{display:none}.osGraphSide button{width:auto;flex:none;margin:0;white-space:nowrap}.osGraphCanvas svg{max-height:none;min-height:0}.osModeBar small{display:none}}
+@media(prefers-reduced-motion:reduce){#osGraphHome .osFlow,#osGraphHome .osParticle{animation:none!important}}
+
 </style>
 </head>
 <body class="athome">
@@ -252,7 +275,7 @@ function stText(s){const x=status[s.id]||{};const tm=x.at?new Date(x.at).toLocal
  if(x.state==='ok')return t('雲端正常','Cloud OK','Cloud OK')+(x.ver?' · v'+x.ver:'')+' · '+tm;
  if(x.state==='bad')return t('雲端沒回應，頁面仍可開啟','Cloud not answering; page still opens','Cloud មិនឆ្លើយតប')+' · '+tm;
  return t('尚未檢查','Not checked yet','មិនទាន់ពិនិត្យ')}
-function paintStatus(){SYS.forEach(s=>{const x=status[s.id]||{};document.querySelectorAll('[data-dot="'+s.id+'"]').forEach(d=>d.className='dot '+(x.state||''));document.querySelectorAll('[data-st="'+s.id+'"]').forEach(e=>e.textContent=stText(s))});
+function paintStatus(){if(cur==='home'&&osGraphMode&&$('osGraphHome')&&!$('osGraphHome').hidden)osGraphRender();SYS.forEach(s=>{const x=status[s.id]||{};document.querySelectorAll('[data-dot="'+s.id+'"]').forEach(d=>d.className='dot '+(x.state||''));document.querySelectorAll('[data-st="'+s.id+'"]').forEach(e=>e.textContent=stText(s))});
  const bad=SYS.some(s=>(status[s.id]||{}).state==='bad'),busy=SYS.some(s=>(status[s.id]||{}).state==='busy');$('fab').style.setProperty('--c',bad?'#dc2626':busy?'#d97706':'#16a34a')}
 /* one press: check all four clouds and wake all four systems so each runs its own sync.
    A system that is already open is left alone, so nothing being typed there is lost. */
@@ -356,6 +379,51 @@ function markActive(scroll){let on=null;$('menu').querySelectorAll('.it[data-ope
 function openMenu(){document.body.classList.add('menu')}function closeMenu(){document.body.classList.remove('menu')}
 
 /* ---------- home: status on top, then the process map (top→bottom = systems, left→right = steps) ---------- */
+
+/* Graph home: real navigation only; original carousel and routes remain intact. */
+let osGraphMode=true,osGraphFocus='',osGraphObserver=null;
+function osGraphRender(){
+ const host=$('osGraphHome');if(!host)return;
+ const all=CAR(),pick=all.find(x=>x.id===osGraphFocus),shown=pick?[pick]:all;
+ const available=s=>pages(s).filter(p=>!HIDE.test(p.k));
+ const count=all.reduce((n,s)=>n+available(s).length,0),ok=SYS.filter(s=>(status[s.id]||{}).state==='ok').length;
+ let wires='',flows='',nodes='',particles='';
+ const edge=(x,y,a,b,i)=>{const d='M'+x+' '+y+' Q'+(x+(a-x)*.62+((i%3)-1)*12)+' '+(y+(b-y)*.28)+' '+a+' '+b;wires+='<path class="osEdge" d="'+d+'"/>';if(i%3===0)flows+='<path class="osFlow" style="animation-delay:-'+(i%7)+'s" d="'+d+'"/>'};
+ const point=(x,y,i)=>{particles+='<circle class="osParticle" cx="'+x+'" cy="'+y+'" r="'+(i%3===0?2:1)+'" style="animation-delay:-'+(i%5)+'s"/>'};
+ const centerX=420,centerY=350;
+ const label=(v,max=15)=>Array.from(String(v||'')).length>max?Array.from(String(v||'')).slice(0,max).join('')+'…':String(v||'');
+ shown.forEach((sys,i)=>{
+  const angle=-Math.PI/2+2*Math.PI*i/shown.length, cx=pick?420:Math.round(centerX+226*Math.cos(angle)),cy=pick?350:Math.round(centerY+219*Math.sin(angle));
+  const items=available(sys), sample=pick?items.slice(0,36):items.slice(0,9), hubLabel=label(nm(sys),15);
+  if(!pick)edge(centerX,centerY,cx,cy,i);
+  const positions=[];
+  sample.forEach((p,j)=>{
+   const ring=pick&&j>=16?1:0, n=pick?(ring?Math.max(1,sample.length-16):Math.min(16,sample.length)):sample.length, idx=ring?j-16:j;
+   const a=-Math.PI/2+idx*2*Math.PI/Math.max(n,1)+i*.4+(ring?.18:0),radius=pick?(ring?260:160):(85+(j%3)*15);
+   const x=Math.round(cx+Math.cos(a)*radius),y=Math.round(cy+Math.sin(a)*radius);
+   positions.push([x,y]);edge(cx,cy,x,y,j+i);if(j>0)edge(positions[j-1][0],positions[j-1][1],x,y,j+1);
+   for(let k=0;k<3;k++){const px=Math.round(x+Math.cos(a+k*2.1)*(12+k*7)),py=Math.round(y+Math.sin(a+k*2.1)*(12+k*7));point(px,py,j+k);wires+='<path class="osWire" d="M'+x+' '+y+' L'+px+' '+py+'"/>';}
+   const name=nm(p);
+   nodes+='<g class="osNode" role="button" tabindex="0" aria-label="'+E(name)+'" data-open="'+E(sys.id)+'" data-k="'+E(p.k)+'" transform="translate('+x+' '+y+')"><title>'+E(name)+'</title><polygon points="-7,-6 4,-8 9,-3 9,7 -3,9 -8,4"/><path d="M-7 -6 L-3 -1 L9 -3 M-3 -1 L-3 9" stroke="#d7a6a7" fill="none" stroke-width=".7"/>'+(pick||j%3===0?'<text text-anchor="middle" y="23">'+E(label(name,pick?17:9))+'</text>':'')+'</g>';
+  });
+  nodes+='<g class="osNode osHub" role="button" tabindex="0" aria-label="'+E(nm(sys))+'" data-focus="'+E(sys.id)+'" transform="translate('+cx+' '+cy+')"><title>'+E(nm(sys))+'</title><rect x="-42" y="-17" width="84" height="34" rx="4"/><text text-anchor="middle" y="5">'+E(hubLabel)+'</text></g>';
+ });
+ if(!pick)nodes+='<g transform="translate(420 350)"><circle r="31" fill="#151820" stroke="#f7bec1" stroke-width="1.5"/><circle r="24" fill="none" stroke="#d17b88" stroke-dasharray="2 5"/><text text-anchor="middle" y="5" fill="#fff" font-size="14" font-weight="bold">VRT OS</text></g>';
+ host.innerHTML='<div class="osGraphHeader"><div><b>VRT OS / '+E(t('動態管理網絡','LIVE ADMIN NETWORK','បណ្តាញគ្រប់គ្រង'))+'</b><small>'+E(t('節點為真實功能入口，選擇系統查看全部功能','Nodes link to real functions; select a system to explore','ជ្រើសប្រព័ន្ធដើម្បីមើលមុខងារ'))+'</small></div><div class="osGraphStats"><span><strong>'+all.length+'</strong>'+E(t('系統','SYSTEMS','ប្រព័ន្ធ'))+'</span><span><strong>'+count+'</strong>'+E(t('功能','FUNCTIONS','មុខងារ'))+'</span><span><strong>'+ok+'/'+SYS.length+'</strong>'+E(t('雲端正常','CLOUD OK','Cloud OK'))+'</span></div></div><div class="osGraphBody"><aside class="osGraphSide"><h3>'+E(t('系統分類','SYSTEMS','ប្រព័ន្ធ'))+'</h3><button data-focus="" aria-pressed="'+(!pick)+'">◎ '+E(t('全部網絡','All networks','ទាំងអស់'))+'</button>'+all.map(x=>'<button data-focus="'+E(x.id)+'" aria-pressed="'+(osGraphFocus===x.id)+'">'+E(x.icon||'◆')+' '+E(nm(x))+(x.gas?'<span class="dot '+E((status[x.id]||{}).state||'')+'" data-dot="'+E(x.id)+'"></span>':'')+'</button>').join('')+'</aside><div class="osGraphCanvas"><svg viewBox="0 0 840 700" aria-label="'+E(t('管理功能關聯網','Management navigation network','បណ្តាញមុខងារ'))+'">'+wires+flows+particles+nodes+'</svg></div></div><div class="osGraphFoot"><span>'+E(t('點擊系統展開細節 · 點擊節點進入功能','Select a system · Tap a node to open','ជ្រើសប្រព័ន្ធ ឬមុខងារ'))+'</span><span>'+E(t('向左滑 → 原本卡片選單','Swipe left → Classic cards','អូសទៅឆ្វេង → កាត'))+'</span></div>'+(pick?'<div class="osGraphLinks">'+(pick.id!=='admin'?'<button data-open="'+E(pick.id)+'" data-k="">'+E(t('進入系統','Open system','បើកប្រព័ន្ធ'))+' →</button>':'')+available(pick).map(p=>'<button data-open="'+E(pick.id)+'" data-k="'+E(p.k)+'">'+E(p.ic||'•')+' '+E(nm(p))+'</button>').join('')+'</div>':'');
+ host.querySelectorAll('[data-focus]').forEach(b=>{b.onclick=()=>{osGraphFocus=b.dataset.focus;osGraphRender()};if(b.tagName.toLowerCase()==='g')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}}});
+ host.querySelectorAll('[data-open]').forEach(b=>{b.onclick=()=>open(b.dataset.open,b.dataset.k);if(b.tagName.toLowerCase()==='g')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}}});
+}
+function osGraphInit(){
+ const graph=$('osGraphHome'),classic=$('osClassicHome'),bar=$('osModeBar');if(!graph||!classic||!bar)return;
+ const activate=on=>{osGraphMode=on;graph.hidden=!on;classic.hidden=on;bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='graph')===on)));if(on){osGraphRender();$('home').scrollTop=0}else{requestAnimationFrame(()=>{carGo(slideIdx,false);carMark()});$('home').scrollTop=0}};
+ bar.querySelectorAll('button').forEach(b=>b.onclick=()=>activate(b.dataset.mode==='graph'));
+ const swipe=(el,dir)=>{let x=0,y=0;el.addEventListener('touchstart',e=>{if(e.touches.length!==1){x=0;return}x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{if(!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.6&&dx*dir>0){activate(dir>0)}},{passive:true})};
+ swipe(graph,-1);swipe(bar,1);
+ if(osGraphObserver)osGraphObserver.disconnect();
+ if('IntersectionObserver'in window){osGraphObserver=new IntersectionObserver(a=>graph.classList.toggle('osPaused',!a[0].isIntersecting));osGraphObserver.observe(graph)}
+ activate(osGraphMode);
+}
+
 function drawHome(){
  const d=new Date(),day=d.toLocaleDateString(lang==='zh'?'zh-TW':lang==='km'?'km-KH':'en-GB',{timeZone:'Asia/Phnom_Penh',weekday:'long',year:'numeric',month:'long',day:'numeric'});
  drawLanes.lane=s=>{const gs=groupsOf(s).map(G=>({g:G.g,items:G.items.filter(p=>!HIDE.test(p.k))})).filter(G=>G.items.length);
@@ -364,7 +432,7 @@ function drawHome(){
  const lane=drawLanes.lane;
  $('home').innerHTML=`<div id="mtop"><button id="mmenu" aria-label="Menu">☰</button><b>VRT OS</b></div>
  <div class="top"><div><h1>VRT OS</h1><p>${E(day)} · ${E(t('四套系統，一個工作台','Four systems, one workspace','ប្រព័ន្ធបួន កន្លែងធ្វើការមួយ'))}</p></div></div>
- <div class="seg" id="pseg">${Object.entries(PN()).map(([k,l])=>`<button class="${k===period?'on':''}" data-p="${k}">${E(l)}</button>`).join('')}</div>
+ <div class="osModeBar" id="osModeBar"><button data-mode="graph" aria-pressed="true">◈ ${E(t("動態網絡","Live network","បណ្តាញ"))}</button><button data-mode="cards" aria-pressed="false">▦ ${E(t("卡片選單","Classic cards","កាត"))}</button><small>${E(t("左滑切換卡片","Swipe left for cards","អូសទៅឆ្វេង"))}</small></div><section id="osGraphHome"></section><div id="osClassicHome">\n <div class="seg" id="pseg">${Object.entries(PN()).map(([k,l])=>`<button class="${k===period?'on':''}" data-p="${k}">${E(l)}</button>`).join('')}</div>
  <div class="ctabs">${CAR().map(s=>`<button class="ctab" style="--c:${s.color}">${s.icon} ${E(nm(s))}${s.id==='admin'?'':`<span class="dot ${(status[s.id]||{}).state||''}" data-dot="${s.id}"></span>`}</button>`).join('')}</div>
  <div class="carw"><button class="cnav l" id="cprev" aria-label="Previous">‹</button><div id="car">${(C=>[C[C.length-1],...C,C[0]])(CAR()).map(s=>`<div class="slide" data-s="${s.id}">${slideHTML(s)}</div>`).join('')}</div><button class="cnav r" id="cnext" aria-label="Next">›</button></div>
  <div class="dots">${CAR().map(()=>'<i></i>').join('')}</div>
@@ -372,12 +440,12 @@ function drawHome(){
  <div class="sec">${E(t('流程總圖　由上到下：接單生產 → 人 → 廠區 → 合規　｜　由左到右：每套系統的作業順序','PROCESS MAP — top to bottom: order & production → people → site → compliance | left to right: the working order inside each','ផែនទីដំណើរការ'))}</div>
  <div id="lanes"></div>
  <div class="sec">${E(t('行政工具','ADMIN TOOLS','ឧបករណ៍រដ្ឋបាល'))}</div><div class="row">${ADMIN.map(a=>`<button class="chip" data-open="admin" data-k="${E(a.k)}">${a.ic} ${E(nm(a))}</button>`).join('')}</div>
- <footer><span>VRT OS v${E(CFG.version||'2.1.0')} · Vantage River Textiles</span><a href="/vrt-acc-flow-cost/index.html">${E(t('學習／個人 → ACC Flow','Learning / personal → ACC Flow','ការសិក្សា → ACC Flow'))}</a></footer>`;
+ <footer><span>VRT OS v${E(CFG.version||'2.1.0')} · Vantage River Textiles</span><a href="/vrt-acc-flow-cost/index.html">${E(t('學習／個人 → ACC Flow','Learning / personal → ACC Flow','ការសិក្សា → ACC Flow'))}</a></footer></div>`;
  drawLanes();
  $('home').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open,b.dataset.k));
  $('mmenu').onclick=openMenu;paintStatus();
  $('pseg').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{period=b.dataset.p;put('vrt_os_period',period);$('pseg').querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',x===b));SYS.forEach(s=>{paintSlide(s);readSum(s)})});
- carInit();wakeAll();
+ carInit();osGraphInit();wakeAll();
 }
 function drawLanes(){const el=$('lanes');if(!el||!drawLanes.lane)return;el.innerHTML=SYS.map(drawLanes.lane).join('');el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open,b.dataset.k))}
 function chrome(){ $('brandsub').textContent=t('行政中心 · Vantage River Textiles','Admin Center · Vantage River Textiles','Vantage River Textiles');$('find').placeholder=t('找頁面：薪資、訂單、宿舍…','Find a page…','ស្វែងរកទំព័រ…');$('upd').innerHTML='↻ '+E(t('全部更新','Update all','ធ្វើបច្ចុប្បន្នភាព'));$('lang').value=lang;document.documentElement.lang=lang==='zh'?'zh-Hant':lang}
