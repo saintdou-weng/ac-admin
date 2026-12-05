@@ -141,6 +141,23 @@ footer{margin-top:26px;color:var(--mut);font-size:12px;display:flex;gap:14px;fle
 @media(max-width:600px){.osGraphBody{grid-template-columns:1fr}.osGraphSide{display:flex;gap:5px;overflow-x:auto;align-items:center;padding:5px}.osGraphSide h3,.osGraphSide small{display:none}.osGraphSide button{width:auto;flex:none;margin:0;white-space:nowrap}.osGraphCanvas svg{max-height:none;min-height:0}.osModeBar small{display:none}}
 @media(prefers-reduced-motion:reduce){#osGraphHome .osFlow,#osGraphHome .osParticle{animation:none!important}}
 
+
+/* Nebula homepage 20261205.5 */
+#osGraphHome{--os-glow:#f7a5aa;--os-silk:#ffe4e4;--os-speed:34s;--os-direction:normal;--os-scale:1.333;padding:8px;background:radial-gradient(ellipse,#281b2b,#090c14 73%)}
+.osGraphHeader{padding:4px 4px 7px;gap:5px}.osGraphHeader b{font-size:13px}.osGraphHeader small{display:none}.osGraphStats{gap:5px}.osGraphStats span{padding:3px 6px;font-size:10px}.osGraphStats strong{font-size:14px;display:inline;margin-right:3px}
+.osGraphBody{display:flex;flex-direction:column;gap:6px;margin-top:6px}.osGraphSide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible;padding:5px}.osGraphSide h3,.osGraphSide small{display:none}.osGraphSide button{width:100%;margin:0;min-width:0;font-size:12px;white-space:normal;padding:6px;min-height:32px}
+.osGraphCanvas{background:radial-gradient(ellipse,#251525,#0a0c15 72%);min-height:0;overflow:hidden}.osGraphCanvas svg{width:100%;height:clamp(400px,72svh,950px);max-height:none;min-height:0;display:block}
+.osGraphCanvas .osEdge{stroke:var(--os-silk);opacity:.21;stroke-width:.7}.osGraphCanvas .osFlow{stroke:var(--os-glow);opacity:.9}.osGraphCanvas .osParticle{fill:var(--os-glow)}.osGraphCanvas .osWire{stroke:var(--os-silk);opacity:.28}
+.osNebula{transform-origin:420px 350px;animation:osOrbit var(--os-speed) linear infinite;animation-direction:var(--os-direction);pointer-events:none}.osNebula path{stroke:var(--os-silk);fill:none;stroke-width:.7;opacity:.23}.osNebula circle{fill:var(--os-glow);animation:osNebulaPulse 5s ease-in-out infinite alternate}
+.osNode .osNodeVisual{transform-box:fill-box;transform-origin:center;animation:osNodeBreathe 6s ease-in-out infinite;animation-delay:var(--delay,0s)}.osNode:focus .osNodeVisual,.osNode:hover .osNodeVisual,.osNode.osSelected .osNodeVisual{animation:none;transform:scale(var(--os-scale));filter:brightness(1.65)}
+@keyframes osOrbit{to{transform:rotate(360deg)}}@keyframes osNebulaPulse{to{opacity:.14}}@keyframes osNodeBreathe{0%,100%{transform:scale(1)}45%{transform:scale(var(--os-scale))}70%{transform:scale(.9)}}
+#osGraphHome.osPaused .osNebula,#osGraphHome.osPaused .osNodeVisual,#osGraphHome.osPaused .osNebula circle,body:not(.athome) #osGraphHome .osNebula,body:not(.athome) #osGraphHome .osNodeVisual,body:not(.athome) #osGraphHome .osNebula circle{animation-play-state:paused}
+#osGraphHome[data-motion="off"] .osNebula,#osGraphHome[data-motion="off"] .osNodeVisual,#osGraphHome[data-motion="off"] .osParticle,#osGraphHome[data-motion="off"] .osFlow,#osGraphHome[data-motion="off"] .osNebula circle{animation:none}
+.osGraphOpts{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:6px 0}.osGraphOpts select,.osModeBar select{font:600 11px system-ui!important;background:#1c2638!important;color:#eaf2ff!important;border:1px solid #657087!important;border-radius:6px!important;padding:5px 7px!important;min-height:30px;box-shadow:none!important}.osGraphOpts label{font-size:10px;color:#aeb8c8}
+#osClassicHome{margin-bottom:8px}.osGraphFoot{margin-top:4px}.osGraphFoot span{font-size:10px}
+@media(max-width:600px){.osGraphCanvas svg{height:clamp(410px,70svh,760px)}.osGraphCanvas .osNode text{font-size:15px}.osGraphCanvas .osHub text{font-size:17px}.osModeBar{margin-bottom:6px}.osGraphHeader b{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#osGraphHome .osNebula,#osGraphHome .osNodeVisual,#osGraphHome .osNebula circle{animation:none!important}}
+
 </style>
 </head>
 <body class="athome">
@@ -381,47 +398,56 @@ function openMenu(){document.body.classList.add('menu')}function closeMenu(){doc
 /* ---------- home: status on top, then the process map (top→bottom = systems, left→right = steps) ---------- */
 
 /* Graph home: real navigation only; original carousel and routes remain intact. */
-let osGraphMode=true,osGraphFocus='',osGraphObserver=null;
+let osGraphMode=true,osGraphFocus='',osGraphObserver=null,osCardTimer=0,osCardsOpen=false;let osPrefs={speed:'slow',palette:'ruby',dir:'random',scale:'up',delay:35,...get('vrt_os_nebula_20261205',{})};
 function osGraphRender(){
  const host=$('osGraphHome');if(!host)return;
  const all=CAR(),pick=all.find(x=>x.id===osGraphFocus),shown=pick?[pick]:all;
  const available=s=>pages(s).filter(p=>!HIDE.test(p.k));
  const count=all.reduce((n,s)=>n+available(s).length,0),ok=SYS.filter(s=>(status[s.id]||{}).state==='ok').length;
- let wires='',flows='',nodes='',particles='';
+ let wires='',flows='',nodes='',particles='',nebula='';
  const edge=(x,y,a,b,i)=>{const d='M'+x+' '+y+' Q'+(x+(a-x)*.62+((i%3)-1)*12)+' '+(y+(b-y)*.28)+' '+a+' '+b;wires+='<path class="osEdge" d="'+d+'"/>';if(i%3===0)flows+='<path class="osFlow" style="animation-delay:-'+(i%7)+'s" d="'+d+'"/>'};
  const point=(x,y,i)=>{particles+='<circle class="osParticle" cx="'+x+'" cy="'+y+'" r="'+(i%3===0?2:1)+'" style="animation-delay:-'+(i%5)+'s"/>'};
  const centerX=420,centerY=350;
+ for(let i=0;i<170;i++){let a=i*.61803398875*Math.PI*2,b=a+Math.PI*(.65+(i%13)/12),rx=120+(i%23)*8,ry=80+(i%19)*8,x=420+Math.cos(a)*rx,y=350+Math.sin(a)*ry,ex=420+Math.cos(b)*rx,ey=350+Math.sin(b)*ry;let c1x=420+Math.cos(a+1.3)*(rx+70),c1y=350+Math.sin(a+1.3)*(ry+40),c2x=420+Math.cos(b-1.2)*(rx+65),c2y=350+Math.sin(b-1.2)*(ry+40);nebula+='<path d="M'+x.toFixed(1)+' '+y.toFixed(1)+' C'+c1x.toFixed(1)+' '+c1y.toFixed(1)+' '+c2x.toFixed(1)+' '+c2y.toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1)+'"/>';if(i%2===0)nebula+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(i%7===0?3:1.3)+'" opacity="'+(.35+(i%5)*.12)+'" style="animation-delay:-'+(i%11)+'s"/>'}
+
  const label=(v,max=15)=>Array.from(String(v||'')).length>max?Array.from(String(v||'')).slice(0,max).join('')+'…':String(v||'');
  shown.forEach((sys,i)=>{
   const angle=-Math.PI/2+2*Math.PI*i/shown.length, cx=pick?420:Math.round(centerX+226*Math.cos(angle)),cy=pick?350:Math.round(centerY+219*Math.sin(angle));
-  const items=available(sys), sample=pick?items.slice(0,36):items.slice(0,9), hubLabel=label(nm(sys),15);
+  const items=available(sys), sample=pick?items.slice(0,36):items.slice(0,16), hubLabel=label(nm(sys),15);
   if(!pick)edge(centerX,centerY,cx,cy,i);
   const positions=[];
   sample.forEach((p,j)=>{
    const ring=pick&&j>=16?1:0, n=pick?(ring?Math.max(1,sample.length-16):Math.min(16,sample.length)):sample.length, idx=ring?j-16:j;
-   const a=-Math.PI/2+idx*2*Math.PI/Math.max(n,1)+i*.4+(ring?.18:0),radius=pick?(ring?260:160):(85+(j%3)*15);
+   const a=-Math.PI/2+idx*2*Math.PI/Math.max(n,1)+i*.4+(ring?.18:0),radius=pick?(ring?260:160):(70+(j%4)*16);
    const x=Math.round(cx+Math.cos(a)*radius),y=Math.round(cy+Math.sin(a)*radius);
    positions.push([x,y]);edge(cx,cy,x,y,j+i);if(j>0)edge(positions[j-1][0],positions[j-1][1],x,y,j+1);
    for(let k=0;k<3;k++){const px=Math.round(x+Math.cos(a+k*2.1)*(12+k*7)),py=Math.round(y+Math.sin(a+k*2.1)*(12+k*7));point(px,py,j+k);wires+='<path class="osWire" d="M'+x+' '+y+' L'+px+' '+py+'"/>';}
    const name=nm(p);
-   nodes+='<g class="osNode" role="button" tabindex="0" aria-label="'+E(name)+'" data-open="'+E(sys.id)+'" data-k="'+E(p.k)+'" transform="translate('+x+' '+y+')"><title>'+E(name)+'</title><polygon points="-7,-6 4,-8 9,-3 9,7 -3,9 -8,4"/><path d="M-7 -6 L-3 -1 L9 -3 M-3 -1 L-3 9" stroke="#d7a6a7" fill="none" stroke-width=".7"/>'+(pick||j%3===0?'<text text-anchor="middle" y="23">'+E(label(name,pick?17:9))+'</text>':'')+'</g>';
+   nodes+='<g class="osNode" role="button" tabindex="0" aria-label="'+E(name)+'" data-open="'+E(sys.id)+'" data-k="'+E(p.k)+'" transform="translate('+x+' '+y+')"><title>'+E(name)+'</title><g class="osNodeVisual" style="--delay:-'+(j%7)+'s"><polygon points="-7,-6 4,-8 9,-3 9,7 -3,9 -8,4"/><path d="M-7 -6 L-3 -1 L9 -3 M-3 -1 L-3 9" stroke="#d7a6a7" fill="none" stroke-width=".7"/></g>'+(pick||j%3===0?'<text text-anchor="middle" y="23">'+E(label(name,pick?17:9))+'</text>':'')+'</g>';
   });
-  nodes+='<g class="osNode osHub" role="button" tabindex="0" aria-label="'+E(nm(sys))+'" data-focus="'+E(sys.id)+'" transform="translate('+cx+' '+cy+')"><title>'+E(nm(sys))+'</title><rect x="-42" y="-17" width="84" height="34" rx="4"/><text text-anchor="middle" y="5">'+E(hubLabel)+'</text></g>';
+  nodes+='<g class="osNode osHub" role="button" tabindex="0" aria-label="'+E(nm(sys))+'" data-focus="'+E(sys.id)+'" transform="translate('+cx+' '+cy+')"><title>'+E(nm(sys))+'</title><g class="osNodeVisual" style="--delay:-'+i+'s"><rect x="-42" y="-17" width="84" height="34" rx="4"/><text text-anchor="middle" y="5">'+E(hubLabel)+'</text></g></g>';
  });
  if(!pick)nodes+='<g transform="translate(420 350)"><circle r="31" fill="#151820" stroke="#f7bec1" stroke-width="1.5"/><circle r="24" fill="none" stroke="#d17b88" stroke-dasharray="2 5"/><text text-anchor="middle" y="5" fill="#fff" font-size="14" font-weight="bold">VRT OS</text></g>';
- host.innerHTML='<div class="osGraphHeader"><div><b>VRT OS / '+E(t('動態管理網絡','LIVE ADMIN NETWORK','បណ្តាញគ្រប់គ្រង'))+'</b><small>'+E(t('節點為真實功能入口，選擇系統查看全部功能','Nodes link to real functions; select a system to explore','ជ្រើសប្រព័ន្ធដើម្បីមើលមុខងារ'))+'</small></div><div class="osGraphStats"><span><strong>'+all.length+'</strong>'+E(t('系統','SYSTEMS','ប្រព័ន្ធ'))+'</span><span><strong>'+count+'</strong>'+E(t('功能','FUNCTIONS','មុខងារ'))+'</span><span><strong>'+ok+'/'+SYS.length+'</strong>'+E(t('雲端正常','CLOUD OK','Cloud OK'))+'</span></div></div><div class="osGraphBody"><aside class="osGraphSide"><h3>'+E(t('系統分類','SYSTEMS','ប្រព័ន្ធ'))+'</h3><button data-focus="" aria-pressed="'+(!pick)+'">◎ '+E(t('全部網絡','All networks','ទាំងអស់'))+'</button>'+all.map(x=>'<button data-focus="'+E(x.id)+'" aria-pressed="'+(osGraphFocus===x.id)+'">'+E(x.icon||'◆')+' '+E(nm(x))+(x.gas?'<span class="dot '+E((status[x.id]||{}).state||'')+'" data-dot="'+E(x.id)+'"></span>':'')+'</button>').join('')+'</aside><div class="osGraphCanvas"><svg viewBox="0 0 840 700" aria-label="'+E(t('管理功能關聯網','Management navigation network','បណ្តាញមុខងារ'))+'">'+wires+flows+particles+nodes+'</svg></div></div><div class="osGraphFoot"><span>'+E(t('點擊系統展開細節 · 點擊節點進入功能','Select a system · Tap a node to open','ជ្រើសប្រព័ន្ធ ឬមុខងារ'))+'</span><span>'+E(t('向左滑 → 原本卡片選單','Swipe left → Classic cards','អូសទៅឆ្វេង → កាត'))+'</span></div>'+(pick?'<div class="osGraphLinks">'+(pick.id!=='admin'?'<button data-open="'+E(pick.id)+'" data-k="">'+E(t('進入系統','Open system','បើកប្រព័ន្ធ'))+' →</button>':'')+available(pick).map(p=>'<button data-open="'+E(pick.id)+'" data-k="'+E(p.k)+'">'+E(p.ic||'•')+' '+E(nm(p))+'</button>').join('')+'</div>':'');
+ host.innerHTML='<div class="osGraphHeader"><div><b>VRT OS / '+E(t('動態管理網絡','LIVE ADMIN NETWORK','បណ្តាញគ្រប់គ្រង'))+'</b><small>'+E(t('節點為真實功能入口，選擇系統查看全部功能','Nodes link to real functions; select a system to explore','ជ្រើសប្រព័ន្ធដើម្បីមើលមុខងារ'))+'</small></div><div class="osGraphStats"><span><strong>'+all.length+'</strong>'+E(t('系統','SYSTEMS','ប្រព័ន្ធ'))+'</span><span><strong>'+count+'</strong>'+E(t('功能','FUNCTIONS','មុខងារ'))+'</span><span><strong>'+ok+'/'+SYS.length+'</strong>'+E(t('雲端正常','CLOUD OK','Cloud OK'))+'</span></div></div><div class="osGraphBody"><aside class="osGraphSide"><h3>'+E(t('系統分類','SYSTEMS','ប្រព័ន្ធ'))+'</h3><button data-focus="" aria-pressed="'+(!pick)+'">◎ '+E(t('全部網絡','All networks','ទាំងអស់'))+'</button>'+all.map(x=>'<button data-focus="'+E(x.id)+'" aria-pressed="'+(osGraphFocus===x.id)+'">'+E(x.icon||'◆')+' '+E(nm(x))+(x.gas?'<span class="dot '+E((status[x.id]||{}).state||'')+'" data-dot="'+E(x.id)+'"></span>':'')+'</button>').join('')+'</aside><div class="osGraphCanvas"><svg viewBox="0 0 840 700" aria-label="'+E(t('管理功能關聯網','Management navigation network','បណ្តាញមុខងារ'))+'">'+ '<g class="osNebula">'+nebula+'</g>'+wires+flows+particles+nodes+'</svg></div></div><div class="osGraphFoot"><span>'+E(t('點擊系統展開細節 · 點擊節點進入功能','Select a system · Tap a node to open','ជ្រើសប្រព័ន្ធ ឬមុខងារ'))+'</span><span>'+E(t('向左滑 → 原本卡片選單','Swipe left → Classic cards','អូសទៅឆ្វេង → កាត'))+'</span></div>'+(pick?'<div class="osGraphLinks">'+(pick.id!=='admin'?'<button data-open="'+E(pick.id)+'" data-k="">'+E(t('進入系統','Open system','បើកប្រព័ន្ធ'))+' →</button>':'')+available(pick).map(p=>'<button data-open="'+E(pick.id)+'" data-k="'+E(p.k)+'">'+E(p.ic||'•')+' '+E(nm(p))+'</button>').join('')+'</div>':'');
+
+ function applyPrefs(){const colors={ruby:['#ff969c','#ffd9d9'],ice:['#8feaff','#d4f7ff'],silver:['#fff','#dfe8f5'],jade:['#79ffc7','#ccffe9'],violet:['#ce9dff','#edd8ff'],gold:['#ffcf80','#fff1c3']};let c=colors[osPrefs.palette]||colors.ruby;host.style.setProperty('--os-glow',c[0]);host.style.setProperty('--os-silk',c[1]);host.style.setProperty('--os-speed',({slow:'54s',medium:'32s',fast:'16s'})[osPrefs.speed]||'54s');host.style.setProperty('--os-direction',osPrefs.dir==='left'?'reverse':osPrefs.dir==='right'?'normal':(Math.random()<.5?'normal':'reverse'));host.style.setProperty('--os-scale',osPrefs.scale==='down'?'.667':'1.333');host.dataset.motion=osPrefs.speed==='off'?'off':'on'}
+ const controls=document.createElement('div');controls.className='osGraphOpts';const opt=(k,values)=>{let x=document.createElement('select');x.setAttribute('aria-label',k);values.forEach(([v,label])=>{let o=document.createElement('option');o.value=v;o.textContent=label;x.append(o)});x.value=osPrefs[k];x.onchange=()=>{osPrefs[k]=x.value;put('vrt_os_nebula_20261205',osPrefs);applyPrefs()};controls.append(x)};
+ opt('speed',[['slow',t('慢速','Slow','យឺត')],['medium',t('中速','Medium','មធ្យម')],['fast',t('快速','Fast','លឿន')],['off',t('靜態','Static','ឈប់')]]);opt('palette',[['ruby','紅 / Ruby'],['ice','藍 / Ice'],['silver','銀 / Silver'],['jade','綠 / Jade'],['violet','紫 / Violet'],['gold','金 / Gold']]);opt('dir',[['random',t('隨機方向','Random','ចៃដន្យ')],['left',t('向左','Left','ឆ្វេង')],['right',t('向右','Right','ស្តាំ')]]);opt('scale',[['up','+ ⅓'],['down','− ⅓']]);host.querySelector('.osGraphHeader').after(controls);applyPrefs();
+
  host.querySelectorAll('[data-focus]').forEach(b=>{b.onclick=()=>{osGraphFocus=b.dataset.focus;osGraphRender()};if(b.tagName.toLowerCase()==='g')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}}});
  host.querySelectorAll('[data-open]').forEach(b=>{b.onclick=()=>open(b.dataset.open,b.dataset.k);if(b.tagName.toLowerCase()==='g')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}}});
 }
 function osGraphInit(){
- const graph=$('osGraphHome'),classic=$('osClassicHome'),bar=$('osModeBar');if(!graph||!classic||!bar)return;
- const activate=on=>{osGraphMode=on;graph.hidden=!on;classic.hidden=on;bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='graph')===on)));if(on){osGraphRender();$('home').scrollTop=0}else{requestAnimationFrame(()=>{carGo(slideIdx,false);carMark()});$('home').scrollTop=0}};
- bar.querySelectorAll('button').forEach(b=>b.onclick=()=>activate(b.dataset.mode==='graph'));
- const swipe=(el,dir)=>{let x=0,y=0;el.addEventListener('touchstart',e=>{if(e.touches.length!==1){x=0;return}x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{if(!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.6&&dx*dir>0){activate(dir>0)}},{passive:true})};
- swipe(graph,-1);swipe(bar,1);
- if(osGraphObserver)osGraphObserver.disconnect();
- if('IntersectionObserver'in window){osGraphObserver=new IntersectionObserver(a=>graph.classList.toggle('osPaused',!a[0].isIntersecting));osGraphObserver.observe(graph)}
- activate(osGraphMode);
+ const graph=$('osGraphHome'),classic=$('osClassicHome'),bar=$('osModeBar');if(!graph||!classic||!bar)return;graph.before(classic);
+ const graphBtn=bar.querySelector('[data-mode="graph"]'),cardsBtn=bar.querySelector('[data-mode="cards"]');
+ const sel=document.createElement('select');sel.setAttribute('aria-label','Card collapse');[0,30,35,40,60].forEach(v=>{let o=document.createElement('option');o.value=v;o.textContent=v?v+t('秒收起','s collapse','s'):t('永遠顯示','Always visible','បង្ហាញជានិច្ច');sel.append(o)});sel.value=osPrefs.delay;bar.append(sel);
+ function arm(){clearTimeout(osCardTimer);if(osCardsOpen&&+osPrefs.delay>0&&!document.hidden)osCardTimer=setTimeout(()=>setCards(false),+osPrefs.delay*1000)}
+ function setCards(on){osCardsOpen=on;classic.hidden=!on;cardsBtn.setAttribute('aria-pressed',String(on));graphBtn.setAttribute('aria-pressed','true');if(on)requestAnimationFrame(()=>{carGo(slideIdx,false);carMark()});arm()}
+ graphBtn.onclick=()=>{setCards(false);graph.scrollIntoView({block:'start',behavior:'smooth'})};cardsBtn.onclick=()=>setCards(!osCardsOpen);sel.onchange=()=>{osPrefs.delay=+sel.value;put('vrt_os_nebula_20261205',osPrefs);setCards(true)};
+ let x=0,y=0;graph.addEventListener('touchstart',e=>{x=e.touches[0]?.clientX||0;y=e.touches[0]?.clientY||0},{passive:true});graph.addEventListener('touchend',e=>{let p=e.changedTouches[0];if(p&&p.clientX-x< -65&&Math.abs(p.clientX-x)>1.6*Math.abs(p.clientY-y)){setCards(true);bar.scrollIntoView({block:'start'})}},{passive:true});
+ for(const ev of ['pointerdown','keydown','scroll','touchstart'])$('home').addEventListener(ev,arm,{passive:true,capture:true});
+ if(osGraphObserver)osGraphObserver.disconnect();if('IntersectionObserver'in window){osGraphObserver=new IntersectionObserver(a=>graph.classList.toggle('osPaused',!a[0].isIntersecting));osGraphObserver.observe(graph)}
+ osGraphRender();setCards(osCardsOpen||+osPrefs.delay===0);
 }
 
 function drawHome(){
