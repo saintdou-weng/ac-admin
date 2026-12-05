@@ -399,3 +399,6 @@ new MutationObserver(rs=>{if(rs.some(r=>!box.contains(r.target)))ask()}).observe
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* VRT shared UI standard 20261205.12 */
+(function(){if(window.VRTUIStandard12||document.querySelector('script[src*="vrt-ui-standard-v12.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/vrt-ui-standard-v12.js?v=20261205.12';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
