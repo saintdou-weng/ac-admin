@@ -55,7 +55,7 @@ html body .lock{background:#f4f6fa!important}
 <body>
 <div class="lock" id="lock"><div class="box">
  <div style="font-size:34px">🔐</div><h3 style="margin:6px 0">機密薪資 · Confidential pay</h3>
- <div class="mut">外籍人員、Isay 那邊算薪的人、管理層。資料在這台裝置加密後才上雲端；雲端和程式裡都只有密文。</div>
+ <div class="mut">外籍人員、財務及船務人員、管理層。資料在這台裝置加密後才上雲端；雲端和程式裡都只有密文。</div>
  <input id="pw" type="password" placeholder="機密密碼" autocomplete="current-password" onkeydown="if(event.key==='Enter')CP.unlock()">
  <button class="btn p" style="width:100%" onclick="CP.unlock()">解鎖 Unlock</button>
  <div class="mut" id="lockMsg" style="margin-top:8px">第一次在這台裝置輸入一次，之後記住（只記加密金鑰，不記密碼）。</div>
@@ -80,7 +80,7 @@ html body .lock{background:#f4f6fa!important}
 
 <script>
 /* 機密薪資（2026-11-24 Paul）
- * 範圍：外籍人員、Isay 那邊算薪的人、管理層。只放 Admin OS；PSJHR、HRA-PAY、員工頁都不會出現。
+ * 範圍：外籍人員、財務及船務人員、管理層。只放 Admin OS；PSJHR、HRA-PAY、員工頁都不會出現。
  * 加密：輸入機密密碼 → PBKDF2（25 萬次）導出 AES-GCM 金鑰和 HMAC 金鑰（不可匯出，存在這台裝置的 IndexedDB）。
  *   每一筆資料各自加密成 {_k:'C|'+HMAC(id), ct, iv}；雲端的鍵值也是雜湊，看不出是誰、哪一年。程式裡沒有密碼。
  * 雲端：HRA 雲端的智慧同步（tool 'admin_conf_pay'），只傳有變的分桶；中斷了下次接著傳。刪除＝在密文裡標記 deleted，不真的刪。
@@ -91,7 +91,7 @@ const TOOL='admin_conf_pay',DB='vrt_conf_pay',ITER=250000,CHUNK=30000;
 const GAS=()=>{try{return (localStorage.getItem('vrt_att_cloud_v1_url')||localStorage.getItem('ac_hra_gas_url')||'').trim()}catch(e){return ''}};
 const GAS_DEF='https://script.google.com/macros/s/AKfycbya4jZG7YixRmumt9vKA-5Cv92jP8fi_o4toiU-8J2exQCYBhBsLOtN4kX9hoKqzp12/exec';
 const url=()=>GAS()||GAS_DEF;
-const GRP={expat:['外籍','Expat','g-expat'],isay:['Isay 算薪','Isay payroll','g-isay'],mgmt:['管理層','Management','g-mgmt']};
+const GRP={expat:['外籍','Expat','g-expat'],isay:['財務及船務','Finance and shipping','g-isay'],mgmt:['管理層','Management','g-mgmt']};
 const PARTS=[['basic','底薪'],['seniority','工齡'],['skill','技能'],['position','職位'],['language','語言'],['housing','交通住宿'],['attendance','全勤'],['other','其他']];
 let K=null,H=null,ENC=new Map(),DATA=new Map(),YEAR=new Date().getFullYear()+(new Date().getMonth()>=9?1:0),TAB='list',Q='',BUSY=false;
 const $=id=>document.getElementById(id);
@@ -198,5 +198,6 @@ CP.exportXlsx=()=>{const rows=pays().sort((a,b)=>b.year-a.year||String(a.empId).
 document.addEventListener('DOMContentLoaded',boot);
 })();
 </script>
+<script src="../../shared/vrt-ui-standard-v12.js?v=20261205.12"></script>
 </body>
 </html>
