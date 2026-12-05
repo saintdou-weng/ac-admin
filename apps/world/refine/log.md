@@ -1,5 +1,9 @@
 # 精修紀錄（新的在上）
 
+- 2026-12-06 CT1a（開普敦海側度假屋）：Paul 因 Claude 用量不足直接委託 Codex，基準 `e454eddf907a320a4b549d1a8cfa65be251666df`。拆分海側第一列，保留原有八個位置，改為三種一至二層屋型、帶瓦縫坡屋頂、窗框百葉、煙囪、接地石座與嵌入式泳池。內側階梯列留給 CT1b。
+  - 第四島獨立檔及合集只有 `island4-five-regions-rebuild` 變動，兩份共用區塊相同，SHA-256 `d5c224a25234bef5a181da13498ef6f4b9d0f18795806633883c350bd3f02e61`，各增加 3,969 bytes。三角形 1,150,087 → 1,156,543，人車 204／46 維持。
+  - 在 Chromium SwiftShader 以固定鏡位及動畫時間渲染，改前改後各有 390×844、1440×900 遠近畫面。獨立檔與合集均進入第四島桌山纜車、推進乘車時間抵站，再回列車。手機實機效能、全島路線及山站基座仍未完成驗收。證據在 `shots/CT1a/`。
+
 - 2026-12-02 GPT-004c-camera-b（清真寺 kit 高度清理）過：每晚排程 session https://claude.ai/code/session_01R7jrccZ31pfwNA3sDv7wpL（約 20:20–20:45 ICT）；base b91547b → candidate 本筆 commit「world refine #GPT-004c-camera-b」。
   - 改了什麼：`world-building-kit-v70` 清真寺回傳的 `height:25`（V70 為了拉低鏡頭設的假高度）改回 `height:38`。先在頁內量 `Kit70.mosque()` 逐頂點外框：y 0–37.8（含宣禮塔尖），取 38。island2／3／4、合集四份 kit 同步（SHA256 皆為 63f14df5…），`tools/kit70.src.js` 同步，manifest 四檔更新。
   - 影響範圍：第四島清真寺鏡位已由 `fitCamera4` 依實際外框計算，點樓層拉近用樓層高度，都不讀 `height`；island2／3 的 kit 有清真寺函式但沒有使用。所以這步只是讓資料正確，畫面不該變。

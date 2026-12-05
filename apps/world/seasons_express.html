@@ -22651,6 +22651,86 @@ function rio(S,P,r,E){
   E.bank(.127,.27);}
 }
 /* ============ 2 · Cape Town ============ */
+function capeCoastalVilla(S,E,p,s,index){
+ const shift=[-.35,.55,.1][index%3],x=p.x+p.rx*s+p.vx*shift,z=p.z+p.rz*s+p.vz*shift;
+ const at=(u,y,v)=>[x+p.rx*u+p.vx*v,y,z+p.rz*u+p.vz*v];
+ const box=(bucket,u,y,v,w,h,d,color)=>S[bucket].box(...at(u,y,v),w,h,d,color,p.yaw);
+ const grade=(u,v)=>{const [x,,z]=at(u,0,v);return E.groundY(x,z);};
+ const grades=[grade(-9.4,-5.3),grade(-9.4,5.3),grade(5,-5.3),grade(5,5.3),grade(0,0)];
+ const bottom=Math.min(0,...grades)-.24,y=Math.max(.12,...grades)+.34;
+ const variant=index%3,w=[8.4,8.9,7.8][variant],d=[9.4,8.5,9.8][variant],h=variant===1?5.4:3.55;
+ const wall=[0xe8e1d3,0xe2dfd3,0xe5d4b7][variant],roof=[0x875440,0x535e64,0x9a6349][variant];
+ const trim=0xe6d8c5,wood=[0x465a52,0x3b4b55,0x745641][variant],glass=0x4f7481;
+ const pool=-7.05,pw=2.55,pd=4.9;
+
+ // A masonry plinth reaches below grade, with the pool set into the terrace.
+ box('stone',-2.2,(bottom+y-.32)/2,0,14.4,y-.32-bottom,10.6,0xb1a08b);
+ const outerLeft=-9.45,outerRight=5.05,innerLeft=pool-pw/2,innerRight=pool+pw/2;
+ const apron=(u,v,w,d)=>box('ashlar',u,y-.16,v,w,.32,d,0xcbbaa2);
+ apron((outerLeft+innerLeft)/2,0,innerLeft-outerLeft,10.7);
+ apron((outerRight+innerRight)/2,0,outerRight-innerRight,10.7);
+ for(const side of [-1,1])apron(pool,side*(10.7+pd)/4,pw,(10.7-pd)/2);
+ box('plain',0,y+h/2,0,w,h,d,wall);
+ box('ashlar',0,y+.38,0,w+.08,.76,d+.08,0xc1ae96);
+ box('plain',0,y+h-.07,0,w+.27,.2,d+.24,trim);
+
+ // Timber frames, glazing, shutters and sill projections give the facade real depth.
+ const windowAt=(v,cy)=>{
+  const face=-w/2;
+  box('plain',face-.045,cy,v,.12,1.53,1.5,wood);
+  box('pane',face-.115,cy,v,.033,1.29,1.24,glass);
+  box('plain',face-.145,cy,v,.048,1.32,.065,trim);
+  box('plain',face-.145,cy+.26,v,.045,.055,1.26,trim);
+  box('ashlar',face-.15,cy-.78,v,.34,.14,1.65,trim);
+  for(const side of [-1,1]){
+   box('plain',face-.07,cy,v+side*.94,.09,1.37,.3,wood);
+   for(let n=0;n<4;n++)box('plain',face-.122,cy-.46+n*.29,v+side*.94,.024,.025,.24,0x999181);
+  }
+ };
+ for(const v of [-d*.29,d*.29]){
+  windowAt(v,y+1.62);
+  if(variant===1)windowAt(v,y+4.1);
+ }
+ box('plain',-w/2-.07,y+1.15,0,.13,2.3,1.16,wood);
+ box('pane',-w/2-.15,y+1.58,0,.04,.94,.72,glass);
+ box('ashlar',-w/2-.22,y+.02,0,.44,.18,1.44,trim);
+ for(const side of [-1,1]){
+  box('plain',1.35,y+1.63,side*(d/2+.05),1.32,1.38,.14,wood);
+  box('pane',1.35,y+1.63,side*(d/2+.13),1.1,1.16,.04,glass);
+  box('ashlar',1.35,y+.91,side*(d/2+.17),1.5,.14,.35,trim);
+ }
+
+ const a=w/2+.38,b=d/2+.38,eave=y+h+.05,ridge=eave+[2.15,1.7,2.55][variant];
+ const end=variant===1?b-1.05:b;
+ S.slate.quad(at(-a,eave,b),at(0,ridge,end),at(0,ridge,-end),at(-a,eave,-b),roof);
+ S.slate.quad(at(a,eave,-b),at(0,ridge,-end),at(0,ridge,end),at(a,eave,b),roof);
+ for(const side of [-1,1]){
+  if(variant===1)S.slate.quad(at(-a,eave,side*b),at(a,eave,side*b),at(0,ridge,side*end),at(0,ridge,side*end),roof);
+  else S.plain.quad(at(-w/2,eave,side*d/2),at(w/2,eave,side*d/2),at(0,ridge,side*d/2),at(0,ridge,side*d/2),wall);
+  S.plain.beam(at(side*a,eave,b),at(side*a,eave,-b),.16,wood);
+  const tileEdge=[0x78513f,0x49555b,0x865640][variant];
+  for(let course=1;course<=10;course++){
+   const t=course/11,span=mix(b,end,t)-.04,v=mix(eave,ridge,t)+.015,u=side*a*(1-t);
+   S.slate.beam(at(u,v,-span),at(u,v,span),.036,tileEdge);
+  }
+ }
+ S.slate.beam(at(0,ridge,end),at(0,ridge,-end),.22,roof);
+ box('stone',1.45,ridge-.18,1.6,.74,1.85,.79,0xa5957f);
+ box('plain',1.45,ridge+.77,1.6,.93,.15,.98,0x665c54);
+
+ box('plain',pool,y-.26,0,pw,.1,pd,0x3f8389);
+ for(const side of [-1,1]){
+  box('ashlar',pool+side*(pw/2+.12),y+.04,0,.24,.16,pd+.48,trim);
+  box('ashlar',pool,y+.04,side*(pd/2+.12),pw,.16,.24,trim);
+ }
+ const [px,py,pz]=at(pool,y-.025,0);
+ S.water.push([px,py,pz,pw,pd,0,p.yaw]);
+ for(const side of [-1,1]){
+  const [gx,,gz]=at(-6.7,y,side*4.25);
+  const tint=side===1?0x607c44:0x7c8751;
+  S.plain.lathe([[.54,0],[.68,.25],[.52,.56],[.16,.78]],7,gx,y-.08,gz,tint,{sx:1.28,sz:.8});
+ }
+}
 function cape(S,P,r,E){
  const CM=222,H=100;
  const tm=(x,z)=>{const v=z/128,u=(x-CM)/64,g=.5+.5*Math.sin(z*.105+Math.sin(z*.031)*2.2),front=-.40-.12*g,s=front-u,end=1-sm((Math.abs(v)-.50)/.50);
@@ -22700,18 +22780,23 @@ function cape(S,P,r,E){
   const R=E.rail(.24,.36,2),n=R.length-1;
   for(let k=0;k<65;k++){const p=R[Math.floor(r()*n)],s=-(I4.inD(p.t)+6)+r()*r()*26,x=p.x+p.rx*s,z=p.z+p.rz*s,Rk=.7+r()*r()*2.6;S.rock.lathe([[Rk,0],[Rk*.96,Rk*.4],[Rk*.7,Rk*.8],[Rk*.2,Rk*1.0]],9,x,-.3,z,[0xb9a98c,0xa89a82,0xc9bb9e,0x9d9485][k%4],{smooth:true,sx:1+r()*.5,sz:1+r()*.4});}
 
-  // 濱海渡假村別墅群（最多2層，含無邊際泳池與椰林）
+  // 海側先改獨棟渡假屋，內側階梯列留待下一輪。
   const WH=[0xf8f6f0,0xf4f0e6,0xfbf9f4],GL=0x7db3c9;let nA=0;
   for(let i=6;i<n-4;i+=8){const p=R[i];if(p.z<42)continue;for(let row=0;row<2;row++){const s0=p.off+13+row*17.5,base=row*2.2,tiers=2,wd=11.0;
     if(tm(p.x+p.rx*(s0+8),p.z+p.rz*(s0+8))>14)continue;
+    if(row===0){
+     capeCoastalVilla(S,E,p,s0+3.7,nA);
+     P.push(['palm',p.x+p.rx*(p.off+6.6)+p.vx*7,p.z+p.rz*(p.off+6.6)+p.vz*7,7+r()*3,1,0x7ab464]);
+     nA++;
+     continue;
+    }
     if(row)S.ashlar.box(p.x+p.rx*(s0+4),base/2,p.z+p.rz*(s0+4),13.0,base,wd+1.6,0xdcd5c6,p.yaw);
     for(let k=0;k<tiers;k++){const dep=10.8-k*2.2,s=s0+k*1.1+dep/2-2,y=base+k*3.2,cx=p.x+p.rx*s,cz=p.z+p.rz*s,fx=p.x+p.rx*(s-dep/2),fz=p.z+p.rz*(s-dep/2);
      S.plain.box(cx,y+1.55,cz,dep,3.1,wd,WH[(nA+k)%3],p.yaw,0xebe7de);
      if(k===tiers-1)S.plain.box(cx,y+3.3,cz,dep+.8,.5,wd+.8,0xc45e3d,p.yaw);
      S.glass.box(fx+p.rx*.12,y+1.5,fz+p.rz*.12,.14,2.4,wd-1.6,0x5f8fa8,p.yaw);
-     const tx=fx-p.rx*1.25,tz=fz-p.rz*1.25;S.plain.box(tx,y-.08,tz,2.6,.16,wd,0xe5e0d4,p.yaw);S.glass.box(tx-p.rx*1.25,y+.5,tz-p.rz*1.25,.07,1.0,wd,GL,p.yaw);
-     if(k===0&&row===0)S.plain.box(tx-p.rx*3.4,.2,tz-p.rz*3.4,3.8,.4,6.6,0x34b8d1,p.yaw);}
-    nA++;if(row===0)P.push(['palm',p.x+p.rx*(p.off+6.6)+p.vx*7,p.z+p.rz*(p.off+6.6)+p.vz*7,7+r()*3,1,0x7ab464]);}}
+     const tx=fx-p.rx*1.25,tz=fz-p.rz*1.25;S.plain.box(tx,y-.08,tz,2.6,.16,wd,0xe5e0d4,p.yaw);S.glass.box(tx-p.rx*1.25,y+.5,tz-p.rz*1.25,.07,1.0,wd,GL,p.yaw);}
+    nA++;}}
   E.count=nA;
 
   // 企鵝島（Boulders Beach 外海花崗岩礁島 + 沙灣 + 成群3D企鵝）
@@ -23148,7 +23233,7 @@ function rebuild(world,I){
    if(id==='paris'||id==='disney'){const U={get value(){return I.settings().season==='winter'?1:0;}},AMT={plain:.94,ashlar:.42,stone:.42,old:.5,hotel:.94,slate:.9,rock:.9};
     const pass=()=>g.traverse(o=>{if(!o.isMesh)return;const m=o.material,k=o.name.split(' · ')[1];if(!m||!m.isMeshStandardMaterial||m.__snow70||m.transparent)return;const amt=o.isInstancedMesh?.72:AMT[k];if(!amt)return;m.__snow70=true;snowy(m,U,amt);m.needsUpdate=true;});
     for(const t of [2500,6000,12000])setTimeout(pass,t);}
-   for(const [x,y,z,w,d,round] of S.water){const m=window.scenicWater56(round?new T.CircleGeometry(w/2,64):new T.PlaneGeometry(w,d),id==='paris'?0x627873:id==='disney'?0x56847f:0x47777d);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.name=id+' · water';m.renderOrder=2;g.add(m);}
+   for(const [x,y,z,w,d,round,yaw=0] of S.water){const m=window.scenicWater56(round?new T.CircleGeometry(w/2,64):new T.PlaneGeometry(w,d),id==='paris'?0x627873:id==='disney'?0x56847f:0x47777d);m.rotation.set(-Math.PI/2,0,yaw);m.position.set(x,y,z);m.name=id+' · water';m.renderOrder=2;g.add(m);}
    const lots={},o=new T.Object3D(),c=new T.Color();for(const p of P)(lots[p[0]]??=[]).push(p);
    for(const [species,list] of Object.entries(lots)){const geo=species==='round'||species==='cypress'?ownTree(species):tree(species);if(!geo)continue;const m=new T.InstancedMesh(geo,M.leaf,list.length);m.name=id+' · '+species;m.castShadow=true;
     list.forEach(([,x,z,h,slim,tint,y0],i)=>{const k=h/geo.userData.h;o.position.set(x,(y0||0)-geo.userData.y0*k-.1,z);o.rotation.set(0,r()*TAU,0);o.scale.set(k*slim*(.85+.3*r()),k,k*slim*(.85+.3*r()));o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.setHex(tint).multiplyScalar(1.15+.35*r()));});
