@@ -20774,7 +20774,7 @@ function make(w){
  net.ground=(x,z)=>Math.abs(x-CX)<RX+80&&Math.abs(z-CZ)<RZ+80?ground(x,z):old.ground(x,z);net.traffic=(i,...a)=>i===4?Infinity:old.traffic(i,...a);net.bridgeGap=f=>f.crossFrom===4||f.crossTo===4?64:old.gap(f);
  const sw=Object.create(w);sw.root=root;sw.groundHeight=ground;sw.puff=w.puff.bind(w);Object.defineProperty(sw,'scenicOutings',{get:()=>Object.fromEntries(scenes.map(s=>[s.definition.id,s.outing]))});
  const stations=window.RailwayStops.create(sw,{...R.worldHelpers,frame,distanceAtT:at,tAtDistance:tAt,length,bearing:(x,z)=>nearRail(x,z)?.t??bearing(x,z),specs:list.map(d=>({...d,side:1,scenic:true})),platformStyle:'island3'});
- const water=new T.Mesh(new T.PlaneGeometry(6500,5200),surface(0x327c8f,.29,.2,{side:T.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(CX,sea-.42,CZ);root.add(water);
+ const water=new T.Mesh(new T.PlaneGeometry(6500,5200),surface(0x327c8f,.29,.2,{side:T.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(CX,sea+.21,CZ);root.add(water);
  const tide={value:0};for(const mat of [water.material,m.lake]){mat.onBeforeCompile=shader=>{shader.uniforms.oceanT=tide;shader.vertexShader='varying vec3 vCoastWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vec4 coast=vec4(transformed,1.);\n #ifdef USE_INSTANCING\n coast=instanceMatrix*coast;\n #endif\n vCoastWorld=(modelMatrix*coast).xyz;');shader.fragmentShader='varying vec3 vCoastWorld;uniform float oceanT;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n vec2 uvWave=vCoastWorld.xz;vec2 chop=vec2(.095*sin(dot(uvWave,vec2(.34,.19))+oceanT*1.08)+.046*cos(uvWave.y*.75+oceanT*1.6),.09*cos(dot(uvWave,vec2(-.18,.34))-oceanT*.88));normal=normalize(normal+mat3(viewMatrix)*vec3(chop.x,0.,chop.y));');};}animations.push(t=>tide.value=t);
  const api={root,road,scenes,stations,joins,park,walks,settings:()=>({season,hour:skyHour,weather}),setClimate(s,h,wt){season=s;skyHour=h;weather=wt;},climate(j){return {season:season==='auto'?'summer':season,hour:({morning:8,noon:12,dusk:17.6,night:21})[skyHour]??days[j],weather:weather==='auto'?'clear':weather};},show(kind,tt,time,overview){
    const on=kind==='island4',cross=/^bridge(34|43|41|14)$/.test(kind);
@@ -23275,7 +23275,10 @@ function rebuild(world,I){
    const S={};for(const k of ['glass','hotel','old','ashlar','stone','plain','rock','metal','glow','pane','slate','winter','wglow'])S[k]=new B();S.water=[];const P=[],r=rng(4321+id.length*977+id.charCodeAt(0)*31);
    const E=context(I,s.root,S,P,r);GUARD=id==='disney'?null:E.guard;try{fn(S,P,r,E);}finally{GUARD=null;}s.root.userData.v54=E;
    const lay=E.layout,keepTree=p=>p[7]||!(E.guard(p[1],p[2],1.6)||E.ridge(p[1],p[2])>1.5||lay&&Math.hypot(p[1]-lay.KX,p[2])<lay.RM+1.5&&Math.hypot(p[1]-lay.KX,p[2])>lay.RI-1);
-   for(let k=P.length-1;k>=0;k--)if(!keepTree(P[k]))P.splice(k,1);
+   for(let k=P.length-1;k>=0;k--){
+    const tree=P[k],dry=id==='disney'||E.groundY(tree[1],tree[2])+s.root.position.y>I4.sea+.6;
+    if(!dry||!keepTree(tree))P.splice(k,1);
+   }
    const g=new T.Group();g.name='Rebuilt landmark district · '+id;s.root.add(g);
     if(id==='disney'&&I.park){const p=I.park;p.layout=E.layout;p.expanded=E.park59;p.bounds=E.park59.bounds;p.ride.position.set(208,0,151);p.ride.visible=true;g.add(p.ride);p.resort=window.Island4Resort.mount(g);[[8,1.8,0],[210,1.8,-200],[235,1.8,110]].forEach((v,i)=>{p.stars[i].position.set(...v);p.stars[i].visible=true;g.add(p.stars[i]);});}
 
@@ -30622,7 +30625,7 @@ function setupVoyages(world) {
   const cm4 = new T.Matrix4().copy(I.root.matrixWorld).invert().multiply(capeS.root.matrixWorld);
   cableSummit.set(213, 100.3, 0).applyMatrix4(cm4);
   const cAx = V(1, 0, 0).transformDirection(cm4), cAz = V(-cAx.z, 0, cAx.x), cRy = Math.atan2(-cAx.z, cAx.x);
-  const cPre = V(189, 109, 0).applyMatrix4(cm4), cEnd = cableSummit.clone().add(V(0, 2.4, 0));
+  const cPre = V(189, 102.1, 0).applyMatrix4(cm4), cEnd = cableSummit.clone().add(V(0, 2.4, 0));
   const cMid = lowSt.clone().lerp(cPre, .5); cMid.y += 9;
   cableCurve = new T.CatmullRomCurve3([lowSt.clone(), cMid, cPre, cEnd]);
 
