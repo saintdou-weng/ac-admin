@@ -20571,16 +20571,16 @@ for(let i=0;i<9;i++){const a=i*2.4,x=48+Math.cos(a)*(i%4)*4.2,y=48+Math.sin(a)*(
 </script><script id="fourth-island-world">// World circuit, edition IV · metric graph and five cultural landscapes
 (()=>{'use strict';
 const T=window.THREE,R=window.SeasonsRail,S=window.SeasonsIsland3,A=window.SeasonsIsland2,TAU=2*Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),wrap=(x,n=1)=>(x%n+n)%n,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=T.MathUtils.lerp;
-const CX=1410,CZ=1860,y0=16,sea=A.sea,AT=[.085,.28,.46,.945,.65],days=[8.3,14.2,17.3,16.8,18.1],list=[
+const CX=1410,CZ=1860,RX=790,RZ=638,y0=16,sea=A.sea,AT=[.085,.28,.46,.945,.65],days=[8.3,14.2,17.3,16.8,18.1],list=[
  ['rio','里約熱內盧','基督山站','沿坡屋頂一路望上科爾科瓦多山，張開雙臂的基督像俯望海灣。'],
  ['cape','開普敦','桌山海灣站','平頂桌山與獅頭山下滿布海景別墅洋房、渡假酒店與濱海渡假村，近海可見企鵝島、客運渡輪與彩色漁船。'],
  ['paris','巴黎','塞納河岸站','沿精品店騎樓與奧斯曼公寓漫步，穿過石橋仰望鏤空鐵塔。'],
  ['istanbul','伊斯坦堡','博斯普魯斯站','鄂圖曼城牆、層疊圓頂與宣禮塔臨水而立，渡船從海峽駛過。'],
- ['disney','夢幻環球城堡樂園','環球城堡樂園站','七區環園步道：城堡、影城街、彩色遊戲花園、魔法村、雨林水域、港灣與摩天輪；可下車步行探索。']
+ ['disney','夢幻環球城堡樂園','環球城堡樂園站','離岸樂園島，城堡區及四大新園區。可由巴黎碼頭搭船，也可從城堡樂園站進入。']
 ].map(([id,title,name,desc],j)=>({id,title,name,desc,t:AT[j],style:j})),zone=t=>{const u=wrap(t);let best=0,bd=9;for(let i=0;i<5;i++){const d=Math.min(Math.abs(u-AT[i]),1-Math.abs(u-AT[i]));if(d<bd){bd=d;best=i;}}return best;};
 /* v5.4 · the shoreline keeps its outline; the railway is that outline moved inland by inD(t) metres and raised by upH(t).
    Knots are [t, value] joined by smoothsteps, so every knot is a level, straight-running point. */
-function shore(t){let a=t*TAU,q=1+.039*Math.sin(3*a+.5)+.02*Math.cos(5*a-.2);return V(CX-460*q*Math.sin(a),y0,CZ-372*q*Math.cos(a));}
+function shore(t){let a=t*TAU,q=1+.039*Math.sin(3*a+.5)+.02*Math.cos(5*a-.2);return V(CX-RX*q*Math.sin(a),y0,CZ-RZ*q*Math.cos(a));}
 function shoreF(t){t=wrap(t);let p=shore(t),v=shore(t+.00005).sub(shore(t-.00005)).normalize();return {p,v,r:V(v.z,0,-v.x),t,island:4};}
 const knot=K=>t=>{t=wrap(t);let i=t<K[0][0]?K.length-1:0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[(i+1)%K.length],u=wrap(t-a[0])/(wrap(b[0]-a[0])||1);return a[1]+(b[1]-a[1])*u*u*(3-2*u);};
 const inD=knot([[.125,0],[.245,58],[.330,58],[.425,106],[.495,106],[.585,6],[.690,6],[.825,74],[.920,74],[.958,0]]),
@@ -20605,7 +20605,8 @@ let total=0;for(const p of parts){p.offset=total;total+=p.length;}
 function sample(d){const m=wrap(d,total),part=parts.find(p=>m<p.offset+p.length)||parts[0],local=m-part.offset,f=part.sample(local),kind=part.kind;return {...f,kind,local,part,t1:kind==='island1'?f.t:.5,t2:kind==='island2'?f.t:.5,t3:kind==='island3'?f.t:.5,t4:kind==='island4'?f.t:0};}
 const globalAt=(id,t)=>{let l=[0,R.LENGTH,A.length,S.length,length][id],d=[null,R.distanceAtT,A.distanceAtT,S.distanceAtT,at][id](t),p=parts.find(q=>q.kind==='island'+id);let gap=wrap(d-p.start,l);return p.offset+(gap<p.length?gap:0);};
 const hop=(a,b)=>a===b?a:wrap(b-a,4)<=2?a%4+1:(a+2)%4+1;
-function ground0(x,z){let a=Math.atan2(-(x-CX)/460,-(z-CZ)/372),t=wrap(a/TAU),q=shore(t),extra=Math.hypot(x-CX,z-CZ)-Math.hypot(q.x-CX,q.z-CZ);return extra<=4?y0-.85:mix(y0-.85,sea-4,T.MathUtils.smoothstep(extra,4,38));}
+const bearing=(x,z)=>wrap(Math.atan2(-(x-CX)/RX,-(z-CZ)/RZ)/TAU);
+function ground0(x,z){let t=bearing(x,z),q=shore(t),extra=Math.hypot(x-CX,z-CZ)-Math.hypot(q.x-CX,q.z-CZ);return extra<=4?y0-.85:mix(y0-.85,sea-4,T.MathUtils.smoothstep(extra,4,38));}
 let railHash=null;
 /* nearest point of the centreline: s = metres inland of the rails, y = rail level, t = position round the island */
 function nearRail(x,z){const P=loop.points;if(!railHash){railHash=new Map();for(let i=0;i<P.length-1;i++){const k=(P[i].x>>5)+','+(P[i].z>>5);let L=railHash.get(k);if(!L)railHash.set(k,L=[]);L.push(i);}}
@@ -20634,7 +20635,7 @@ function make(w){
  const scenes=[],walks=[],animations=[];let park=null;
  // DISTRICTS
  for(let j=0;j<5;j++){
- const def=list[j],f=shoreF(def.t),g=new T.Group();g.position.copy(f.p).addScaledVector(f.r,80);g.position.y=y0-.83;g.rotation.y=Math.atan2(f.v.x,f.v.z);root.add(g);g.name=def.title;g.updateMatrixWorld(true);
+ const def=list[j],f=shoreF(def.t),g=new T.Group();g.position.copy(f.p).addScaledVector(f.r,80);g.position.y=y0-.83;g.rotation.y=Math.atan2(f.v.x,f.v.z);if(def.id==='disney')window.Island4Resort.place(g);root.add(g);g.name=def.title;g.updateMatrixWorld(true);
  const K=kit(g),p=K.p,b=K.b,beam=K.beam,local=(x,y,z)=>g.localToWorld(V(x,y,z)),tip=(mat,x,y,z,r,h)=>p('cone',mat,x,y+h/2,z,r,h,r),cyl=(mat,x,y,z,d,h)=>p('cyl',mat,x,y+h/2,z,d,h,d),ell=(mat,x,y,z,wx,h,wz)=>p('ball',mat,x,y,z,wx,h,wz);
  function tree(x,z,h,blossom=false,y=0){cyl(m.wood,x,y,z,h*.09,h*.64);for(let n=0;n<5;n++){let a=n*2.4,h1=h*(.63+n*.045);beam(m.wood,V(x,y+h*.43,z),V(x+Math.cos(a)*h*.23,y+h1,z+Math.sin(a)*h*.22),h*.039);p('bush',blossom?m.pink:n%2?m.leaf:m.lime,x+Math.cos(a)*h*.16,y+h1,z+Math.sin(a)*h*.16,h*.46,h*.38,h*.46,a);}}
  function pine(x,z,h){cyl(m.wood,x,0,z,.35,h*.4);p('ball',m.leaf,x,h*.55,z,h*.23,h*.91,h*.23);}
@@ -20695,7 +20696,7 @@ function make(w){
  path.push([0,.2,0],[9,.87,0],[17,.2,0],[26,.15,0],[50,.15,0],[58,.15,5],[61,.15,9]);focus=V(27,17,0);cam=V(-78,35,64);sign(-18,3.6,7,'FANTASY GARDENS',9,style);
  }
  const d=rd.at(def.t),roadF=road.sample(d),cp=roadF.p.clone().addScaledVector(roadF.r,8),entry=wrap(d-18,road.length),exit=wrap(d+23,road.length);const cf=(a,b)=>new T.CatmullRomCurve3([a,a.clone().lerp(b,.5),b]);const ia=road.sample(entry,1.6).p,ob=road.sample(exit,1.6).p;
- ribbon(root,[ia,cp,ob],4.4,m.pave,.02);const walk=inD(def.t)>20?[cp,cp.clone().addScaledVector(roadF.r,7),cp.clone().addScaledVector(roadF.r,14)]:[cp,...path.map(v=>local(...v))];ribbon(root,walk.slice(0,3),3.1,m.pave,.12);walks.push(walk);let c={island:4,name:def.title+'旅遊停靠灣',tag:def.id,park:cp,center:cp,d,entry,exit,f:roadF,t:def.t,yaw:Math.atan2(f.v.x,f.v.z),walking:walk, inCurve:cf(ia,cp),outCurve:cf(cp,ob)};road.camps.push(c);K.flush();
+ ribbon(root,[ia,cp,ob],4.4,m.pave,.02);const walk=(def.id==='disney'||inD(def.t)>20)?[cp,cp.clone().addScaledVector(roadF.r,7),cp.clone().addScaledVector(roadF.r,14)]:[cp,...path.map(v=>local(...v))];ribbon(root,walk.slice(0,3),3.1,m.pave,.12);walks.push(walk);let c={island:4,name:def.title+'旅遊停靠灣',tag:def.id,park:cp,center:cp,d,entry,exit,f:roadF,t:def.t,yaw:Math.atan2(f.v.x,f.v.z),walking:walk, inCurve:cf(ia,cp),outCurve:cf(cp,ob)};road.camps.push(c);K.flush();
  scenes.push({definition:def,root:g,view:{position:local(cam.x,cam.y,cam.z),target:local(focus.x,focus.y,focus.z)},outing:{name:def.title,entry:f.p.clone().addScaledVector(f.r,6).setY(y0+.45),waypoints:[f.p.clone().addScaledVector(f.r,11).setY(y0-.52),f.p.clone().addScaledVector(f.r,14).addScaledVector(f.v,6).setY(y0-.52)],viewpoints:[f.p.clone().addScaledVector(f.r,15).addScaledVector(f.v,13).setY(y0-.52)],dwell:120,maxVisitors:10,laneWidth:.35}});
  }
  // Separate railway and highway decks. Reuse one surveyed centreline for rail meshes and every coach.
@@ -20733,16 +20734,16 @@ function make(w){
  net.entry=(a,b)=>joins[a+'-'+b]?.entry??old.entry(a,b);net.exit=(b,a)=>joins[a+'-'+b]?.exit??old.exit(b,a);
  net.crossLengthFor=(dir,a,b)=>joins[a+'-'+b]?.length??old.length(dir,a,b);
  net.sampleCross=(d,dir,lane,a,b)=>joins[a+'-'+b]?.sample(d,lane)??old.sample(d,dir,lane,a,b);
- net.ground=(x,z)=>Math.abs(x-CX)<630&&Math.abs(z-CZ)<570?ground(x,z):old.ground(x,z);net.traffic=(i,...a)=>i===4?Infinity:old.traffic(i,...a);net.bridgeGap=f=>f.crossFrom===4||f.crossTo===4?64:old.gap(f);
+ net.ground=(x,z)=>Math.abs(x-CX)<RX+80&&Math.abs(z-CZ)<RZ+80?ground(x,z):old.ground(x,z);net.traffic=(i,...a)=>i===4?Infinity:old.traffic(i,...a);net.bridgeGap=f=>f.crossFrom===4||f.crossTo===4?64:old.gap(f);
  const sw=Object.create(w);sw.root=root;sw.groundHeight=ground;sw.puff=w.puff.bind(w);Object.defineProperty(sw,'scenicOutings',{get:()=>Object.fromEntries(scenes.map(s=>[s.definition.id,s.outing]))});
- const stations=window.RailwayStops.create(sw,{...R.worldHelpers,frame,distanceAtT:at,tAtDistance:tAt,length,bearing:(x,z)=>nearRail(x,z)?.t??wrap(Math.atan2(-(x-CX)/460,-(z-CZ)/372)/TAU),specs:list.map(d=>({...d,side:1,scenic:true})),platformStyle:'island3'});
+ const stations=window.RailwayStops.create(sw,{...R.worldHelpers,frame,distanceAtT:at,tAtDistance:tAt,length,bearing:(x,z)=>nearRail(x,z)?.t??bearing(x,z),specs:list.map(d=>({...d,side:1,scenic:true})),platformStyle:'island3'});
  const water=new T.Mesh(new T.PlaneGeometry(6500,5200),surface(0x327c8f,.29,.2,{side:T.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(CX,sea-.42,CZ);root.add(water);
  const tide={value:0};for(const mat of [water.material,m.lake]){mat.onBeforeCompile=shader=>{shader.uniforms.oceanT=tide;shader.vertexShader='varying vec3 vCoastWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vec4 coast=vec4(transformed,1.);\n #ifdef USE_INSTANCING\n coast=instanceMatrix*coast;\n #endif\n vCoastWorld=(modelMatrix*coast).xyz;');shader.fragmentShader='varying vec3 vCoastWorld;uniform float oceanT;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n vec2 uvWave=vCoastWorld.xz;vec2 chop=vec2(.095*sin(dot(uvWave,vec2(.34,.19))+oceanT*1.08)+.046*cos(uvWave.y*.75+oceanT*1.6),.09*cos(dot(uvWave,vec2(-.18,.34))-oceanT*.88));normal=normalize(normal+mat3(viewMatrix)*vec3(chop.x,0.,chop.y));');};}animations.push(t=>tide.value=t);
- const api={root,road,scenes,stations,joins,park,walks,settings:()=>({season,hour:skyHour,weather}),setClimate(s,h,wt){season=s;skyHour=h;weather=wt;},climate(j){return {season:season==='auto'?'summer':season,hour:({morning:8,noon:12,dusk:17.6,night:21})[skyHour]??days[j],weather:weather==='auto'?'clear':weather};},show(kind,tt,time,overview){const on=kind==='island4',cross=/^bridge(34|43|41|14)$/.test(kind);root.visible=on||cross||overview;bridges.visible=on||cross||overview||kind==='island1'||kind==='island3';for(let i=0;i<5;i++)scenes[i].root.visible=overview||on&&(Math.min(wrap(tt-AT[i]),wrap(AT[i]-tt))<(api.mobileNarrow57?.25:.32))||cross&&(i===0||i===3);if(root.visible){for(const fn of animations)fn(time);for(const [i,s] of scenes.entries())if(s.root.visible&&s.surfaceClimate)ScenicFinish.update(s.surfaceClimate,api.climate(i),s.definition.id);}},
+ const api={root,road,scenes,stations,joins,park,walks,settings:()=>({season,hour:skyHour,weather}),setClimate(s,h,wt){season=s;skyHour=h;weather=wt;},climate(j){return {season:season==='auto'?'summer':season,hour:({morning:8,noon:12,dusk:17.6,night:21})[skyHour]??days[j],weather:weather==='auto'?'clear':weather};},show(kind,tt,time,overview){const on=kind==='island4',cross=/^bridge(34|43|41|14)$/.test(kind);root.visible=on||cross||overview;bridges.visible=on||cross||overview||kind==='island1'||kind==='island3';for(let i=0;i<5;i++)scenes[i].root.visible=overview||on&&(Math.min(wrap(tt-AT[i]),wrap(AT[i]-tt))<(api.mobileNarrow57?.25:.32)||i===4&&window.Island4Voyages?.inspect().mode==='parisFerry'&&window.Island4Voyages.inspect().active)||cross&&(i===0||i===3);if(root.visible){park?.resort?.tick(time,park.g.visible);for(const fn of animations)fn(time);for(const [i,s] of scenes.entries())if(s.root.visible&&s.surfaceClimate)ScenicFinish.update(s.surfaceClimate,api.climate(i),s.definition.id);}},
  configure(renderer){if(!renderer?.isWebGLRenderer||api.configured)return;api.configured=true;const env=window.VillaPBR?.createPBRSuite(T).createEnvMap(renderer);if(env)root.traverse(o=>{if(o.material?.isMeshStandardMaterial){o.material.envMap=env;o.material.envMapIntensity=.74;o.material.needsUpdate=true;}});}};
  root.visible=false;return api;
 }
-window.SeasonsIsland4={sea,make,CX,CZ,frame,ground,ground0,shore,shoreF,nearRail,roadOff,inD,upH,AT,y0,list,zone,at,tAt,length,total,parts,sample,globalAt,hop,L34,L41};
+window.SeasonsIsland4={sea,make,CX,CZ,RX,RZ,frame,ground,ground0,shore,shoreF,bearing,nearRail,roadOff,inD,upH,AT,y0,list,zone,at,tAt,length,total,parts,sample,globalAt,hop,L34,L41};
 })();
 </script>
 
@@ -22533,7 +22534,7 @@ const peak=(S,cx,cz,rx,rz,H,pow,col,seed=1)=>{S.rock.surface((u,v)=>{const a=u*T
 /* ---- v5.4 helpers shared by the districts: everything is laid out from the surveyed centreline ---- */
 const I4=window.SeasonsIsland4;
 let GUARD=null;
-function shoreCoords(wx,wz){const a=Math.atan2(-(wx-I4.CX)/460,-(wz-I4.CZ)/372),t=((a/TAU)%1+1)%1,q=I4.shore(t);return [t,Math.hypot(q.x-I4.CX,q.z-I4.CZ)-Math.hypot(wx-I4.CX,wz-I4.CZ)-I4.inD(t)];}
+function shoreCoords(wx,wz){const t=I4.bearing(wx,wz),q=I4.shore(t);return [t,Math.hypot(q.x-I4.CX,q.z-I4.CZ)-Math.hypot(wx-I4.CX,wz-I4.CZ)-I4.inD(t)];}
 /* the headland between Rio and Cape Town that the line tunnels through (island coordinates → height above the ground) */
 const RIDGE={t:.2,w:.0178,H:27,clear:6.5};
 function ridgeAt(wx,wz){const [t,s]=shoreCoords(wx,wz),a=(t-RIDGE.t)/RIDGE.w;if(Math.abs(a)>=1)return 0;
@@ -23189,6 +23190,7 @@ function castle(S,P,r,E){
   for(let k=P.length-1;k>=0;k--){const p=P[k],x=p[1],z=p[2];if(Math.abs(z)<205&&(x>197||Math.abs(z)>118&&x<196))P.splice(k,1);}
   for(let j=0;j<40;j++){const x=18+(j%10)*29,z=(j<20?-1:1)*(j%2?187:212);if(x<(-14+.0021*z*z)||x>196&&Math.abs(z)<188)continue;P.push(['round',x,z,5+r()*3,1,0x557a43]);}
   E.park59={bounds:[-22,318,-204,204],routes,plots,ride:[208,151],water:[[271,4,31.5,69],[254,154,46,32]]};
+  window.Island4Resort.build(S,P,r,E.park59);
 
   E.layout={KX,RI,RM,Y,BX0,BX1,FX,sq,deckY};
 }
@@ -23223,7 +23225,7 @@ function rebuild(world,I){
    const lay=E.layout,keepTree=p=>p[7]||!(E.guard(p[1],p[2],1.6)||E.ridge(p[1],p[2])>1.5||lay&&Math.hypot(p[1]-lay.KX,p[2])<lay.RM+1.5&&Math.hypot(p[1]-lay.KX,p[2])>lay.RI-1);
    for(let k=P.length-1;k>=0;k--)if(!keepTree(P[k]))P.splice(k,1);
    const g=new T.Group();g.name='Rebuilt landmark district · '+id;s.root.add(g);
-    if(id==='disney'&&I.park){const p=I.park;p.layout=E.layout;p.expanded=E.park59;p.bounds=E.park59.bounds;p.ride.position.set(208,0,151);p.ride.visible=true;g.add(p.ride);[[8,1.8,0],[210,1.8,-200],[235,1.8,110]].forEach((v,i)=>{p.stars[i].position.set(...v);p.stars[i].visible=true;g.add(p.stars[i]);});}
+    if(id==='disney'&&I.park){const p=I.park;p.layout=E.layout;p.expanded=E.park59;p.bounds=E.park59.bounds;p.ride.position.set(208,0,151);p.ride.visible=true;g.add(p.ride);p.resort=window.Island4Resort.mount(g);[[8,1.8,0],[210,1.8,-200],[235,1.8,110]].forEach((v,i)=>{p.stars[i].position.set(...v);p.stars[i].visible=true;g.add(p.stars[i]);});}
 
    const use={pane:M.pane,slate:M.slate,glass:M.glass,hotel:M.hotel,old:M.old,ashlar:M.ashlar,stone:M.ashlar,plain:M.plain,rock:M.rock,metal:M.metal,glow:M.glow};
    for(const k in use)if(S[k].p.length)g.add(S[k].mesh(use[k],id+' · '+k));
@@ -23240,7 +23242,7 @@ function rebuild(world,I){
     m.instanceColor.needsUpdate=true;m.computeBoundingSphere();g.add(m);}
    const sweep=()=>{for(const c of s.root.children){if(c===g||c.userData.replaced||!c.visible)continue;box.setFromObject(c);if(box.isEmpty())continue;s.root.worldToLocal(box.getCenter(ctr));if(ctr.x>-62||ctr.y>11){c.visible=false;c.userData.replaced=true;}}};setTimeout(sweep,1500);setTimeout(sweep,6000);
    const at=(x,y,z)=>s.root.localToWorld(new T.Vector3(x,y,z));
-   const V={rio:[[90,46,-10],[-175,62,150]],cape:[[110,34,10],[-185,60,150]],paris:[[100,52,0],[-175,58,150]],istanbul:[[80,20,20],[-165,52,140]],disney:[[142,10,0],[-210,190,245]]}[id];
+   const V={rio:[[90,46,-10],[-175,62,150]],cape:[[110,34,10],[-185,60,150]],paris:[[100,52,0],[-175,58,150]],istanbul:[[80,20,20],[-165,52,140]],disney:[[350,4,0],[-265,370,270]]}[id];
    if(s.view&&V){s.view.target?.copy?.(at(...V[0]));s.view.position?.copy?.(at(...V[1]));}
   }catch(e){console.warn('island4 rebuild',id,e);}
  }
@@ -23608,6 +23610,9 @@ const PLAN={
   for(const [x,z] of [[57,-10],[56,9],[72,9],[70,-10],[64,10]])D.poi('ground',x,z,112,0,{y:.24});
   D.poi('chat',96,-10,0,0,{y:.08});D.poi('chat',128,9,0,0,{y:.08});D.poi('chat',QX,-18,0,0,{y:.1});D.poi('chat',-23.4,-30,0,0,{y:.08});D.poi('chat',-4,-1.2,0,0,{y:2.05});
   D.tour([R1,[LX,R1[1],.1],[LX,0,.1],[52,0,.28],[70,0,.28]],[74,-.8,.28]);D.tour([C[2],C[1],C[0],[QX,C[0][1],.1],[QX,0,.1],[20.8,0,.1],[16.3,0,2.05],[5,0,2.05]],[3,1.4,2.05]);D.tour([R1,[LX,R1[1],.1],[LX,-4,.1]],[LX,-6,.1]);
+  // The west quay also carries evening visitors to the resort ferry approach.
+  D.pave([[-23.4,0],[-80,0]],4,0xdbcfb8,.12).walk([[-23.4,0,.12],[-57,0,.12],[-80,0,.12]],4);
+  D.kiosk(-76,4,-PI/2,0x2b7282,.15);D.poi('chat',-79,0,-90,0,{cap:5,y:.12});
   // sightseeing launches on the Seine (low enough for the bridges) and pigeons over the lawns
   for(const [x,ph,dir] of [[-5.5,0,1],[5.5,2.2,-1]])D.mover(g=>{g.box(0,.2,0,3.2,.5,15,0xf4f1e6).box(0,.47,0,2.9,.06,14,0x8a6a4a).box(0,.2,8.2,2.2,.44,1.8,0xf4f1e6);for(let k=0;k<10;k++)for(const sx of [-.8,.8])g.box(sx,.64,-5.5+k*1.15,.42,.3,.34,[0xd9534f,0x2f6fb0,0xe2b23c,0x3c8d5a,0xf0e6d2][(k*3+(sx>0?1:0))%5]);},
    (m,t)=>{const span=136,q=(t*2.1*dir+ph*60)/span,u=q-Math.floor(q),tri=u<.5?u*2:2-u*2,z=-16-span+tri*2*span,fwd=(u<.5?1:-1);m.position.set(x*fwd*dir,.36,z);m.rotation.y=fwd>0?0:Math.PI;});
@@ -23643,8 +23648,8 @@ const PLAN={
  },
  disney(D){
   // v5.4: new castle. Platform → over the park road → fountain square → balustraded bridge → gate → bailey; a walk round the moat.
-  const L=D.scene.root.userData.v54?.layout||{KX:112,RI:50,RM:78,Y:3.4,BX0:33,BX1:62,FX:17,sq:16,deckY:x=>2},{KX,RM,Y,BX0,BX1,FX}=L,X=D.ctx.railAt(D,11),R1=[X.x+X.rx*(X.off+6.2),X.z+X.rz*(X.off+6.2),.14],K=[X.x+X.rx*4.9,X.z+X.rz*4.9,.1];
-  D.arrive([K]);D.pave([[K[0],K[1]],[R1[0],R1[1]]],3.2,STONE);
+  const L=D.scene.root.userData.v54?.layout||{KX:112,RI:50,RM:78,Y:3.4,BX0:33,BX1:62,FX:17,sq:16,deckY:x=>2},{KX,RM,Y,BX0,BX1,FX}=L,R1=[0,0,.18],K=[-16,0,.18];
+  D.entry=K;D.prefix=[K,R1];D.pave([[K[0],K[1]],[R1[0],R1[1]]],5,STONE,.2);
   const ring=[];for(let k=0;k<8;k++){const a=k*PI/4;ring.push([FX+Math.cos(a)*10.6,Math.sin(a)*10.6,.14]);}
   D.walk([...ring,ring[0]],3.4).walk([K,R1,ring[3]],3.2).walk([R1,ring[4]],3);
   // the bridge deck (crowned), the gate passage and the bailey
@@ -23667,7 +23672,7 @@ const PLAN={
   D.flock(KX+8,62,0,9,22);D.flock(FX,9,0,6,10);D.solid.cyl(FX,6.9,0,.4,2.0,0xbfe3f2,8,.05).cyl(FX,2.6,0,2.4,.5,0xd6eef7,12,.3).cyl(FX,1.0,0,5.6,.25,0xcfe9f4,16,4.2);
    const extension=D.scene.root.userData.v54?.park59;
    if(extension){for(const route of extension.routes)D.walk(route.map(([x,z])=>[x,z,z===0&&x>237?.72:.18]),4);D.walk([[FX-5,0,.14],[12,0,.18]],3.2);for(const [x,z] of [[12,-80],[90,-200],[180,-200],[235,-110],[235,0],[208,110],[54,110]]){D.poi('photo',x,z,112,25,{y:.18});D.bench(x+5,z,0,.18);}}
-   D.finish(54,[]);
+   window.Island4Resort.streetLife(D);
  }
 };
 
@@ -23732,7 +23737,7 @@ function boot(world,I){
    if(s.surfaceClimate)ScenicFinish.understory(host,beds,s.definition.id,s.surfaceClimate);
    // passengers: walk from the platform to one of three places in the district, stay, walk back
    const W=p=>I.root.worldToLocal(s.root.localToWorld(new T.Vector3(p[0],p[2]??0,p[1]))),ways=D.tours.map(t=>[...D.prefix,...t.way].map(W));
-   s.outing={name:s.definition.title,entry:W(D.entry),waypoints:ways[0],waypointsFor:i=>ways[i%ways.length],viewpoints:D.tours.map(t=>W(t.goal)),dwell:150,maxVisitors:10,laneWidth:.3,planLimit:1500};
+   if(D.id!=='disney')s.outing={name:s.definition.title,entry:W(D.entry),waypoints:ways[0],waypointsFor:i=>ways[i%ways.length],viewpoints:D.tours.map(t=>W(t.goal)),dwell:150,maxVisitors:10,laneWidth:.3,planLimit:1500};
    for(const R of ring)for(const ref of R.cross)if(!ref.w){const o=R.at(ref.s,{});ref.w=new T.Vector3(o.x,o.y,o.z);ringRefs.push(ref);}
   }catch(e){console.warn('[i4] street life',s.definition.id,e);}}
  /* frame loop: driven by the island's own show() so it only runs while the island is drawn */
@@ -30433,6 +30438,7 @@ wrap.innerHTML = `
       <button id="i4vPickCable" type="button" aria-pressed="true">🚠 桌山360°纜車</button>
       <button id="i4vPickPenguin" type="button" aria-pressed="false">🐧 企鵝島渡輪</button>
       <button id="i4vPickTram" type="button" aria-pressed="false">🚋 樂園電動遊園車</button>
+      <button id="i4vPickParisFerry" type="button" aria-pressed="false">⛴ 巴黎—樂園</button>
     </div>
     <div class="i4v-row" id="i4vDockRow">
       <button id="i4vDepart" class="primary" type="button">立即出發</button>
@@ -30464,6 +30470,8 @@ let cableCurve = null, cableCar = null, cableSummit = V();
 let pengCurve = null, pengBoat = null, pengWake = null, pengIsland = V(), penguins = [];
 // Route C: Theme Park Electric Tram Loop
 let tramCurve = null, tramG = null, tramLoopCenter = V();
+let parisCurve, parisBoat, resortLanding;
+const parisDuration=52;
 
 function setupVoyages(world) {
   if (st.ready) return;
@@ -30615,20 +30623,11 @@ function setupVoyages(world) {
   rootG.add(pengBoat);
 
   // --- C. DREAM UNIVERSAL CASTLE THEME PARK ELECTRIC TRAM ---
-  const fDis = I4.frame(I4.AT[4]);
-  const disIn = fDis.r.clone().setY(0).normalize();
-  const disTan = fDis.v.clone().setY(0).normalize();
-  tramLoopCenter.copy(fDis.p).addScaledVector(disIn, 118);
-  const ty = Math.max(I4.ground(tramLoopCenter.x, tramLoopCenter.z), 16.5);
-  tramLoopCenter.y = ty;
-  const tramPts = [];
-  for (let i = 0; i < 16; i++) {
-    const a = i * Math.PI * 2 / 16;
-    const p = tramLoopCenter.clone().addScaledVector(disIn, Math.cos(a) * 62).addScaledVector(disTan, Math.sin(a) * 86);
-    p.y = Math.max(I4.ground(p.x, p.z), 16.2) + .35;
-    tramPts.push(p);
-  }
-  tramCurve = new T.CatmullRomCurve3(tramPts, true);
+  const P=I.park;
+  const tramPath=[[326,-12],[336,-60],[346,-122],[342,-358],[344,-398],[590,-398],[793,-398],[803,-365],[803,357],[793,398],[570,398],[345,398],[343,358],[337,94]];
+  const tramPts=tramPath.map(([x,z])=>P.local(x,.26,z));
+  tramLoopCenter.copy(P.local(336,.2,-50));
+  tramCurve=new T.CatmullRomCurve3(tramPts,true,'centripetal',.1);
 
   // Electric Park Tram (Lead tractor + 2 striped open-air passenger trailers)
   tramG = new T.Group(); tramG.position.copy(tramPts[0]);
@@ -30641,21 +30640,57 @@ function setupVoyages(world) {
   }
   tramG.userData.dynamic=true;rootG.add(tramG);
 
-  if (window.World64Batch) { window.World64Batch(cableStatic); window.World64Batch(pengStatic); }
+  // The Paris ferry follows the sea outside the Seine waterfront and lands at the resort pier.
+  const paris=I.scenes.find(scene=>scene.definition.id==='paris').root;
+  const parisAt=(x,y,z)=>paris.localToWorld(V(x,y,z));
+  const py=seaY+.48-paris.position.y,ky=seaY+.48-P.g.position.y;
+  const out=parisAt(-155,py,11.5),crossingStart=parisAt(-193,py,11.5);
+  const dock=P.local(-77,ky,11.5),approach=P.local(-114,ky,11.5);
+  const bow=V(out.x+155,out.y,Math.max(out.z+120,I4.CZ+I4.RZ+162));
+  parisCurve=new T.CatmullRomCurve3([out,crossingStart,bow,V(dock.x-186,out.y,dock.z-65),approach,dock]);
+  resortLanding=P.local(-10,1.8,0);
+  const quay=new T.Group();quay.name='Paris · resort ferry piers';rootG.add(quay);
+  const boards=M(0xa18466),masonry=M(0x999083),rail=M(0xd0c7b7);
+  const resortPier=(local,yOrigin,start,end)=>{
+    const steps=18,len=(start-end)/steps;
+    for(let j=0;j<steps;j++){
+      const u=j/steps,x=start-(j+.5)*len,level=T.MathUtils.lerp(yOrigin+.10,seaY+1.32,Math.min(1,u/.77));
+      const q=local(x,level-yOrigin,1.7),rot=local(x+1,0,1.7).sub(local(x,0,1.7));
+      const yaw=Math.atan2(-rot.z,rot.x);
+      put(quay,box,boards,q.x,q.y,q.z,len+.08,.27,7.4,yaw);
+      for(const side of [-1,1]){const guard=local(x,level-yOrigin+.58,1.7+side*3.75);put(quay,box,rail,guard.x,guard.y,guard.z,len+.09,.12,.14,yaw);}
+      if(j%2===0)for(const side of [-1,1]){const post=local(x,0,1.7+side*3.6),height=level-seaY+2.1;put(quay,box,masonry,post.x,level-height/2,post.z,.72,height,.72,yaw);}
+    }
+  };
+  resortPier(parisAt,paris.position.y,-81,-157);
+  resortPier(P.local,P.g.position.y,-12,-79);
+  parisBoat=new T.Group();parisBoat.name='Paris to Park · passenger ferry';parisBoat.position.copy(out);rootG.add(parisBoat);
+  parisBoat.userData.dynamic=true;
+  hull(parisBoat,18.4,6.2);
+  put(parisBoat,box,M(0x225d76),0,.86,-.4,5.9,.42,13.4);
+  put(parisBoat,box,M(0xece8df),0,1.8,-1.55,5.05,1.44,8.75);
+  put(parisBoat,box,M(0x4a8298,{roughness:.2,metalness:.27}),0,2.35,-1.54,5.11,.98,8.84);
+  put(parisBoat,box,M(0xece8df),0,2.97,-1.55,5.3,.28,9);
+  put(parisBoat,box,M(0xe8be70),0,3.38,-4,.82,.67,.96);
+  for(const side of [-1,1])for(let j=0;j<6;j++)put(parisBoat,box,M(0xede5d5),side*2.56,2.32,-5.3+j*1.45,.08,.98,.13);
+  if (window.World64Batch) { window.World64Batch(cableStatic); window.World64Batch(pengStatic); window.World64Batch(quay); }
 }
 
 function updateUI() {
-  const titles = { cable: '🚠 開普敦・360° 旋轉桌山纜車', penguin: '🐧 開普敦・企鵝島賞企鵝渡輪', tram: '🚋 夢幻環球城堡樂園・電動遊園車' };
+  const titles = { cable: '🚠 開普敦・360° 旋轉桌山纜車', penguin: '🐧 開普敦・企鵝島賞企鵝渡輪', tram: '🚋 夢幻環球城堡樂園・電動遊園車', parisFerry: '⛴ 巴黎碼頭 ↔ 環球樂園' };
   $('i4vTitle').textContent = titles[st.mode];
   $('i4vPickCable').setAttribute('aria-pressed', String(st.mode === 'cable'));
   $('i4vPickPenguin').setAttribute('aria-pressed', String(st.mode === 'penguin'));
   $('i4vPickTram').setAttribute('aria-pressed', String(st.mode === 'tram'));
+  $('i4vPickParisFerry').setAttribute('aria-pressed', String(st.mode === 'parisFerry'));
   $('i4vDockRow').hidden = st.phase !== 'dock';
   $('i4vRideRow').hidden = st.phase !== 'ride';
   $('i4vLandRow').hidden = st.phase !== 'land';
   $('i4vProg').hidden = st.phase !== 'ride';
   $('i4vWalk').hidden = st.phase !== 'land';
-  $('i4vOpenParkWalk').hidden = st.mode !== 'tram';
+  $('i4vOpenParkWalk').hidden = st.mode !== 'tram' && st.mode !== 'parisFerry';
+  $('i4vOpenParkWalk').textContent = '進入樂園';
+  $('i4vReturnRide').textContent = st.mode === 'parisFerry' ? '搭船回巴黎' : '搭乘返程';
 
   if (st.mode === 'cable') {
     $('i4vStatus').textContent = st.phase === 'dock' ? '纜車停靠桌山下站 · 點「立即出發」體驗 360° 旋轉攀升至 1,085m 桌山平頂。'
@@ -30665,8 +30700,10 @@ function updateUI() {
     $('i4vStatus').textContent = st.phase === 'dock' ? '渡輪停靠開普敦碼頭 · 點「立即出發」乘船前往巨石企鵝島。'
       : st.phase === 'ride' ? '渡輪航向企鵝島中… 遠方可見花崗岩巨石與紅白燈塔。'
       : '已登陸開普敦企鵝島！16 隻非洲企鵝正在沙灘搖擺漫步，用方向鍵自由探索木棧道。';
+  } else if(st.mode==='parisFerry'){
+    $('i4vStatus').textContent=st.phase==='dock'?'渡輪停靠巴黎碼頭。搭船穿越海灣，抵達環球樂園。':st.phase==='ride'?(st.dir>0?'渡輪航向環球樂園島。':'渡輪返航巴黎。'):'已到環球樂園碼頭，可入園或搭船回巴黎。';
   } else {
-    $('i4vStatus').textContent = st.phase === 'dock' ? '樂園彩色電動遊園車停靠入口廣場 · 點「立即出發」暢遊七大主題區。'
+    $('i4vStatus').textContent = st.phase === 'dock' ? '樂園彩色電動遊園車停靠入口廣場 · 點「立即出發」暢遊城堡及新增園區。'
       : st.phase === 'ride' ? '電動遊園車環園巡遊中（影城街→魔法村→城堡→雨林→摩天輪），隨時可停車漫步！'
       : '已於樂園主廣場下車！可用方向鍵自由漫步，或點「切換樂園七區步行」開啟完整遊園地圖。';
   }
@@ -30676,6 +30713,7 @@ function selectMode(mode) {
   st.mode = mode; st.phase = 'dock'; st.prog = 0; st.dir = 1; st.fpv = false; st.keys.clear();
   if (mode === 'cable' && cableCurve) cableCar.position.copy(cableCurve.getPoint(0));
   if (mode === 'penguin' && pengCurve) { pengBoat.position.copy(pengCurve.getPoint(0)); const t = pengCurve.getTangent(0); pengBoat.rotation.y = Math.atan2(t.x, t.z); }
+  if (mode === 'parisFerry' && parisCurve) moveParisFerry(0,1);
   if (mode === 'tram' && tramCurve) { tramG.position.copy(tramCurve.getPoint(0)); const t = tramCurve.getTangent(0); tramG.rotation.y = Math.atan2(t.x, t.z); }
   updateUI();
 }
@@ -30684,6 +30722,7 @@ function openVoyage(mode = 'cable') {
   const app = window.RailwayApp; if (!app) return;
   app.openFourth?.();
   setupVoyages(app.world);
+  if(mode==='parisFerry')app.seekFourth(window.SeasonsIsland4.AT[2]);
   window.Island1Landmarks?.close?.();
   window.Island1KohRong?.close?.();
   window.Island2Landmarks?.close?.();
@@ -30713,6 +30752,7 @@ function arriveWalk() {
   st.phase = 'land'; st.prog = 1; st.walkYaw = 0;
   if (st.mode === 'cable') { cableCar.position.copy(cableCurve.getPoint(1)); st.walkPos.copy(cableSummit).add(V(0, 2.2, 4)); }
   else if (st.mode === 'penguin') { pengBoat.position.copy(pengCurve.getPoint(1)); st.walkPos.copy(pengIsland).add(V(0, 3.1, 8)); }
+  else if(st.mode==='parisFerry'){moveParisFerry(1,1);st.walkPos.copy(resortLanding);}
   else { st.walkPos.copy(tramG.position).add(V(3, 1.9, 0)); }
   updateUI();
 }
@@ -30720,6 +30760,7 @@ function arriveWalk() {
 $('i4vPickCable').onclick = () => selectMode('cable');
 $('i4vPickPenguin').onclick = () => selectMode('penguin');
 $('i4vPickTram').onclick = () => selectMode('tram');
+$('i4vPickParisFerry').onclick = () => openVoyage('parisFerry');
 $('i4vDepart').onclick = () => { st.phase = 'ride'; st.dir = 1; st.prog = 0; updateUI(); };
 $('i4vJumpDest').onclick = arriveWalk;
 $('i4vCamToggle').onclick = () => { st.fpv = !st.fpv; $('i4vCamToggle').textContent = st.fpv ? '切換外部追拍' : '切換車內／船頭視角'; };
@@ -30750,6 +30791,10 @@ window.addEventListener('keyup', e => {
   if (map[e.code]) st.keys.delete(map[e.code]);
 });
 
+function moveParisFerry(progress,direction,time=0){
+ const p=parisCurve.getPointAt(progress), heading=parisCurve.getTangentAt(progress).multiplyScalar(direction);
+ parisBoat.position.copy(p);parisBoat.position.y+=.09*Math.sin(time*3);parisBoat.rotation.set(0,Math.atan2(heading.x,heading.z),.025*Math.sin(time*2));
+}
 function tickVoyages(dt, t) {
   if (!st.ready) return;
   // Penguins always waddle gently on Penguin Island
@@ -30786,6 +30831,12 @@ function tickVoyages(dt, t) {
       if (pengWake) pengWake.material.opacity = .46 + .14 * Math.sin(t * 8);
       if (st.dir > 0 && st.prog >= 1) arriveWalk();
       else if (st.dir < 0 && st.prog <= 0) { st.phase = 'dock'; updateUI(); }
+    } else if(st.mode==='parisFerry'){
+      st.prog=clamp(st.prog+st.dir*dt/parisDuration,0,1);
+      $('i4vProg').value=st.dir>0?st.prog:1-st.prog;
+      moveParisFerry(st.prog,st.dir,t);
+      if(st.dir>0&&st.prog>=1)arriveWalk();
+      else if(st.dir<0&&st.prog<=0)selectMode('parisFerry');
     } else if (st.mode === 'tram') {
       st.prog = (st.prog + dt / 28) % 1;
       $('i4vProg').value = st.prog;
@@ -30799,11 +30850,11 @@ function tickVoyages(dt, t) {
     if (st.keys.has('back')) st.walkPos.addScaledVector(fwd, -spd);
     if (st.keys.has('left')) st.walkPos.addScaledVector(right, spd);
     if (st.keys.has('right')) st.walkPos.addScaledVector(right, -spd);
-    const ctr = st.mode === 'cable' ? cableSummit : st.mode === 'penguin' ? pengIsland : tramLoopCenter;
-    const lim = st.mode === 'cable' ? 14 : st.mode === 'penguin' ? 30 : 88;
+    const ctr = st.mode === 'cable' ? cableSummit : st.mode === 'penguin' ? pengIsland : st.mode==='parisFerry'?resortLanding:tramLoopCenter;
+    const lim = st.mode === 'cable' ? 14 : st.mode === 'penguin' ? 30 : st.mode==='parisFerry'?8:88;
     const dx = st.walkPos.x - ctr.x, dz = st.walkPos.z - ctr.z, dist = Math.hypot(dx, dz);
     if (dist > lim) { st.walkPos.x = ctr.x + dx / dist * lim; st.walkPos.z = ctr.z + dz / dist * lim; }
-    st.walkPos.y = st.mode === 'cable' ? cableSummit.y + 2.2 : st.mode === 'penguin' ? seaY + 3.1 : ctr.y + 2.0;
+    st.walkPos.y = st.mode === 'cable' ? cableSummit.y + 2.2 : st.mode === 'penguin' ? seaY + 3.1 : st.mode==='parisFerry'?ctr.y:ctr.y + 2.0;
   }
 }
 
@@ -30814,7 +30865,7 @@ function voyageCamera(yaw, pitch, zoom, aspect) {
     const target = st.walkPos.clone().add(V(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)).multiplyScalar(14));
     return { position: st.walkPos.clone(), target };
   }
-  const obj = st.mode === 'cable' ? cableCar : st.mode === 'penguin' ? pengBoat : tramG;
+  const obj = st.mode === 'cable' ? cableCar : st.mode === 'penguin' ? pengBoat : st.mode==='parisFerry'?parisBoat:tramG;
   const p = obj.position;
   if (st.fpv && st.phase === 'ride') {
     const a = obj.rotation.y + yaw, el = clamp(pitch, -.3, .45);
@@ -30838,13 +30889,122 @@ Object.defineProperties(window.Expedition514, Object.getOwnPropertyDescriptors({
   inspect() { return { ...(origE.inspect?.() || {}), i4VoyageActive: st.active, i4VoyageMode: st.mode, i4VoyagePhase: st.phase }; }
 }));
 
-window.Island4Voyages = { inspect:()=>({ready:st.ready,active:st.active,phase:st.phase,mode:st.mode,penguins:penguins.length,curves:{cable:cableCurve?.getLength()??0,penguin:pengCurve?.getLength()??0,tram:tramCurve?.getLength()??0}}), setup: setupVoyages, open: openVoyage, close: closeVoyage };
+window.Island4Voyages = { returnParis(){openVoyage('parisFerry');arriveWalk();$('i4vReturnRide').click();}, inspect:()=>({ready:st.ready,active:st.active,phase:st.phase,mode:st.mode,penguins:penguins.length,curves:{cable:cableCurve?.getLength()??0,penguin:pengCurve?.getLength()??0,tram:tramCurve?.getLength()??0,parisFerry:parisCurve?.getLength()??0},progress:st.prog,dir:st.dir}), setup: setupVoyages, open: openVoyage, close: closeVoyage };
 for (const key of ['Island1KohRong', 'Island2Voyages', 'Island3Voyages']) {
   if (window[key]?.open) {
     const _ok = window[key].open;
     window[key].open = (...a) => { closeVoyage(false); window.Island4Landmarks?.close?.(); return _ok(...a); };
   }
 }
+})();
+</script>
+<script id="island4-resort-expansion">
+(()=>{
+'use strict';
+const T=window.THREE,M=Math.PI,TAU=M*2,V=(x,y,z)=>new T.Vector3(x,y,z);
+const bounds=[-22,841,-435,435],limit=445,left=z=>-38+.00030*z*z,right=z=>855-.00022*z*z;
+const zones=[
+ ['海洋冒險',445,-264,0x2b8395],['森林探險',705,-264,0x658550],
+ ['未來城',445,264,0x546ca3],['嘉年華廣場',705,264,0xb76b4b]
+];
+const kinds=['觀景輪','飛椅','轉轉杯','觀景升降塔','迷你飛車'];
+const offsets=[[-68,-64],[68,-64],[-68,64],[68,64],[0,0]];
+const rides=zones.flatMap(([zone,x,z,color],i)=>offsets.map(([dx,dz],kind)=>({name:zone+'・'+kinds[kind],x:x+dx,z:z+dz,color,kind,phase:i*.5+kind*.71})));
+const colors=[0xc6824c,0x2d7993,0xb94f59,0xe4b955,0x45674f,0x6376a4];
+const baseArea=342*420-.0021*2*210**3/3;
+const area=893*2*limit-.00052*2*limit**3/3;
+function place(root){root.position.x=2250;root.position.z=2805;root.rotation.y=-M/2;}
+function blocked(x,z){return Math.abs(z)>435||x<left(z)+3||x>right(z)-3||rides.some(r=>Math.hypot(x-r.x,z-r.z)<17.5);}
+function build(S,P,rng,layout){
+ const ground=(u,v)=>{const z=(v*2-1)*limit;return[left(z)+(right(z)-left(z))*u,-.095,z];};
+ const path=(a,b,width=10,color=0xd0c3ab)=>{const dx=b[0]-a[0],dz=b[1]-a[1];S.ashlar.box((a[0]+b[0])/2,.025,(a[1]+b[1])/2,Math.hypot(dx,dz)+width*.55,.18,width,color,-Math.atan2(dz,dx));};
+ S.plain.surface(ground,18,54,(u,v)=>Math.sin(u*32+v*18)*Math.sin(v*42-u*34)>.08?0x7a9961:0x86a16d);
+ for(const side of [0,1])S.rock.surface((u,v)=>{const g=ground(side,u);return[g[0]+(side?1:-1)*v*34,g[1]-v*v*19,g[2]];},54,6,(u,v)=>v<.24?0xae9d81:v<.65?0xceb897:0x8b8d78);
+ for(const side of [0,1])S.rock.surface((u,v)=>{const g=ground(u,side);return[g[0],g[1]-v*v*19,g[2]+(side?1:-1)*v*34];},24,6,(u,v)=>v<.23?0xb39f81:0xc5b193);
+ const routes=[...[-154,154].map(z=>[[330,z],[355,z],[423,z],[491,z],[615,z],[683,z],[751,z],[810,z]]),[[316,200],[330,200],[330,370],[810,370]],[[316,-200],[330,-200],[330,-370],[810,-370]],[[316,0],[830,0]],[[330,-370],[330,0],[330,370]],[[810,-370],[810,0],[810,370]]];
+ for(const [zone,x,z,col] of zones){
+  const side=Math.sign(z),gate=z-side*110;
+  routes.push([[x-22,gate],[x-22,z],[x-22,side*370]],[[x-90,gate],[x-90,z-64],[x-90,z+64],[x-90,side*370]],[[x+46,gate],[x+46,z-64],[x+46,z+64],[x+46,side*370]]);
+  S.plain.box(x,.11,gate,24,.23,18,0xdacbb1);
+  for(const k of [-1,1]){const px=x+k*10;S.ashlar.box(px,3.6,gate,2.7,7,2.7,0xd7c8b2);S.metal.box(px,7.14,gate,3.2,.38,3.2,col);}
+  S.plain.box(x,6.8,gate,20,1.4,1.7,col);
+  for(const k of [-1,1]){const dx=x+k*31,dz=gate+side*15;S.hotel.box(dx,3.5,dz,13,7,9,0xded5bd);S.slate.box(dx,7.1,dz,14,.7,10,col);S.pane.box(dx,3.25,dz-side*4.58,8,2.4,.2,0x68898c);layout.plots.push([dx,dz,7,5]);}
+  const plazaZ=side*87,shade=side<0?(x<500?0xf4efe1:0xe8c59a):(x<500?0xe9dfd1:0xf0d0a5);
+  const islandPlants=side<0&&x<500?'palm':side<0?'pine':'round';
+  routes.push([[x,plazaZ],[x,gate]]);
+  S.ashlar.lathe([[.02,.14],[19,.14]],28,x,0,plazaZ,0xc8b89a,{open:true});
+  for(const dir of [-1,1]){
+   const terrace=x+dir*29;
+   S.ashlar.box(terrace,.14,plazaZ,19,.25,16,0xc1b29c);
+   for(const px of [-7,7])for(const pz of [-5.5,5.5])S.metal.box(terrace+px,2.25,plazaZ+pz,.36,4.5,.36,0x655a48);
+   S.slate.lathe([[11.1,0],[8.5,.85],[4,1.85],[.18,2.45]],4,terrace,4.52,plazaZ,shade);
+   for(const dz of [-4,4]){S.plain.box(terrace,.55,plazaZ+dz,5.9,.18,1.15,0x8d6c4b);S.ashlar.box(terrace,.3,plazaZ+dz,5.6,.45,.8,0xb3a896);}
+   for(let n=0;n<4;n++)P.push([islandPlants,terrace+dir*(13+n*6),plazaZ+side*(12+n%2*11),5.5+rng()*4,.78,0x507548]);
+  }
+  S.ashlar.lathe([[7.6,.02],[7.6,.72],[6.7,.72],[6.7,.30],[.1,.30]],24,x,0,plazaZ,0xb9ab93);
+  S.pane.lathe([[.02,.45],[6.68,.45]],24,x,0,plazaZ,0x508d91,{open:true});
+  S.metal.lathe([[1.3,.34],[1.08,.84],[.29,2.4],[.29,5.2],[.75,5.35],[.08,6.25]],12,x,0,plazaZ,col);
+  layout.plots.push([x,plazaZ,7.6,7.6]);
+  for(let k=0;k<17;k++){const gx=x-94+(k%9)*23,gz=z+side*(91+(k%2)*11);P.push(['round',gx,gz,6+rng()*4,.85,0x557848]);}
+ }
+ for(const line of routes)for(let k=1;k<line.length;k++)path(line[k-1],line[k]);
+ for(const ride of rides){
+  const {x,z,color,kind}=ride;
+  S.ashlar.lathe([[20,.20],[.01,.20]],24,x,0,z,0xbeb2a0);
+  S.plain.lathe([[15,.23],[.01,.23]],20,x,0,z,kind===4?0x78906c:0xad9d86);
+  for(const sx of [-1,1]){S.plain.box(x+sx*19,.75,z,1.3,1.5,1.3,color);S.glow.box(x+sx*19,1.62,z,.6,.24,.6,0xffdda1);}
+  if(kind===0){for(const sx of [-1,1])for(const sz of [-1,1])S.metal.beam([x+sx*8,0,z+sz*7],[x,18,z+sz*1.8],.55,0xd5c7b0);}
+  if(kind===1||kind===2){S.metal.lathe([[1,0],[.61,2],[.61,kind===1?14:4.5]],12,x,0,z,0xc9c2b7);S.plain.lathe([[7,0],[5,1.7],[.3,4]],16,x,kind===1?14:4.2,z,color);}
+  if(kind===3){S.metal.box(x,19,z,2,38,2,0x8796a0);for(let y=3;y<37;y+=4){S.plain.box(x,y,z,2.7,.35,2.7,color);}S.plain.box(x,38,z,4,1.5,4,color);}
+  if(kind===4){const point=t=>[x+15*Math.cos(t),3.9+1.9*Math.sin(t*2),z+11*Math.sin(t)];for(let j=0;j<32;j++){const a=point(j*TAU/32),b=point((j+1)*TAU/32);S.metal.beam(a,b,.31,color);if(j%3===0)S.metal.beam([a[0],.23,a[2]],a,.26,0x747c76);}}
+ }
+ for(let k=0;k<84;k++){const z=-421+k/83*842,x=k%2?right(z)-12:left(z)+12;if(k%2===0&&Math.abs(z)<220)continue;P.push([k%3===0?'cypress':'round',x,z,5+rng()*4,1,0x5f8147]);}
+ layout.bounds=bounds;layout.routes.push(...routes);
+}
+function pose(ride,t,o){
+ const a=t*(ride.kind===1?.64:ride.kind===2?.48:.38)+ride.phase;
+ const {x,z,kind}=ride;
+ if(kind===0){o.position.set(x+13*Math.cos(a),18+13*Math.sin(a),z);o.rotation.set(0,0,0);}
+ else if(kind===1){o.position.set(x+11*Math.cos(a),9+.45*Math.sin(a*3),z+11*Math.sin(a));o.rotation.set(0,-a,0);}
+ else if(kind===2){o.position.set(x+8*Math.cos(a),.9,z+8*Math.sin(a));o.rotation.set(0,a*2,0);}
+ else if(kind===3){o.position.set(x,17+13*Math.sin(a),z+2.1);o.rotation.set(0,0,0);}
+ else{o.position.set(x+15*Math.cos(a),4.45+1.9*Math.sin(a*2),z+11*Math.sin(a));o.rotation.set(0,Math.atan2(-15*Math.sin(a),11*Math.cos(a)),0);}
+}
+function mount(group){
+ const cabin=new T.BoxGeometry(1,1,1),ringGeo=new T.TorusGeometry(13,.29,6,28),bar=new T.BoxGeometry(.22,26,.22),chain=new T.CylinderGeometry(.075,.075,5.3,5);
+ const mat=new T.MeshStandardMaterial({roughness:.64,metalness:.19});
+ const wheel=new T.InstancedMesh(ringGeo,mat,4),spokes=new T.InstancedMesh(bar,mat,16),pods=new T.InstancedMesh(cabin,mat,4*(8+6+5+1+3)),chains=new T.InstancedMesh(chain,mat,24);
+ [wheel,spokes,pods,chains].forEach((m,i)=>{m.name='Park rides · '+['rims','spokes','passenger cabins','swing cables'][i];m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.receiveShadow=true;group.add(m);});
+ const obj=new T.Object3D(),col=new T.Color();let n=0;
+ for(const r of rides){if(r.kind===0)wheel.setColorAt(n++,col.setHex(r.color));for(let k=0;k<(r.kind===0?4:0);k++)spokes.setColorAt((n-1)*4+k,col.setHex(0xded2bf));}
+ for(let i=0;i<pods.count;i++)pods.setColorAt(i,col.setHex(colors[i%colors.length]));
+ let last=-1;
+ const tick=(t,visible=true)=>{
+  if(!visible||Math.floor(t*30)===last)return;
+  last=Math.floor(t*30);let c=0,w=0,s=0,sw=0;
+  for(const r of rides){
+   if(r.kind===0){obj.position.set(r.x,18,r.z);obj.rotation.set(0,0,0);obj.scale.set(1,1,1);obj.updateMatrix();wheel.setMatrixAt(w++,obj.matrix);for(let k=0;k<4;k++){obj.rotation.z=t*.38+r.phase+k*M/4;obj.updateMatrix();spokes.setMatrixAt(s++,obj.matrix);}}
+   const count=[8,6,5,1,3][r.kind];
+   for(let k=0;k<count;k++){
+    const offset=k*TAU/count/[.38,.64,.48,.38,.38][r.kind];pose(r,t+offset,obj);
+    if(r.kind===1){const a=t*.64+r.phase+k*TAU/count;obj.position.add(V(-Math.cos(a)*1.7,2.62,-Math.sin(a)*1.7));obj.rotation.set(Math.sin(a)*.51,0,-Math.cos(a)*.51);obj.scale.set(1,1.12,1);obj.updateMatrix();chains.setMatrixAt(sw++,obj.matrix);pose(r,t+offset,obj);}
+    obj.scale.set(...[[2.55,2.25,2.1],[1.6,1,1.55],[2.8,1.5,2.8],[4.5,2,1.8],[2.35,1.15,3.1]][r.kind]);obj.updateMatrix();pods.setMatrixAt(c++,obj.matrix);
+   }
+  }
+  for(const m of [wheel,spokes,pods,chains])m.instanceMatrix.needsUpdate=true;
+ };
+ tick(0);
+ return {tick,view(ride,t){pose(ride,t,obj);return obj.position.clone().add(V(0,1.2,0));}};
+}
+function streetLife(D){
+ D.walk([[316,0,.18],[330,0,.18],[830,0,.18]],5);
+ for(const [label,x,z,c] of zones){const side=Math.sign(z);D.kiosk(x-21,z-side*110,side<0?M:0,c,.14);D.walk([[x,side*87,.18],[x,side*154,.18]],4);D.poi('chat',x,side*87,x,side*154,{cap:6,y:.18});D.bench(x+17,z-side*110,0,.14);D.poi('chat',x,z,x+15,z,{cap:5,y:.2});D.lamp(x+18,z-side*111,.14);}
+ for(const r of rides){const x=r.x-21,z=r.z;D.poi('photo',x,z,r.x,r.z,{y:.2,cap:4});}
+ D.road([[341,-401],[805,-401],[805,401],[341,401]],{r:15,width:8,speed:10,kerb:true});
+ D.walk([[330,-370,.18],[330,-401,.18],[341,-401,.18],[356,-401,.18]],4);
+ D.finish(270,[{route:0,n:10,kinds:['bus','van','car','car','bus']},{route:1,n:10,kinds:['bus','car','van','car','car']}]);
+}
+window.Island4Resort={area,baseArea,bounds,zones,rides,place,blocked,build,mount,streetLife};
 })();
 </script>
 <script id="anthology-controller-v521">(function(){
@@ -30963,33 +31123,39 @@ function installMotor(){const start=()=>{ride??=makeMotorcycle();ride.open();};$
  const map={KeyW:'w',ArrowUp:'w',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyS:'s',ArrowDown:'s'};for(const ev of ['keydown','keyup'])window.addEventListener(ev,e=>{if(!ride?.active||!map[e.code]||e.target.tagName==='SELECT')return;e.preventDefault();if(ev==='keydown')ride.key.add(map[e.code]);else ride.key.delete(map[e.code]);},true);window.addEventListener('blur',()=>ride?.key.clear());document.addEventListener('visibilitychange',()=>ride?.key.clear());}
 
 let parkTrip=null;
-function parkOpen(){const from=view;const P=i4().park;showMenu(false);showSettings(false);stopTour();parkTrip={x:-12,z:0,a:Math.PI/2,time:0,ride:0,from,keys:new Set(),p:P};setView('parkWalk');$('parkPanel').hidden=false;$('parkNotice').textContent='七區步道已連通：中央城堡、影城街、彩色遊戲花園、魔法村、雨林水域、港灣與摩天輪。';}
+function parkOpen(){const from=view;const P=i4().park;showMenu(false);showSettings(false);stopTour();parkTrip={x:-12,z:0,a:Math.PI/2,time:0,ride:0,from,keys:new Set(),p:P};setView('parkWalk');$('parkPanel').hidden=false;$('parkNotice').textContent='可選擇主題區或遊樂設施。從入園碼頭亦可搭船返回巴黎。';}
+const parkMapX=x=>String(18+(x+22)*.27),parkMapZ=z=>String(145+z*.287);
 function parkUI(){const keys={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d'};
  for(const e of ['keydown','keyup'])addEventListener(e,v=>{if(view!=='parkWalk'||!keys[v.code]||v.target?.tagName==='SELECT')return;v.preventDefault();const key=keys[v.code];e==='keydown'?parkTrip.keys.add(key):parkTrip.keys.delete(key);},true);
  for(const b of document.querySelectorAll('[data-parkkey]')){b.onpointerdown=e=>{if(!parkTrip)return;e.preventDefault();b.setPointerCapture(e.pointerId);parkTrip.keys.add(b.dataset.parkkey);};b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>parkTrip?.keys.delete(b.dataset.parkkey);}
  addEventListener('blur',()=>parkTrip?.keys.clear());$('parkBack').onclick=()=>{const from=parkTrip?.from;if(from==='motorRide'&&ride)ride.open();else if(RV_VIEWS.includes(from))openCamper();else seekFourth(I4.AT[4],'fourSight');};
- $('parkGame').onclick=()=>{const q=parkTrip;if(!q)return;if(q.ride){q.ride=0;q.x=208;q.z=141;return;}let star=q.p.stars.findIndex((s,i)=>!q.p.found.has(i)&&Math.hypot(q.x-s.position.x,q.z-s.position.z)<4);if(star>=0){q.p.found.add(star);q.p.stars[star].visible=false;return;}if(Math.hypot(q.x-208,q.z-151)<11)q.ride=17;}
- const dest=document.createElement('select');dest.id='parkDest59';dest.setAttribute('aria-label','前往園區');dest.style.cssText='width:100%;margin-top:5px;min-height:34px';dest.innerHTML='<option value="">快速前往主題區…</option>'+[['入口廣場',8,0],['影城商街',12,-80],['彩色遊戲花園',90,-200],['雲霄飛車',180,-200],['魔法村',235,-110],['雨林水域',235,0],['港灣與木馬',208,110],['摩天輪',54,110],['城堡石橋',33,0]].map(([n,x,z])=>'<option value="'+x+','+z+'">'+n+'</option>').join('');$('parkMapBox').after(dest);dest.onchange=()=>{if(!parkTrip||!dest.value)return;const [x,z]=dest.value.split(',').map(Number);Object.assign(parkTrip,{x,z,ride:0,a:z<0?0:z>0?Math.PI:Math.PI/2});dest.value='';};$('parkEnterRail').onclick=parkOpen;$('parkMapBtn').onclick=()=>{const b=$('parkMapBox');b.hidden=!b.hidden;};
+ $('parkGame').onclick=()=>{const q=parkTrip;if(!q)return;if(q.ride){parkLeaveRide(q);return;}const r=nearParkRide(q);if(r){q.resortRide=r;q.ride=18;return;}let star=q.p.stars.findIndex((s,i)=>!q.p.found.has(i)&&Math.hypot(q.x-s.position.x,q.z-s.position.z)<4);if(star>=0){q.p.found.add(star);q.p.stars[star].visible=false;return;}if(Math.hypot(q.x-208,q.z-151)<11)q.ride=17;}
+ const dest=document.createElement('select');dest.id='parkDest59';dest.setAttribute('aria-label','前往園區');dest.style.cssText='width:100%;margin-top:5px;min-height:34px';dest.innerHTML='<option value="">快速前往主題區…</option>'+[['入口廣場',8,0],['影城商街',12,-80],['彩色遊戲花園',90,-200],['雲霄飛車',180,-200],['魔法村',235,-110],['雨林水域',235,0],['港灣與木馬',208,110],['摩天輪',54,110],['城堡石橋',33,0],...window.Island4Resort.zones.map(([n,x,z])=>[n,x,z-Math.sign(z)*110]),...window.Island4Resort.rides.map(r=>[r.name,r.x-21,r.z])].map(([n,x,z])=>'<option value="'+x+','+z+'">'+n+'</option>').join('');$('parkMapBox').after(dest);
+ const map=$('parkMapBox');map.innerHTML='<svg viewBox="0 0 260 290" style="width:100%;max-height:210px;display:block" aria-label="環球樂園島地圖"><rect x="7" y="9" width="245" height="272" rx="27" fill="#dce6ce"/><path d="M11 145H249M116 38V252M116 39H235V252H116" fill="none" stroke="#b5ab92" stroke-width="4"/><circle cx="54" cy="145" r="20" fill="#87b5ba"/><circle cx="54" cy="145" r="12" fill="#d7c6a7"/><g fill="#30433a" text-anchor="middle" font-size="11"><text x="54" y="149">城堡</text>'+window.Island4Resort.zones.map(([n,x,z])=>'<text x="'+parkMapX(x)+'" y="'+parkMapZ(z)+'">'+n+'</text>').join('')+'</g><circle id="parkPlayerDot" cx="20" cy="145" r="4" fill="#ba3c3c" stroke="white"/></svg>';
+ const ferry=document.createElement('button');ferry.id='parkParisBack';ferry.type='button';ferry.textContent='⛴ 搭船回巴黎';ferry.onclick=()=>window.Island4Voyages.returnParis();$('parkBack').after(ferry);
+ dest.onchange=()=>{if(!parkTrip||!dest.value)return;const [x,z]=dest.value.split(',').map(Number);Object.assign(parkTrip,{x,z,ride:0,resortRide:null,a:z<0?0:z>0?Math.PI:Math.PI/2});dest.value='';};$('parkEnterRail').onclick=parkOpen;$('parkMapBtn').onclick=()=>{const b=$('parkMapBox');b.hidden=!b.hidden;};
 }
+function nearParkRide(q){return window.Island4Resort.rides.find(r=>Math.hypot(q.x-(r.x-21),q.z-r.z)<6);}
+function parkLeaveRide(q){q.ride=0;if(q.resortRide){q.x=q.resortRide.x-21;q.z=q.resortRide.z;q.resortRide=null;}else{q.x=208;q.z=141;}}
 function parkTick(dt){let q=parkTrip;if(!q)return;const P=q.p;q.time+=dt;P.ride.rotation.y=q.time*.6;let msg;
- if(q.ride>0){q.ride=Math.max(0,q.ride-dt);if(!q.ride){q.x=208;q.z=141;}msg='旋轉木馬體驗中 · '+Math.ceil(q.ride)+' 秒';}
- else{q.a+=dt*1.7*(Number(q.keys.has('a'))-Number(q.keys.has('d')));let step=(Number(q.keys.has('w'))-Number(q.keys.has('s')))*dt*5.2,x=clamp(q.x+Math.sin(q.a)*step,-22,318),z=clamp(q.z+Math.cos(q.a)*step,-204,204);const dot=$('parkPlayerDot');if(dot){dot.setAttribute('cx',(20+(q.x+22)*.69).toFixed(1));dot.setAttribute('cy',(152+q.z*.69).toFixed(1));}
- const blocked=(x,z)=>{if(x<(-18+.0021*z*z))return true;const rad=Math.hypot(x-112,z);if(rad>50&&rad<79&&!(x<63&&Math.abs(z)<3.1))return true;if(rad<43&&rad>39&&!(x<80&&Math.abs(z)<3.1))return true;if(Math.hypot(x-120,z)<16)return true;if(Math.hypot(x-208,z-151)<5.8)return true;const e=P.expanded;if(e?.plots.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d))return true;return !!e?.water.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d&&!(a===271&&Math.abs(z)<2.3)&&!(a===254&&(Math.abs(x-239)<2.6||Math.abs(z-157)<2.3&&x<274)));};
+ if(q.ride>0){q.ride=Math.max(0,q.ride-dt);if(!q.ride)parkLeaveRide(q);msg=(q.resortRide?.name??'旋轉木馬')+' · '+Math.ceil(q.ride)+' 秒';}
+ else{q.a+=dt*1.7*(Number(q.keys.has('a'))-Number(q.keys.has('d')));let step=(Number(q.keys.has('w'))-Number(q.keys.has('s')))*dt*5.2,x=clamp(q.x+Math.sin(q.a)*step,P.bounds[0],P.bounds[1]),z=clamp(q.z+Math.cos(q.a)*step,P.bounds[2],P.bounds[3]);const dot=$('parkPlayerDot');if(dot){dot.setAttribute('cx',parkMapX(q.x));dot.setAttribute('cy',parkMapZ(q.z));}
+ const blocked=(x,z)=>{if(window.Island4Resort.blocked(x,z))return true;const rad=Math.hypot(x-112,z);if(rad>50&&rad<79&&!(x<63&&Math.abs(z)<3.1))return true;if(rad<43&&rad>39&&!(x<80&&Math.abs(z)<3.1))return true;if(Math.hypot(x-120,z)<16)return true;if(Math.hypot(x-208,z-151)<5.8)return true;const e=P.expanded;if(e?.plots.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d))return true;return !!e?.water.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d&&!(a===271&&Math.abs(z)<2.3)&&!(a===254&&(Math.abs(x-239)<2.6||Math.abs(z-157)<2.3&&x<274)));};
  if(!blocked(x,q.z))q.x=x;if(!blocked(q.x,z))q.z=z;
  const atRide=Math.hypot(q.x-208,q.z-151)<11;let close=P.stars.some((s,i)=>!P.found.has(i)&&Math.hypot(q.x-s.position.x,q.z-s.position.z)<4);
- msg=close?'金星就在身旁，可拾取':atRide?'已到旋轉木馬，可搭乘':q.x<33?'入口大道 · 中央石橋通往城堡':Math.abs(q.z)>110?'環園大道 · 沿步道探索各主題區':'城堡花園 · 木馬位於港灣廣場';$('parkGame').disabled=!atRide&&!close;$('parkGame').textContent=close?'拾取金星':atRide?'搭旋轉木馬':'拾取金星';}
- if(q.ride){$('parkGame').disabled=false;$('parkGame').textContent='離開木馬';}
+ const newRide=nearParkRide(q);msg=newRide?'候車區 · '+newRide.name:close?'金星就在身旁，可拾取':atRide?'已到旋轉木馬，可搭乘':q.x<33?'入口大道 · 中央石橋通往城堡':Math.abs(q.z)>110?'環園大道 · 沿步道探索各主題區':'城堡花園 · 木馬位於港灣廣場';$('parkGame').disabled=!atRide&&!close&&!newRide;$('parkGame').textContent=newRide?'搭乘設施':close?'拾取金星':atRide?'搭旋轉木馬':'拾取金星';}
+ if(q.ride){$('parkGame').disabled=false;$('parkGame').textContent='結束搭乘';}
  $('parkNotice').textContent=msg+' ｜ 尋星 '+P.found.size+' / 3'+(P.found.size===3?' · 全部收集完成':'');}
-function parkCamera(){const q=parkTrip;if(!q)return;const P=q.p;P.ride.rotation.y=q.time*.6;let eye,aim;if(q.ride){const a=P.ride.rotation.y;eye=P.local(208+4*Math.cos(a),2.6+.18*Math.sin(a*3),151-4*Math.sin(a));aim=P.local(208+9*Math.cos(a-.5),2,151-9*Math.sin(a-.5));}else{let y=.16;const l=P.layout;if(l){if(Math.hypot(q.x-l.KX,q.z)<l.RI)y=l.Y;else if(q.x>l.BX0&&q.x<l.BX1&&Math.abs(q.z)<3.4)y=l.deckY(q.x);else if(q.x>235&&q.x<243&&q.z>122&&q.z<186)y=1;else if(q.x>237&&q.x<317&&Math.abs(q.z)<2.6)y=.7;} eye=P.local(q.x,y+1.59,q.z);aim=P.local(q.x+Math.sin(q.a)*9,y+1.59+pitch*4,q.z+Math.cos(q.a)*9);}camera.position.copy(eye);look.copy(aim);camera.lookAt(look);camera.fov=66;camera.updateProjectionMatrix();}
+function parkCamera(){const q=parkTrip;if(!q)return;const P=q.p;P.ride.rotation.y=q.time*.6;let eye,aim;if(q.ride&&q.resortRide){const seat=P.resort.view(q.resortRide,q.time),r=q.resortRide;eye=P.local(seat.x,seat.y,seat.z);aim=P.local(r.x+19,Math.max(3,seat.y-5),r.z+9);}else if(q.ride){const a=P.ride.rotation.y;eye=P.local(208+4*Math.cos(a),2.6+.18*Math.sin(a*3),151-4*Math.sin(a));aim=P.local(208+9*Math.cos(a-.5),2,151-9*Math.sin(a-.5));}else{let y=.16;const l=P.layout;if(l){if(Math.hypot(q.x-l.KX,q.z)<l.RI)y=l.Y;else if(q.x>l.BX0&&q.x<l.BX1&&Math.abs(q.z)<3.4)y=l.deckY(q.x);else if(q.x>235&&q.x<243&&q.z>122&&q.z<186)y=1;else if(q.x>237&&q.x<317&&Math.abs(q.z)<2.6)y=.7;} eye=P.local(q.x,y+1.59,q.z);aim=P.local(q.x+Math.sin(q.a)*9,y+1.59+pitch*4,q.z+Math.cos(q.a)*9);}camera.position.copy(eye);look.copy(aim);camera.lookAt(look);camera.fov=66;camera.updateProjectionMatrix();}
 function seekFourth(t,v='fourSight'){if(rv?.state.active)closeCamper(false);if(!['four','globe'].includes(routeMode))setRoute('four',false);tripD=routeMode==='globe'?I4.globalAt(4,t):I4.at(t);i4().stations.reset(I4.at(t));transfer=null;stationFocus=null;showMenu(false);renderJourney();setView(v);}
 function fourthPanel(){
  const x=sceneryContext(),inPark=view==='parkWalk',active=x.kind==='island4'||inPark,cross=/^bridge(34|43|41|14)$/.test(x.kind);
  $('fourGuide').hidden=!['four','globe'].includes(routeMode)&&!active;if($('island4V67Links'))$('island4V67Links').hidden=!['four','globe'].includes(routeMode)&&!active;$('fourFeatures').hidden=!active;$('parkEnterRail').hidden=!active||!inPark&&I4.zone(x.t4??0)!==4;const i4Btns=[['rioEnterBtn',0],['capeEnterBtn',1],['capeCableBtn',1],['capePenguinBtn',1],['parisEnterBtn',2],['istanbulEnterBtn',3],['disneyEnterBtn',4],['parkTramBtn',4]];if(!active&&!cross){for(const [id] of i4Btns)if($(id))$(id).hidden=true;return false;}for(const id of ['castleEnterBtn','palaceEnterBtn','towerEnterBtn','kohRongBtn','mayaEnterBtn','pyramidEnterBtn','santoriniEnterBtn','aegeanBoatBtn','canyonEnterBtn','auroraEnterBtn','polarBoatBtn','taipeiEnterBtn','kkEnterBtn','kkBoatBtn','angkorEnterBtn','dubaiEnterBtn','dunhuangEnterBtn','island3V65Links'])if($(id))$(id).hidden=true;const z4cur=inPark?4:I4.zone(x.t4??0);for(const [id,zn] of i4Btns)if($(id))$(id).hidden=!active||z4cur!==zn;
  for(const id of ['island1Climate','island2Climate','island2Features','thirdEntertainment','island3Climate','island3Features','island3Guide','oldIslandGuide','newIslandGuide','autoTour','sceneCallout','localLifeLook'])$(id).hidden=true;
  for(const c of Ch.chapters)for(const b of c.shortcuts)$(b.id).hidden=true;
- const z=inPark?4:I4.zone(x.t4??0),d=I4.list[z],clim=i4().climate(z);$('regionTitle').textContent=active?d.title:('第'+x.kind.slice(-2,-1)+'島 → 第'+x.kind.slice(-1)+'島');$('season').textContent=active?'第四島 · '+String(z+1).padStart(2,'0'):'四島大環線 · 跨海';$('regionDesc').textContent=active?d.desc:'海峽鐵路拱橋與雙向公路橋';$('journeyName').textContent=active?d.name:'環球跨海連接線';$('weather').textContent=active?({clear:'晴朗',snow:'飄雪',rain:'陣雨',dust:'沙塵'}[clim.weather]):'海峽風光';$('stationLook').hidden=!active||routeContext().kind!=='island4';$('stationLook').textContent='看月台 ↗';
+ const z=inPark?4:I4.zone(x.t4??0),d=I4.list[z],clim=i4().climate(z);$('parisParkFerryBtn').hidden=!active||z!==2||inPark;$('regionTitle').textContent=active?d.title:('第'+x.kind.slice(-2,-1)+'島 → 第'+x.kind.slice(-1)+'島');$('season').textContent=active?'第四島 · '+String(z+1).padStart(2,'0'):'四島大環線 · 跨海';$('regionDesc').textContent=active?d.desc:'海峽鐵路拱橋與雙向公路橋';$('journeyName').textContent=active?d.name:'環球跨海連接線';$('weather').textContent=active?({clear:'晴朗',snow:'飄雪',rain:'陣雨',dust:'沙塵'}[clim.weather]):'海峽風光';$('stationLook').hidden=!active||routeContext().kind!=='island4';$('stationLook').textContent='看月台 ↗';
  document.querySelectorAll('[data-route]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.route===routeMode)));return true;}
-function fourthUI(){for(let z of [...I4.list].sort((a,b)=>a.t-b.t)){let b=document.createElement('button');b.textContent=z.name;b.onclick=()=>seekFourth(z.t);$('fourGuide').appendChild(b);}
+function fourthUI(){const ferry=document.createElement('button');ferry.id='parisParkFerryBtn';ferry.type='button';ferry.textContent='⛴ 巴黎碼頭 → 環球樂園';ferry.hidden=true;ferry.onclick=()=>window.Island4Voyages.open('parisFerry');$('fourFeatures').appendChild(ferry);for(let z of [...I4.list].sort((a,b)=>a.t-b.t)){let b=document.createElement('button');b.textContent=z.name;b.onclick=()=>seekFourth(z.t);$('fourGuide').appendChild(b);}
  for(const id of ['fourSeason','fourHour','fourWeather'])$(id).onchange=()=>{i4().setClimate($('fourSeason').value,$('fourHour').value,$('fourWeather').value);renderJourney();updateUI();};
  $('fourLook').onclick=()=>{let t=sceneryContext().t4??.1;seekFourth(t);};parkUI();}
 
@@ -31182,7 +31348,7 @@ function renderJourney(dt=0){
  if(!world.island2)world.dualLiving?.update(elapsed,scenery);
  if(world.island3)world.island3.show(/^bridge(34|43)$/.test(kind)?{...scenery,kind:'bridge32'}:scenery,elapsed,opts);
  if(world.island4)world.island4.mobileNarrow57=opts.mobileNarrow57;
- if(world.island4)world.island4.show(view==='parkWalk'?'island4':kind,view==='parkWalk'?I4.AT[4]:scenery.t4??0,elapsed,opts.overview&&(routeMode==='four'||routeMode==='globe'));
+ if(world.island4)world.island4.show(view==='parkWalk'?'island4':kind,view==='parkWalk'?I4.AT[4]:scenery.t4??0,view==='parkWalk'&&parkTrip?parkTrip.time:elapsed,opts.overview&&(routeMode==='four'||routeMode==='globe'));
  roadsideTick57(ctx,scenery,dt);world.update(distance,elapsed,dt,opts);
  world.coastalFactory?.update(opts.factoryActive);if(ride?.active&&world.coastalFactory&&ride.f.p.distanceTo(world.coastalFactory.gate)<200){world.coastalFactory.ensure();world.coastalFactory.root.visible=true;}
  return ctx;
@@ -32117,6 +32283,12 @@ function animate(now){requestAnimationFrame(animate);
   const ctx=renderJourney(seeking?0:dt);window.Expedition514?.tick(dt,now/1000);window.Upgrades515?.tick(dt,now/1000);updateCamera(seeking?1:dt);if(view==='overview'){
     const a=world.atmosphere.u;world.scene.fog.near=a.fogNear.value=camera.position.length()*.85;
     world.scene.fog.far=a.fogFar.value=camera.position.length()*2.2;
+  }else if(view==='fourSight'&&ctx.kind==='island4'&&I4.zone(ctx.t??ctx.t4??0)===4){
+    const a=world.atmosphere.u;
+    if(a.rainAmount.value<.2&&a.snowAmount.value<.2&&a.fogFar.value>550){
+      world.scene.fog.near=a.fogNear.value=Math.max(a.fogNear.value,340);
+      world.scene.fog.far=a.fogFar.value=Math.max(a.fogFar.value,1420);
+    }
   }
   const focus=view==='overview'?ctx.p:camera.position;
   world.atmosphere.setView(focus,camera,view,$('scene').height);
