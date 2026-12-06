@@ -9,7 +9,7 @@ css.textContent=`
 @media(prefers-reduced-motion:reduce){:is(button,a.btn,[role=button]){translate:none!important;scale:none!important}}
 .vrt-liquid-shell{background:linear-gradient(155deg,rgba(255,255,255,.65),rgba(167,186,207,.25) 45%,rgba(255,255,255,.38))!important;backdrop-filter:blur(20px) saturate(1.25);border:1px solid #fff9!important;border-radius:0 22px 22px 0!important;color:#172c40!important}
 .vrt-liquid-shell .brand,.vrt-liquid-shell .sfind{background:transparent!important}
-.vrt-liquid-nav{isolation:isolate;position:relative}
+.vrt-liquid-nav{isolation:isolate}.vrt-liquid-nav.vrt-liquid-relative{position:relative}
 .vrt-liquid-nav .vrt-liquid-pill{position:absolute;z-index:0;pointer-events:none;box-sizing:border-box;border:1px solid #ffffffd9;border-radius:999px;background:linear-gradient(155deg,#ffffff99,#a1bed64a 52%,#ffffff44);box-shadow:inset 0 1px 2px #fff,inset 0 -3px 7px #173a5626,0 4px 12px #183b582e;transform-origin:center;backdrop-filter:blur(5px)}
 .vrt-liquid-nav .vrt-liquid-item{position:relative;z-index:1;background:transparent!important;box-shadow:none!important;border-radius:999px!important;color:#19364b!important;transition:translate .16s ease,scale .16s ease!important}
 .vrt-liquid-nav .vrt-liquid-item:is(.on,.active,[aria-current=page]){background:transparent!important;color:#102e48!important;font-weight:750}
@@ -20,7 +20,7 @@ css.textContent=`
 `;d.head.append(css);
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 let root=null, shell=null,pill=null,rect=null,anim=null,queued=false,clicked=null;
-function move(){queued=false;if(!cfg)return;let sh=d.querySelector(cfg[0]),r=d.querySelector(cfg[1]);if(!sh||!r)return;if(root!==r){root=r;rect=null;clicked=null}shell=sh;sh.classList.add('vrt-liquid-shell');r.classList.add('vrt-liquid-nav');for(const b of d.querySelectorAll(cfg[2]))b.classList.add('vrt-liquid-item');
+function move(){queued=false;if(!cfg)return;let sh=d.querySelector(cfg[0]),r=d.querySelector(cfg[1]);if(!sh||!r)return;if(root!==r){root=r;rect=null;clicked=null}shell=sh;sh.classList.add('vrt-liquid-shell');r.classList.add('vrt-liquid-nav');if(getComputedStyle(r).position==='static')r.classList.add('vrt-liquid-relative');for(const b of d.querySelectorAll(cfg[2]))b.classList.add('vrt-liquid-item');
 if(!pill||!r.contains(pill)){pill=d.createElement('span');pill.className='vrt-liquid-pill';pill.setAttribute('aria-hidden','true');r.prepend(pill)}
 let target=clicked?.isConnected?clicked:d.querySelector(cfg[3]);if(!target||!target.getClientRects().length){pill.hidden=true;return}let a=target.getBoundingClientRect(),b=r.getBoundingClientRect(),next={x:a.left-b.left+r.scrollLeft-r.clientLeft,y:a.top-b.top+r.scrollTop-r.clientTop,w:a.width,h:a.height};if(next.w<1||next.h<1){pill.hidden=true;return}
 pill.hidden=false;if(rect&&['x','y','w','h'].every(k=>Math.abs(rect[k]-next[k])<.5))return;
