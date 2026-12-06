@@ -7,13 +7,20 @@ const css=d.createElement('style');css.id='vrt-liquid-interaction-v1';
 css.textContent=`
 @media(hover:hover) and (pointer:fine){:is(button:not(:disabled),a.btn,[role=button]:not([aria-disabled=true])):not(#osGraphHome *):not(.vfh *):not([role=switch]):hover{translate:0 -2px;scale:1.035;filter:drop-shadow(0 3px 3px #14283c28)}}
 @media(prefers-reduced-motion:reduce){:is(button,a.btn,[role=button]){translate:none!important;scale:none!important}}
-html :is(#rail,#ga-sidebar,#side).vrt-liquid-shell{background:linear-gradient(155deg,rgba(255,255,255,.65),rgba(167,186,207,.25) 45%,rgba(255,255,255,.38))!important;backdrop-filter:blur(20px) saturate(1.25);border:1px solid #fff9!important;border-radius:0 22px 22px 0!important;color:#172c40!important}
+html :is(#rail,#ga-sidebar,#side).vrt-liquid-shell{background:linear-gradient(155deg,rgba(249,252,255,.96),rgba(222,235,245,.89) 48%,rgba(240,247,253,.94))!important;backdrop-filter:blur(20px) saturate(1.25);border:1px solid #fff9!important;border-radius:0 22px 22px 0!important;color:#172c40!important}
 .vrt-liquid-shell .brand,.vrt-liquid-shell .sfind{background:transparent!important}
 .vrt-liquid-nav{isolation:isolate}.vrt-liquid-nav.vrt-liquid-relative{position:relative}
 .vrt-liquid-nav .vrt-liquid-pill{position:absolute;z-index:0;pointer-events:none;box-sizing:border-box;border:1px solid #ffffffd9;border-radius:999px;background:linear-gradient(155deg,#ffffff99,#a1bed64a 52%,#ffffff44);box-shadow:inset 0 1px 2px #fff,inset 0 -3px 7px #173a5626,0 4px 12px #183b582e;transform-origin:center;backdrop-filter:blur(5px)}
 .vrt-liquid-nav .vrt-liquid-item{position:relative;z-index:1;background:transparent!important;box-shadow:none!important;border-radius:999px!important;color:#19364b!important;transition:translate .16s ease,scale .16s ease!important}
 .vrt-liquid-nav .vrt-liquid-item:is(.on,.active,[aria-current=page]){background:transparent!important;color:#102e48!important;font-weight:750}
 @media(hover:hover){.vrt-liquid-nav .vrt-liquid-item:hover{translate:0 -2px;scale:1.035;filter:drop-shadow(0 2px 4px #123a5830)}}
+html body :is(#rail,#ga-sidebar,#side).vrt-liquid-shell :is(.vrt-liquid-item,.vrt-liquid-item .lb,.vrt-liquid-item .ct,.vrt-liquid-item span:not(.ic):not(.icon):not(.status-dot),.nav-g,.nav-caption,.g,.rail-foot,.brand small,.brand b,.nav-foot,.nav-foot strong,.sysh .lb){color:#142d43!important;text-shadow:0 1px 0 #ffffff99!important;opacity:1!important;-webkit-text-fill-color:currentColor}
+html body :is(#rail,#ga-sidebar,#side).vrt-liquid-shell .vrt-liquid-item{font-weight:600!important}
+html body :is(#rail,#ga-sidebar,#side).vrt-liquid-shell .vrt-liquid-item:is(.on,.active,[aria-current=page]){font-weight:800!important}
+html body :is(#rail,#ga-sidebar,#side).vrt-liquid-shell .vrt-liquid-pill{background:linear-gradient(155deg,#fffdf9,#a8d5f3aa 55%,#f6fcffdd)!important;border-color:#799db9!important}
+html[data-theme=dark] body :is(#rail,#ga-sidebar,#side).vrt-liquid-shell,[data-ga-dark] :is(#rail,#ga-sidebar,#side).vrt-liquid-shell{background:linear-gradient(155deg,#263c50f5,#142536e8)!important}
+html[data-theme=dark] body :is(#rail,#ga-sidebar,#side).vrt-liquid-shell :is(.vrt-liquid-item,.vrt-liquid-item span,.nav-g,.nav-caption,.g,.rail-foot,.brand b,.brand small,.nav-foot,.sysh .lb),[data-ga-dark] .vrt-liquid-shell :is(.vrt-liquid-item,.vrt-liquid-item span,.nav-caption,.nav-foot,.brand small){color:#f2f8ff!important;text-shadow:0 1px 2px #091521!important}
+html[data-theme=dark] body .vrt-liquid-shell .vrt-liquid-pill,[data-ga-dark] .vrt-liquid-shell .vrt-liquid-pill{background:linear-gradient(155deg,#6487a5cc,#375674df)!important}
 .vrt-liquid-nav .vrt-liquid-item:focus-visible{outline:2px solid #197eaa;outline-offset:-2px}
 @media(prefers-color-scheme:dark){html[data-theme=dark] .vrt-liquid-shell{background:linear-gradient(155deg,#263b52d9,#101a2adb)!important;color:#e8f4ff!important}html[data-theme=dark] .vrt-liquid-nav .vrt-liquid-item{color:#e8f4ff!important}}
 @media print{.vrt-liquid-pill{display:none!important}}
