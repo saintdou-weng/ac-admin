@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能推算與差異分析 | VRT</title><script src="../../shared/gate.js"></script><script src="../../config.js"></script><script src="../../shared/vrt-budget-data.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f1f5f9;--card:#fff;--ink:#17283b;--mut:#475569;--line:#cbd5e1;--acc:#075985}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--card:#1e293b;--ink:#f8fafc;--mut:#cbd5e1;--line:#475569;--acc:#7dd3fc}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,sans-serif}main{max-width:1320px;margin:auto;padding:14px}h1{font-size:21px;margin:0}h2{font-size:16px}a{color:var(--acc)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:grid;gap:3px;font-size:12px;color:var(--mut)}input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px;max-width:100%}button{cursor:pointer;font-weight:650}input[type=number]{width:100px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:780px}th,td{padding:8px 7px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th:first-child,td:first-child,td:last-child{text-align:left}th{color:var(--mut);font-size:12px}td:last-child{min-width:200px;font-size:12px}.mut{color:var(--mut)}.neg{color:#dc2626}.nowrap{white-space:nowrap}details{margin:8px 0}summary{cursor:pointer;font-weight:700}.note{font-size:12px;color:var(--mut)}.pill{display:inline-block;padding:3px 8px;border:1px solid var(--line);border-radius:99px} .num{font-variant-numeric:tabular-nums} @media(max-width:650px){main{padding:8px}.card{padding:10px}}
+</style></head><body><main>
+<a href="../../index.html">🏠 ADMIN OS Dashboard</a>
+<h1>智能推算與差異分析</h1><p class="mut">Forecast &amp; Variance Analysis · 參考試算，不改帳務、人事、庫存或生產原始資料。金額 USD；數量依項目單位。</p>
+<div class="card controls"><label>目標月份<input id="month" type="month"></label><label>平台<select id="scope"><option value="all">全部</option><option value="ga">GAS 總務</option><option value="hr">HRA 人事</option><option value="prod">PROD 生產</option><option value="erp">PSJERP 製造費用</option></select></label><label>本月預計平均人數<input id="head" type="number" min="0" step="1"></label><label>預計工作日<input id="days" type="number" min="0" max="31" step="1" value="26"></label><label>基準月平均工作日<input id="baseDays" type="number" min="1" max="31" value="26"></label><label>生產活動比率（相對基準）<input id="activity" type="number" min="0" step="0.05" value="1"></label><button id="cloud">☁ 讀取最新預算實績</button><button id="freeze">保存本機月初基準</button><button id="reset">清除本月試算</button></div>
+<div class="card"><div id="status" class="note"></div><h2>歷史基準（勾選已確認可比較的月份）</h2><div class="controls" id="bases"></div><p class="note">預設取目標月份前、排除最新一個月的最近三個歷史月，以減少未結帳影響；不代表確認已結帳。需核對後選擇。26 天及活動比率 1 為可調試算假設。</p></div>
+<div class="card"><h2>帳列費用參考（USD）</h2><p class="note">不重複加總總製造費用與其中各項。當月帳列金額不等同月底結帳，未取得資料以「—」顯示；零金額可能是未入帳，不視為確認無支出。</p><div class="scroll"><table><thead><tr><th>項目</th><th>歷史月均</th><th>月初基準*</th><th>動態預估</th><th>當月帳列</th><th>帳列－預估</th><th>推算原因／口徑</th></tr></thead><tbody id="cost"></tbody></table></div><p class="note">* 月初基準僅由本機保存，非回溯正式預算。醫療、獎金等帳列分類不可替代實際藥品、薪資或獎金明細。可用下方數量及單價精算。</p></div>
+<div class="card"><h2>數量、當月單價與差異精算</h2><p class="note">各欄需有來源才填；目前未連接細項交易或實際單價時維持空白。歷史量使用所選基準月的月均量，動態量可輸入排單或實際耗用推算值覆蓋。實際金額＝已登記數量 × 實際單價（如已知帳列金額，優先直接填）。不會寫回任何正式資料。</p><div class="scroll"><table><thead><tr><th>項目（單位）</th><th>歷史月均量</th><th>歷史單價</th><th>當月預估量覆蓋</th><th>當月預算單價</th><th>本月實際量</th><th>本月實際單價</th><th>實際金額覆蓋</th><th>預估量</th><th>預估金額</th><th>實際金額</th><th>金額差異</th><th>原因／依據</th></tr></thead><tbody id="units"></tbody></table></div></div>
+<div class="card"><h2>WIP／成品流量試算（件）</h2><p class="note">獨立於費用。每個數字需同一月份及同一統計範圍，工序間重複計量不可相加。</p><div class="controls" id="flow"></div><p id="flowout"></p></div>
+<p class="note">資料：Admin OS 既有 VRTB_DATA 歷史製造費用、HRA 月人力及會計 factory exp；雲端讀取沿用 budgetGet，僅取回彙總。細項資料暫需人工輸入或未來由各分頁介面接入。</p>
+</main><script>
+(function(){'use strict';
+const $=id=>document.getElementById(id),D=window.VRTB_DATA||{fc:{},lab:{},acc:{},cats:[]},today=new Date(Date.now()+7*3600000).toISOString().slice(0,7);
+const fc={},lab={...(D.lab||{})},acc={...(D.acc||{})};Object.entries(D.fc||{}).forEach(([m,a])=>{fc[m]=Object.fromEntries(D.cats.map((k,i)=>[k,a[i]]))});
+const defs=[
+['ga','utilities','水電（合計）','activity','帳列水電合計；以生產活動及工作天數調整，水電分項另精算'],
+['ga','gasoline','柴油及油料','activity','以生產活動粗估；停電／發電機工時、購入與耗用不同，應另核對'],
+['ga','supplies','文具及日常用品','head','依人數與工作日，另按採購與庫存差異比較'],
+['ga','repairs','維修費','activity','歷史維修帳列，重大一次性維修另列'],
+['ga','misc_purchase','雜項採購','head','帳列雜項採購，零件等應另按明細核對'],
+['hr','medical','醫療（帳列）','head','以出勤人數與工作日粗估；不是藥品逐項支出'],
+['hr','employee_benefit','福利及獎金（帳列）','head','依人數粗估；實際依全勤、績效與獎金資格'],
+['hr','pay','人事工資（合計）','head','HRA 人工毛額歷史；只用標記實發的月份，不含公司社保'],
+['erp','mfg','製造費用（會計合計）','mixed','租金、保全與折舊採固定近似，其他費用按活動調整；非正式會計預算']];
+const units=[
+['ga','power','電力','kWh','activity','基準用電 × 活動／工作日；加班、電表與電價'],
+['ga','water','用水','m³','head','人數 × 工作日；清潔與生產用水另核對'],
+['ga','bottle','飲用水桶','桶','head','人數 × 工作日；依桶價'],
+['ga','diesel','柴油','L','activity','發電機時數 × 每小時油耗；入油與耗用分開'],
+['ga','sup','日常用品（同品項）','件','head','耗用、現存庫存與安全存量；不同品項勿合併單價'],
+['hr','drug','藥品（同品項）','單位','head','就診率 × 每次用量；不同藥品分開'],
+['hr','join','入職','人','head','歷史入職率、實際招工計畫'],
+['hr','resign','離職','人','head','歷史離職率、合約到期與縮組計畫'],
+['hr','ot','加班','人時','head','實際安排人數 × 時數；單價用適用加班費率'],
+['hr','bonus','獎金','人次','head','符合全勤／效率等資格的人數 × 適用標準'],
+['prod','parts','零件（同料號）','件','activity','耗用、設備、現存庫存與安全存量；不同料號勿合併單價'],
+['prod','fg','成品入庫','件','activity','排單 × 合格入庫率；金額非必要']];
+const flow=[['w0','期初 WIP'],['cut','本月裁剪投入'],['out','本月完成轉出'],['adjW','WIP 其他淨調整（正負）'],['f0','期初成品'],['fin','本月合格入庫'],['ship','本月出庫'],['adjF','成品其他淨調整（正負）']];
+const vals=v=>v===''||v==null||!Number.isFinite(Number(v))?null:Number(v), avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null, sum=a=>a.reduce((s,x)=>s+x,0), fmt=x=>x==null||!Number.isFinite(x)?'—':x.toLocaleString('en-US',{maximumFractionDigits:2}),usd=x=>x==null?'—':'$'+fmt(x),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state={},source='歷史快照 '+(D.asOf||'未知'),storeKey='vrt_forecast_ref_v1_', chosen=[];
+function months(){return [...new Set([...Object.keys(fc),...Object.keys(lab),...Object.keys(acc)])].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort()}
+function getState(){try{return JSON.parse(localStorage.getItem(storeKey+$('month').value)||'{}')||{}}catch(e){return{}}}
+function save(){state.head=$('head').value;state.days=$('days').value;state.baseDays=$('baseDays').value;state.activity=$('activity').value;state.base=chosen;try{localStorage.setItem(storeKey+$('month').value,JSON.stringify(state))}catch(e){}}
+function heads(m){const a=lab[m];if(!Array.isArray(a)||[0,2,4].some(i=>vals(a[i])==null))return null;return Number(a[0])+Number(a[2])+Number(a[4])}
+function hist(m,k){if(k==='pay'){const a=lab[m];return a&&Number(a[6])===1&&[1,3,5].every(i=>vals(a[i])!=null)?Number(a[1])+Number(a[3])+Number(a[5]):null}if(k==='mfg')return vals(acc[m]?.[2]);return vals(fc[m]?.[k])}
+function hb(){return avg(chosen.map(heads).filter(x=>x!=null&&x>0))}
+function factor(t){const d=vals($('days').value),b=vals($('baseDays').value),h=vals($('head').value),a=vals($('activity').value);if(d==null||!b||d<0)return null;if(t==='head')return h==null||h<0||!hb()?null:h/hb()*d/b;if(t==='activity')return a==null||a<0?null:a*d/b;return null}
+function pred(k,t,b){if(b==null)return null;if(t==='mixed'){const f=factor('activity');const fixed=avg(chosen.map(m=>['rent','security','depreciation'].map(k=>hist(m,k))).filter(a=>a.every(x=>x!=null)).map(sum));return fixed==null||f==null||fixed>b?null:fixed+(b-fixed)*f}const f=factor(t);return f==null?null:b*f}
+function baselineUI(){const avail=months().filter(m=>m<$('month').value).reverse().slice(0,12);if(!Array.isArray(state.base))chosen=avail.slice(1,4);else chosen=state.base.filter(m=>avail.includes(m));$('bases').innerHTML=avail.map(m=>'<label style="display:flex;align-items:center"><input type="checkbox" value="'+m+'" '+(chosen.includes(m)?'checked':'')+'>'+m+'</label>').join('');$('bases').querySelectorAll('input').forEach(x=>x.onchange=()=>{chosen=[...$('bases').querySelectorAll('input:checked')].map(e=>e.value);save();render()})}
+function show(t){return $('scope').value==='all'||$('scope').value===t}
+function costRows(){return defs.filter(x=>show(x[0])).map(([s,k,n,t,why])=>{const samples=chosen.map(m=>hist(m,k)).filter(x=>x!=null&&x>0);const b=avg(samples),p=pred(k,t,b),a=hist($('month').value,k),v=a==null||a===0||p==null?null:a-p;return {k,n,b,p,a,v,why,samples:samples.length}})}
+function status(){const latest=months().filter(m=>m<=$('month').value&&heads(m)>0).pop();$('status').textContent=source+'｜基準平均人數：'+fmt(hb())+'｜最新人力月份：'+(latest||'—')+'（'+fmt(heads(latest))+' 人）｜本月資料未必結帳。'}
+function renderCost(){ $('cost').innerHTML=costRows().map(r=>'<tr><td>'+r.n+'</td><td>'+usd(r.b)+' <small>('+r.samples+'月)</small></td><td>'+usd(state.frozen?.[r.k]??null)+'</td><td>'+usd(r.p)+'</td><td>'+usd(r.a)+(r.a===0?'*':'')+'</td><td>'+usd(r.v)+'</td><td>'+r.why+'</td></tr>').join('');status()}
+function input(k,f,v){return '<input aria-label="'+esc(k+' '+f)+'" type="number" min="0" step="any" data-k="'+k+'" data-f="'+f+'" value="'+esc(v??'')+'">'}
+function unitCalc(k,t){const o=state.units?.[k]||{},v=f=>vals(o[f]),h=v('hq'),f=factor(t),q=v('q')??(h==null||f==null?null:h*f),price=v('p')??v('hp'),p=q==null||price==null?null:q*price,aq=v('aq'),ap=v('ap'),a=v('aa')??(aq==null||ap==null?null:aq*ap),diff=a==null||p==null?null:a-p;return [q,p,a,diff]}
+function updateUnits(){units.filter(x=>show(x[0])).forEach(([s,k,n,u,t])=>{const a=unitCalc(k,t),row=document.getElementById('unit_'+k);if(row){row.querySelectorAll('[data-out]').forEach((e,i)=>e.textContent=i===0?fmt(a[i]):usd(a[i]))}})}
+function renderUnits(){$('units').innerHTML=units.filter(x=>show(x[0])).map(([s,k,n,u,t,why])=>{const o=state.units?.[k]||{};return '<tr id="unit_'+k+'"><td>'+n+'（'+u+'）</td>'+['hq','hp','q','p','aq','ap','aa'].map(f=>'<td>'+input(k,f,o[f])+'</td>').join('')+'<td data-out></td><td data-out></td><td data-out></td><td data-out></td><td>'+why+'</td></tr>'}).join('');updateUnits()}
+function flowCalc(){const v=k=>vals(state.flow?.[k]),calc=(a,b,c,d)=>[a,b,c,d].some(x=>x==null)?null:a+b-c+d;$('flowout').textContent='預計期末 WIP：'+fmt(calc(v('w0'),v('cut'),v('out'),v('adjW')))+' 件｜預計期末成品：'+fmt(calc(v('f0'),v('fin'),v('ship'),v('adjF')))+' 件（無其他調整時填 0；負數需核對原始資料）'}
+function renderFlow(){$('flow').innerHTML=flow.map(([k,n])=>'<label>'+n+'<input type="number" step="1" '+(k.startsWith('adj')?'':'min="0"')+' data-flow="'+k+'" value="'+esc(state.flow?.[k]??'')+'"></label>').join('');flowCalc()}
+function render(){renderCost();updateUnits();flowCalc()}
+function loadMonth(){state=getState();const m=months().filter(x=>x<=$('month').value&&heads(x)>0).pop();$('head').value=state.head??heads(m)??'';$('days').value=state.days??26;$('baseDays').value=state.baseDays??26;$('activity').value=state.activity??1;baselineUI();renderUnits();renderFlow();renderCost()}
+$('month').value=today;const scope=new URLSearchParams(location.search).get('scope');if(['ga','hr','prod','erp'].includes(scope))$('scope').value=scope;
+$('month').onchange=loadMonth;$('scope').onchange=()=>{renderUnits();renderCost()};['head','days','baseDays','activity'].forEach(k=>$(k).oninput=()=>{save();render()});
+$('units').oninput=e=>{const el=e.target;if(!el.dataset.k)return;state.units=state.units||{};const o=state.units[el.dataset.k]||(state.units[el.dataset.k]={});o[el.dataset.f]=el.value;save();updateUnits()};
+$('flow').oninput=e=>{if(!e.target.dataset.flow)return;state.flow=state.flow||{};state.flow[e.target.dataset.flow]=e.target.value;save();flowCalc()};
+$('freeze').onclick=()=>{if(state.frozen&&!confirm('覆蓋本機已保存基準？'))return;state.frozen=Object.fromEntries(costRows().map(r=>[r.k,r.p]));save();renderCost()};
+$('reset').onclick=()=>{if(confirm('清除本月本機試算？不影響原始資料。')){try{localStorage.removeItem(storeKey+$('month').value)}catch(e){}loadMonth()}};
+$('cloud').onclick=async()=>{const b=$('cloud');b.disabled=true;try{let url='';try{url=JSON.parse(localStorage.getItem('ac_admin_cloud_config')||'{}').url||''}catch(e){}url=url||window.AC_CONFIG?.hubUrl||'';if(!url)throw Error('未設定雲端');const u=new URL(url);u.searchParams.set('action','budgetGet');u.searchParams.set('t',Date.now());const c=new AbortController(),timer=setTimeout(()=>c.abort(),30000);let d;try{const r=await fetch(u,{signal:c.signal,redirect:'follow'});if(!r.ok)throw Error('HTTP '+r.status);d=await r.json()}finally{clearTimeout(timer)}if(d.ok===false||!d.live)throw Error('沒有最新彙總');Object.entries(d.live.fc||{}).forEach(([m,o])=>{if(o&&typeof o==='object'&&!Array.isArray(o))fc[m]={...(fc[m]||{}),...o}});Object.entries(d.live.lab||{}).forEach(([m,a])=>{if(Array.isArray(a)&&a.length>=6)lab[m]=a});Object.entries(d.live.acc||{}).forEach(([m,a])=>{if(Array.isArray(a)&&a.length>=3&&a[0]>0)acc[m]=a});source='雲端彙總已讀取 '+new Date().toLocaleString('zh-TW');save();loadMonth()}catch(e){source='雲端讀取失敗，仍用歷史快照：'+(e.message||'未知');status()}finally{b.disabled=false}};
+loadMonth();
+})();
+</script></body></html>
