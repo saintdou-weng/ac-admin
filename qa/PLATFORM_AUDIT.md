@@ -249,3 +249,7 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 管多組（A.lines>1 或組長以上）：VRTPeople.effPerson、vrt_people_v1 ehSeries（人員頁自己一份算法）、effBlock（當天／近 30 天合計＋每組分列）、hub 卡片 KPI 都改成那幾組人數加權合計。實測工號 30：L1,L2,L3 合計 26.5%（L1 32%、L2 36%、L3 12%）。
 - 動態壁紙 PSJERP/music.js v2.30（全平台共用調色盤）：🎞️ 無／雪夜／星空／光點／雨夜（自己畫的 canvas 動畫）＋自己的影片（mp4/webm ≤80MB、最多 3 支、IDB vrt_pal 'mv:<id>'＋'mvids'，各平台共用、不上傳）；st.mw/mwv 每平台各記；底色層變透明（wpCss '__mwp'，WPROPS 加 background-color）；切走暫停、減少動態只畫靜止、反相時影片反回來。vrt-theme 版本 4.61.0。
 - Paul 給的範例影片是丁丁（版權角色），沒放進任何 repo；他可以自己用「＋ 我的影片」放進自己的裝置。
+
+## 2026-12-08 全平台巡檢輪值開始
+- 新檔 `qa/AUDIT_ROTATION.md`：189 個模組總表（PROD 每頁、PSJERP／PSJHR 選單、其他平台每頁），每 4 天巡 1 個。
+- 第 1 個：PROD 裁剪排單（vrt-prod 02853fe）：Telegram 先預覽＋日週月年＋語言、年度頁加 ✈、小數限位、狀態標籤跟語言。待修：PVA／分析建議句英文、智慧匯入徽章壓到圖示。
