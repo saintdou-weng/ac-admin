@@ -34,11 +34,11 @@ const T=[
  {k:'analysis',ic:'🧮',zh:'預算與實績分析',en:'Budget & Actual Analysis',src:'budget_actual_analysis.html?embed=hub'}, /* 2026-12-11 全平台預算模擬與實績比對 */
  {k:'admin',ic:'📊',zh:'管理部預算 vs 實際',en:'Admin budget vs actual',src:'budget_history.html?embed=hub'},
  {k:'labor',ic:'👷',zh:'直接／間接人工',en:'DL / IDL labour',src:'budget_history.html?view=labor&embed=hub'},
- {k:'entries',ic:'🧾',zh:'單筆記帳',en:'Entries',src:'budget_vs_actual.html?embedded=1'},
- {k:'forecast',ic:'📈',zh:'智能推算與差異分析',en:'Forecast & variance',src:'forecast_variance.html'},
- {k:'reconcile',ic:'🧾',zh:'工廠成本三方核對',en:'Cost reconciliation',src:'cost_reconciliation.html'}];
+ {k:'entries',ic:'🧾',zh:'單筆記帳',en:'Entries',src:'budget_vs_actual.html?embedded=1'}];
+/* 2026-12-11 Paul「合併成一頁」：「智能推算與差異分析」「工廠成本三方核對」已併進「預算與實績分析」頁下方兩個區塊，不再單獨佔分頁。舊網址 #forecast／#reconcile 轉到該頁並自動展開對應區塊。 */
+const OLD={forecast:'fv',reconcile:'cr'};
 let lang=(()=>{try{const v=JSON.parse(localStorage.getItem('ac_admin_lang')||'"zh"');return v==='zh'?'zh':'en'}catch(e){return 'zh'}})();
-let cur=(location.hash.slice(1)||'analysis');if(!T.some(t=>t.k===cur))cur='analysis';
+let cur=(location.hash.slice(1)||'analysis');if(OLD[cur]){T[0].src+='&open='+OLD[cur];cur='analysis';history.replaceState(null,'','#analysis')}if(!T.some(t=>t.k===cur))cur='analysis';
 const fr={};
 function draw(){
  document.getElementById('ttl').textContent=lang==='zh'?'📊 預算 vs 實際':'📊 Budget vs actual';

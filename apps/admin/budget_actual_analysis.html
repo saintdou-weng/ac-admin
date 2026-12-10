@@ -41,6 +41,7 @@ tr.it{cursor:pointer}tr.it:hover td{background:var(--card2)}tr.grp td{font-weigh
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:720px;width:94vw;padding:0}dialog::backdrop{background:rgba(0,0,0,.45)}
 .dh{position:sticky;top:0;background:var(--card);padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}.db{padding:12px 14px;max-height:72vh;overflow:auto}
 .rep{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px}.rep .panel{margin:0}.rep .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.sub>summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none}.sub>summary::-webkit-details-marker{display:none}.sub>summary::before{content:"▸ ";color:var(--mut)}.sub[open]>summary::before{content:"▾ "}.sub iframe{display:block;width:100%;height:520px;border:0;margin-top:8px;background:var(--bg);border-radius:10px}
 @media(max-width:650px){main{padding:6px}.k b{font-size:18px}.bars .r{grid-template-columns:96px 1fr 76px}.top h1{font-size:15px}}
 @media print{.top button,.filters,dialog{display:none!important}body{background:#fff;color:#000}.panel,.k{box-shadow:none}}
 </style></head><body><main>
@@ -54,6 +55,9 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 <div class="panel"><h2 id="h_trend"></h2><div class="lg" id="lg2"></div><div id="trend"></div><h2 id="h_acc" style="margin-top:10px"></h2><div id="accu"></div></div></div>
 <div class="panel"><h2 id="h_tbl"></h2><p class="note" id="n_tbl"></p><div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></div>
 <div class="panel" id="repPanel" hidden><h2>📑 Report Reference</h2><p class="note" id="n_rep"></p><div class="rep" id="reps"></div></div>
+<!-- 2026-12-11 Paul「合併成一頁」：原預算中心「智能推算與差異分析」「工廠成本三方核對」兩個分頁併進本頁，成為下面兩個區塊。原頁功能、本機資料（localStorage 鍵）不變；點開才載入，不點不計算。 -->
+<details class="panel sub" id="sub_fv" data-src="forecast_variance.html?embed=analysis"><summary id="s_fv"></summary><p class="note" id="n_fv"></p><iframe title="forecast_variance"></iframe></details>
+<details class="panel sub" id="sub_cr" data-src="cost_reconciliation.html?embed=analysis"><summary id="s_cr"></summary><p class="note" id="n_cr"></p><iframe title="cost_reconciliation"></iframe></details>
 <p class="note" id="foot"></p>
 </main>
 <dialog id="dlg"><div class="dh"><b id="dt"></b><button id="dx">✕</button></div><div class="db" id="dbd"></div></dialog>
@@ -167,6 +171,7 @@ function yearView(){/* 年：逐月表 */const y=YM.slice(0,4),ms=[...Array(12)]
  $('n_tbl').textContent=T('財務最終＝會計帳列總薪資＋製造費用；預算只含工廠能推算的科目，所以差額大部分是「未掌握費用」。點月份看該月明細。','Finance final = booked salary + overhead; the budget covers only what the factory can estimate, so most of the gap is the not-visible part. Tap a month for detail.')}
 function render(){document.documentElement.lang=LANG==='zh'?'zh-Hant':'en';$('lang').textContent=LANG==='zh'?'EN':'中';$('ttl').textContent=T('📊 預算與實績分析','📊 Budget & Actual Analysis');
  $('reload').textContent=T('☁ 更新資料','☁ Refresh');$('h_bars').textContent=T('各項目：月初預算・月底預測・已知實際','By item: budget · forecast · known');$('h_trend').textContent=T('近 12 個月趨勢','Last 12 months');
+ $('s_fv').textContent=T('📈 手動精算：數量 × 單價、柴油進油、WIP／成品流量','📈 Manual detail: qty × price, diesel refills, WIP / FG flow');$('n_fv').textContent=T('原「智能推算與差異分析」分頁。可調人數、工作日、活動比率，逐項填量與單價，保存本機月初基準，匯出 CSV／列印。','Formerly the Forecast & variance tab: headcount / workday / activity assumptions, item qty and price, local month-start baseline, CSV / print.');$('s_cr').textContent=T('🧾 工廠成本三方核對：A 預估／B 工廠已知／C 財務','🧾 Cost reconciliation: A forecast / B factory known / C finance');$('n_cr').textContent=T('原「工廠成本三方核對」分頁。逐項確認 GAS 候選、記錄差異原因、跨月核對進度與 CSV 匯出。','Formerly the Cost reconciliation tab: confirm GAS candidates, log variance reasons, month-by-month progress, CSV export.');
  $('h_tbl').textContent=VIEW==='year'?T('全年逐月比對 ','Month by month ')+YM.slice(0,4):T('明細列表 ','Detail list ')+YM;
  $('foot').textContent=T('資料：PSJERP 製造費用（W_CCS450）、HRA-PAY 實發、會計 factory exp、GA-EXP 費用登記。只讀彙總，不修改原始資料、不發 Telegram。計算核心 vrt-cost-sim.js v','Data: PSJERP overhead (W_CCS450), HRA-PAY payroll, accounting factory exp, GA-EXP expense log. Read-only summaries; no source data changed and no Telegram sent. Engine vrt-cost-sim.js v')+SIMLIB.VERSION;
  drawFilters();status();cards();bars();trend();if(VIEW==='year')yearView();else table();if(!$('repPanel').hidden)reports()}
@@ -223,6 +228,9 @@ async function run(force){$('status').textContent=T('讀取中…','Loading…')
  if(YM>=SIMLIB.addM(curYm,-1)&&!GALOAD[YM])loadGa(YM).then(()=>{build();render()});
  build();await freezeIfNeeded();build();render()}
 if(qs.get('embed'))$('home').style.display='none';
+/* 2026-12-11 併入的兩個區塊：點開才載入，高度跟內容走 */
+document.querySelectorAll('details.sub').forEach(d=>{const f=d.querySelector('iframe');d.addEventListener('toggle',()=>{if(!d.open||f.src)return;f.onload=()=>{try{const doc=f.contentDocument;doc.documentElement.setAttribute('data-theme','light');const fit=()=>{f.style.height=Math.max(300,doc.documentElement.scrollHeight)+'px'};fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(doc.body);else setInterval(fit,1500)}catch(e){}};f.src=d.dataset.src})});
+{const o=qs.get('open');if(o==='fv'||o==='cr'){const d=$('sub_'+o);d.open=true;setTimeout(()=>d.scrollIntoView&&d.scrollIntoView({behavior:'smooth'}),400)}}
 run(false);
 })();
 </script></body></html>
