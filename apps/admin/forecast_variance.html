@@ -77,7 +77,7 @@ function liveAuto(k){const d=LIVE[k],out={};liveNote[k]='';if(!d||!live)return o
   if(low)notes.push('本月只登記 '+usd(cur.a)+'，遠低於平常，視為尚未入帳（待更新）');
   else if(kind==='count'&&mon===live.today.slice(0,7)){const day=+live.today.slice(8,10),dim=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate(),f=dim/Math.max(day,1);out.q=Math.round(cur.q*f);notes.push('本月至 '+live.today.slice(5).replace('-','/')+' 已送 '+fmt(cur.q)+' 桶 '+usd(cur.a)+'；照這速度月底約 '+fmt(Math.round(cur.q*f))+' 桶 '+usd(cur.a==null?null:cur.a*f)+'（已填入當月預估量，月底再比實際）')}
   else{if(cur.a!=null)out.aa=Math.round(cur.a*100)/100;if(cur.qn>0&&cur.q>0){out.aq=Math.round(cur.q*100)/100;if(cur.a!=null)out.ap=Math.round(cur.a/cur.q*10000)/10000}
-   const o=ms[mon];if(kind==='amount')notes.push('本月至今已登記 '+usd(cur.a)+'（'+cur.n+' 筆'+(o&&!o.complete?'，登記未齊':'')+'）；品項不同，數量不合併');
+   const o=ms[mon];if(kind==='amount'){const isCur=mon===live.today.slice(0,7),full=o&&o.complete&&!isCur;notes.push((isCur?'本月至今已登記 ':'本月已登記 ')+usd(cur.a)+'（'+cur.n+' 筆'+(o&&!o.complete?'，登記未齊':'')+'）'+(full&&histA&&cur.a!=null?'，比基準月均 '+(cur.a>=histA?'多 ':'少 ')+usd(Math.abs(cur.a-histA))+'（'+Math.round((cur.a-histA)/histA*100)+'%）':'')+'；品項不同，數量不合併')}
    else if(mon===live.today.slice(0,7))notes.push('本月至 '+live.today.slice(5).replace('-','/')+'，未滿月')}}
  else if(ms[mon])notes.push('本月尚無'+(kind==='util'?'帳單':'紀錄')+'（待更新，不當 0）');
  liveNote[k]=notes.join('；');return out}
