@@ -23,5 +23,7 @@
       else{er.textContent='密碼不對，請再試一次 / Wrong password';inp.select();}
     })};
   }
+  /* 2026-12-11 嵌在同一頁的分頁（iframe）：上層一開門，這裡也自動開，不必重新整理 */
+  window.addEventListener('storage',function(e){if(e.key===KEY&&e.newValue===H){var g=document.getElementById('vrtGate');if(g)g.remove();var s=document.getElementById('gate-hide');if(s)s.remove();try{window.dispatchEvent(new Event('resize'))}catch(x){}}});
   if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
 })();
