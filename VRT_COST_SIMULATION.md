@@ -22,7 +22,8 @@
 | HRA | 醫療／藥品 | ERP 科目 `medical` | ✅（ERP 長期為 0 → 顯示無法推算） |
 | HRA | 社保、福利、伙食 | ERP `nssf`、`employee_benefit`、`meal` | ✅ |
 | GAS／PSJGAS | 水電、柴油汽油、保安、房租 | ERP `utilities`、`gasoline`、`security`、`rent` | ✅ |
-| GAS／PSJGAS | 飲用水、柴油公升數 | GA-EXP 登記、`ga_diesel_refill_v1`（本機） | ⏳ 金額由 GA-EXP 比對；公升數在 forecast_variance 手動精算 |
+| GAS／PSJGAS | 飲用水桶、柴油進油公升數 | GAS 巡檢水桶 `smartBucket tool=waterdrum`；GA-EXP `profilesLoad` key `fuel:genRefill` | ✅ 2026-12-11 自動帶入手動精算（`shared/vrt-detail-actuals.js`） |
+| GAS EXP | 工廠電費度數、工廠城市水、宿舍水電、耗材、診所藥費 | GA-EXP `smartBucket m:YYYY-MM:general`（同列不同檔案只算一次；登記不到平常一半的月份不當基準） | ✅ 2026-12-11 自動帶入；耗材與藥費品項不同，只比金額 |
 | GAS EXP | 日常、清潔、文具、雜項採購 | ERP `supplies`、`misc_purchase`；GA-EXP `smartBucket m:YYYY-MM:general/purchase/repair` | ✅（GA-EXP 只作「平台已知」比對） |
 | GAS EXP／PROD | 機器零件、耗材 | ERP `repairs`；GA-EXP repair | ⏳ 每台在用車台月均零件費：PROD 車台數與零件領用未接 |
 | PROD | 排程、SMV、計畫產量、效率 | PROD | ⏳ 未接；目前用 DL 人數 ÷ 30 估組數、週一至週六算工作天 |
@@ -80,6 +81,7 @@
 | Admin OS 預算與實績分析頁 | 2026-12-11 | 2026-12-11 | ac-admin 8ec47b9、a728184 | https://saintdou-weng.github.io/ac-admin/apps/admin/budget_actual_analysis.html | 已上線（正式網址回應頁面）；畫面邏輯用 2026-11 真實雲端數字在模擬瀏覽器測過。正式頁開門密碼後的畫面、手機版、真實寫入雲端 doc.sim：未實測 |
 | 各平台入口連結 | 2026-12-11 | 2026-12-11（12-11 撤回） | 加：ac-ga-exp 37a6275 等；撤回：ac-ga-exp 1941369、vrt-prod e44a7d9、ac-hra-portal fe408e5、PSJERP 386e243 | — | Paul：各平台原本已有「智能推算與差異分析」入口，不再加第二個；統一從 Admin OS 預算中心進 |
 | 合併推算頁與三方核對 | 2026-12-11 | 2026-12-11 | ac-admin（本次） | budget_hub.html → 預算與實績分析 | Paul「合併成一頁」：預算中心 6 個分頁減為 4 個；「智能推算與差異分析」「工廠成本三方核對」變成本頁下方兩個區塊，點開才載入，原功能與本機資料不變；舊網址 #forecast／#reconcile 自動展開對應區塊。各平台原有的推算入口仍指向同一頁，不另加 |
+| 細項實績自動帶入（數量×單價） | 2026-12-11 | 2026-12-11 | ac-admin（本次） | budget_actual_analysis.html → 手動精算 | 電力、城市水、宿舍水電、飲用水桶、柴油進油、耗材、診所藥費自動讀各平台雲端（只讀）；沒資料顯示待更新不當 0；金額遠低於平常視為未入帳；當月水桶依至今速度推估月底量；今天之後的紀錄不計 |
 | 月初自動建立（無人開頁也建立） | 待定 | — | — | — | 需 GAS 部署權限 |
 | live.acc 會計數雲端更新 | 待定 | — | — | — | 需 GAS 部署 |
 | PROD 排程／SMV／車台零件費接入 | 待定 | — | — | — | 需 PROD 端提供資料 |
