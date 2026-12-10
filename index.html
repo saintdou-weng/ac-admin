@@ -217,7 +217,7 @@ const t=(zh,en,km)=>lang==='zh'?zh:lang==='km'?(km||en):en;
 const nm=o=>lang==='zh'?o.zh:(lang==='km'&&o.km)||o.en||o.zh;
 const narrow=()=>matchMedia('(max-width:900px)').matches;
 const ADMIN=[
- {k:'go:erp:forecast',go:['erp','forecast'],ic:'🔮',zh:'客戶訂單預估與同期比對',en:'Customer forecast vs actual and prior year',bd:'ERP'},
+ /* 2026-12-11 Paul：客戶訂單預估屬生產，已在 PSJERP「接單 → 客戶預估 Forecast」，行政不再重複放 */
  /* 2026-11-22 聖道新聞 Saintdou NEWS OS（閱讀・排程・群組速報）；行政群組選單也有一顆「📰 新聞」直接開 */
  {k:'apps/news/index.html',ic:'📰',zh:'新聞 Saintdou NEWS',en:'News · Saintdou NEWS',km:'ព័ត៌មាន',frame:true},
  {k:'apps/admin/admin_org_chart.html',ic:'🏢',zh:'組織架構（可選年度 2019–）',en:'Organisation chart (by year, 2019–)',frame:true},
@@ -251,7 +251,9 @@ const frames={},status=get('vrt_os_status_v1',{}),menus=get('vrt_os_menu_v3',{})
 let cur='home',curKey='',recents=get('vrt_os_recent_v1',[]),syncing=false,shut=new Set(get('vrt_os_shut_v1',[]));
 
 /* ---------- menu data: live from each system, seed list until its first visit ---------- */
-function pages(s){if(s.id==='admin')return ADMIN;const m=menus[s.id];return m&&Array.isArray(m.items)&&m.items.length>=3?m.items:s.pages||[]}
+/* 2026-12-11 Paul：不要重複的分頁。人資那邊的「人工預算 vs 實際」跟行政「預算 vs 實際（月度分析中心）」裡的人工分頁是同一頁 → Admin OS 只留行政那一個（PSJHR 自己的選單不動） */
+const DUP=new Set(['x-adm-labor']);
+function pages(s){if(s.id==='admin')return ADMIN;const m=menus[s.id];return (m&&Array.isArray(m.items)&&m.items.length>=3?m.items:s.pages||[]).filter(p=>!DUP.has(p.k))}
 function harvest(s){
  const f=frames[s.id];if(!f||s.mode!=='hash')return;let d;try{d=f.contentDocument}catch(e){return}if(!d||!d.body)return;
  const items=[],seen=new Set();let g='';

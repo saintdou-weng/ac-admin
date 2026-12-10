@@ -5,8 +5,9 @@
 <script src="../../shared/gate.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>預算 vs 實際</title>
+<script>document.documentElement.setAttribute('data-theme','light') /* 2026-12-11 Paul：預算中心照 Admin OS 調色盤（淺色底），不跟手機深色模式 */</script>
 <style>
-:root{--bg:#f3f6fa;--card:#fff;--ink:#1b2738;--mut:#6b7a8d;--line:#d5deea;--acc:#2563eb}
+:root{color-scheme:light;--bg:#f3f6fa;--card:#fff;--ink:#1b2738;--mut:#6b7a8d;--line:#d5deea;--acc:#2563eb}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#1a1a19;--ink:#f0efec;--mut:#9b9a92;--line:#2e2e2b;--acc:#60a5fa}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;display:flex;flex-direction:column}
@@ -44,7 +45,7 @@ function draw(){
  document.getElementById('lang').textContent=lang==='zh'?'EN':'中';
  document.getElementById('tabs').innerHTML=T.map(t=>`<button class="tab ${t.k===cur?'on':''}" data-tab="${t.k}">${t.ic} ${lang==='zh'?t.zh:t.en}</button>`).join('');
  document.getElementById('direct').href=T.find(t=>t.k===cur).src;
- if(!fr[cur]){const f=document.createElement('iframe');f.src=T.find(t=>t.k===cur).src;f.title=cur;document.getElementById('wrap').appendChild(f);fr[cur]=f}
+ if(!fr[cur]){const f=document.createElement('iframe');f.onload=()=>{try{f.contentDocument.documentElement.setAttribute('data-theme','light')}catch(e){}};f.src=T.find(t=>t.k===cur).src;f.title=cur;document.getElementById('wrap').appendChild(f);fr[cur]=f}
  Object.entries(fr).forEach(([k,f])=>f.classList.toggle('on',k===cur));
  document.title=(lang==='zh'?'預算 vs 實際 · ':'Budget vs actual · ')+(lang==='zh'?T.find(t=>t.k===cur).zh:T.find(t=>t.k===cur).en);
 }

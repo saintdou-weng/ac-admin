@@ -871,14 +871,6 @@ window.AC_CONFIG = {
           "ic": "🧮"
         },
         {
-          "k": "x-adm-labor",
-          "zh": "直接／間接人工預算 vs 實際",
-          "en": "DL / IDL labour budget vs actual",
-          "g": "薪資福利",
-          "ge": "Pay & benefits",
-          "ic": "📊"
-        },
-        {
           "k": "meal",
           "zh": "伙食費",
           "en": "Meal fee",
