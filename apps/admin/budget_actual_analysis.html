@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>預算與實績分析 Budget &amp; Actual Analysis | VRT</title>
+<script src="../../shared/gate.js"></script><script src="../../config.js"></script><script src="../../shared/vrt-budget-data.js"></script><script src="../../shared/vrt-cost-sim.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#eef3f8;--card:#fff;--card2:#f6f9fc;--ink:#15263a;--mut:#4b5b6e;--line:#cfd9e4;--acc:#0b5f8a;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--b1:#2563eb;--b2:#0d9488;--b3:#a16207;--b4:#7c3aed}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1620;--card:#18222e;--card2:#1e2a38;--ink:#eef3f8;--mut:#b8c4d2;--line:#344456;--acc:#7cc4f0;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--b1:#60a5fa;--b2:#2dd4bf;--b3:#facc15;--b4:#c4b5fd}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+main{max-width:1400px;margin:auto;padding:10px 12px 40px}a{color:var(--acc)}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 0}.top::-webkit-scrollbar{display:none}
+.top h1{font-size:18px;margin:0 6px 0 0;white-space:nowrap}.top .sp{flex:1}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 10px}button{cursor:pointer;font-weight:650;white-space:nowrap}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button:active{transform:translateY(1px)}
+.filters{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;margin:6px 0}.filters::-webkit-scrollbar{display:none}
+.filters label{display:flex;gap:4px;align-items:center;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.chip{border-radius:999px;padding:5px 11px;font-size:13px}.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.status{font-size:12.5px;color:var(--mut);margin:4px 0 8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:10px 12px;box-shadow:0 2px 6px rgba(15,30,50,.08);cursor:pointer;text-align:left}
+.k:hover{background:var(--card2)}.k small{display:block;color:var(--mut);font-size:12px}.k b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.k i{font-style:normal;font-size:12px;color:var(--mut)}
+.pos{color:var(--bad)}.neg{color:var(--ok)}.wn{color:var(--warn)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;margin:10px 0;box-shadow:0 2px 6px rgba(15,30,50,.06)}
+.panel h2{font-size:15px;margin:0 0 8px}.note{font-size:12px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.bars .r{display:grid;grid-template-columns:130px 1fr 92px;gap:6px;align-items:center;margin:5px 0;cursor:pointer}.bars .r:hover{background:var(--card2)}
+.bars .nm{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bars .tr{position:relative;height:20px}
+.bars .t{position:absolute;left:0;height:6px;border-radius:3px}.bars .t.a{top:0;background:var(--b1)}.bars .t.b{top:7px;background:var(--b2)}.bars .t.c{top:14px;background:var(--b3)}
+.bars .vv{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.lg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+svg text{fill:var(--mut);font-size:11px}
+.scroll{overflow:auto;-webkit-overflow-scrolling:touch}table{border-collapse:separate;border-spacing:0;width:100%;min-width:1180px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--mut);position:sticky;top:0;background:var(--card);z-index:2}
+td.l,th.l{text-align:left}td.why{min-width:240px;max-width:340px;text-align:left;font-size:12px}td.nx{min-width:170px;text-align:left;font-size:12px}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--card);z-index:1;max-width:150px;min-width:118px;text-align:left}th:first-child{z-index:3}
+tr.it{cursor:pointer}tr.it:hover td{background:var(--card2)}tr.grp td{font-weight:700;background:var(--card2)}tr.unk td{color:var(--warn)}
+.pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11.5px;border:1px solid var(--line);white-space:nowrap}
+.pill.closed{color:var(--ok);border-color:currentColor}.pill.partial{color:var(--warn);border-color:currentColor}.pill.none{color:var(--mut)}.pill.na{color:var(--bad);border-color:currentColor}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:720px;width:94vw;padding:0}dialog::backdrop{background:rgba(0,0,0,.45)}
+.dh{position:sticky;top:0;background:var(--card);padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}.db{padding:12px 14px;max-height:72vh;overflow:auto}
+.rep{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px}.rep .panel{margin:0}.rep .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+@media(max-width:650px){main{padding:6px}.k b{font-size:18px}.bars .r{grid-template-columns:96px 1fr 76px}.top h1{font-size:15px}}
+@media print{.top button,.filters,dialog{display:none!important}body{background:#fff;color:#000}.panel,.k{box-shadow:none}}
+</style></head><body><main>
+<div class="top"><a href="../../index.html" id="home">🏠 Admin OS</a><h1 id="ttl">📊 預算與實績分析</h1><span class="sp"></span>
+<button id="repBtn">📑 Report Reference</button><button id="reload">☁ 更新資料</button><button id="lang">EN</button></div>
+<div class="filters" id="f1"></div>
+<div class="filters" id="f2"></div>
+<div class="status" id="status"></div>
+<div class="cards" id="cards"></div>
+<div class="grid2"><div class="panel"><h2 id="h_bars"></h2><div class="lg" id="lg1"></div><div class="bars" id="bars"></div></div>
+<div class="panel"><h2 id="h_trend"></h2><div class="lg" id="lg2"></div><div id="trend"></div><h2 id="h_acc" style="margin-top:10px"></h2><div id="accu"></div></div></div>
+<div class="panel"><h2 id="h_tbl"></h2><p class="note" id="n_tbl"></p><div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></div>
+<div class="panel" id="repPanel" hidden><h2>📑 Report Reference</h2><p class="note" id="n_rep"></p><div class="rep" id="reps"></div></div>
+<p class="note" id="foot"></p>
+</main>
+<dialog id="dlg"><div class="dh"><b id="dt"></b><button id="dx">✕</button></div><div class="db" id="dbd"></div></dialog>
+<script>
+(function(){'use strict';
+/* 2026-12-11 Paul「VRT 全平台預算模擬、實績比對及管理報告整合指令」：Admin OS 集中頁。
+   規格見 VRT_COST_SIMULATION.md；計算全部在 shared/vrt-cost-sim.js（各平台入口共用，數字一致）。
+   只讀彙總、不改任何原始資料；月初預算寫進雲端 BudgetDoc 的 doc.sim[月份]，寫一次不覆蓋；不發 Telegram。 */
+const $=id=>document.getElementById(id),D=window.VRTB_DATA||{cats:[],fc:{},lab:{},acc:{}},SIMLIB=window.VRTSIM;
+const GATE_H='f065b43108b2d9766e5aff7f77a79f99575d34f6c2cb001b368686098ed75433';
+const GAEXP_URL='https://script.google.com/macros/s/AKfycbxPTXdEhjb4vhAxO-fQYYLnt_m4BZNkVsPiYVmyUzA-kxgr_b4VMC9yayXQCOS7xYYWAQ/exec';
+const CACHE='vrt_cost_sim_live_v1',LOCAL_INIT='vrt_cost_sim_init_v1';
+const HUB=(()=>{try{return JSON.parse(localStorage.getItem('ac_admin_cloud_config')||'{}').url||''}catch(e){return ''}})()||window.AC_CONFIG?.hubUrl||'';
+let LANG=(()=>{try{const v=JSON.parse(localStorage.getItem('ac_admin_lang')||'"zh"');return v==='zh'?'zh':'en'}catch(e){return 'zh'}})();
+const T=(z,e)=>LANG==='zh'?z:e,E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=v=>v==null||!isFinite(v)?'—':Math.round(v).toLocaleString('en-US'),U=v=>v==null||!isFinite(v)?'—':(v<0?'−$':'$')+Math.round(Math.abs(v)).toLocaleString('en-US'),P=v=>v==null||!isFinite(v)?'—':(v>0?'+':'')+(v*100).toFixed(1)+'%';
+const SG=v=>v==null||!isFinite(v)?'—':(v>0?'+$':v<0?'−$':'$')+Math.round(Math.abs(v)).toLocaleString('en-US');
+const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10),curYm=today.slice(0,7);
+const qs=new URLSearchParams(location.search);
+let SCOPE=['hra','gas','gaexp','prod','erp'].includes(qs.get('scope'))?qs.get('scope'):'all',FILTER='all',VIEW='month',YM=qs.get('month')||curYm;
+let FC={},LAB={...(D.lab||{})},ACC={...(D.acc||{})},PLAT={},DOC=null,REV=0,LIVEAT=null,SRC='seed',ERR=[],S=null,A=null,GALOAD={};
+Object.entries(D.fc||{}).forEach(([m,a])=>{FC[m]=Object.fromEntries(D.cats.map((k,i)=>[k,a[i]]))});
+function jget(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}}function jput(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function applyLive(L){if(!L)return;Object.entries(L.fc||{}).forEach(([m,o])=>{if(o&&typeof o==='object'&&!Array.isArray(o))FC[m]={...(FC[m]||{}),...o}});
+ Object.entries(L.lab||{}).forEach(([m,a])=>{if(Array.isArray(a)&&a[0]>0)LAB[m]=a.slice(0,6).concat([1])});Object.entries(L.acc||{}).forEach(([m,a])=>{if(Array.isArray(a)&&a[0]>0)ACC[m]=a});LIVEAT=L.asOf||LIVEAT;ERR=L.err||[]}
+async function jfetch(url,opt){const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(url,{...(opt||{}),signal:c.signal,redirect:'follow'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+/* ── 雲端讀取：一次讀、存本機；30 分鐘內不重讀（避免重複讀取／閃爍） ── */
+async function loadCloud(force){const c=jget(CACHE,null);if(c&&!force&&Date.now()-c.t<30*60000){applyLive(c.live);DOC=c.doc;REV=c.rev;SRC='cache';return}
+ if(!HUB){SRC='seed';return}
+ try{const d=await jfetch(HUB+'?action=budgetGet&t='+Date.now());if(d.ok===false)throw Error(d.error||'cloud');applyLive(d.live);DOC=d.doc||{};REV=d.rev||0;SRC='cloud';jput(CACHE,{t:Date.now(),live:d.live,doc:{sim:(d.doc||{}).sim||{}},rev:REV})}
+ catch(e){SRC='seed';ERR=[String(e.message||e)];if(c){applyLive(c.live);DOC=c.doc;REV=c.rev}}}
+/* GA-EXP 當月已登記費用（平台已知；只比對，不與 ERP 相加） */
+const GAMAP=[['utilities',/^electric|^water/],['security',/^security/],['repairs',/repair|fire_ext|mainten|spare|part/],['supplies',/paper|stationery|cleaning|toilet|mask|application_form|banner|drink|office|daily/],['meal',/kitchen|food/],['gasoline',/gasoline|^gas$|fuel|diesel/],['medical',/clinic|medic|drug/]];
+function gaCat(src,cat){if(src==='repair')return 'repairs';const c=String(cat||'').toLowerCase();for(const [k,re] of GAMAP)if(re.test(c))return k;return 'misc_purchase'}
+async function loadGa(ym){if(GALOAD[ym])return;GALOAD[ym]='busy';const out={},rows=[];
+ try{const SR=['general','purchase','repair'];const DS=await Promise.all(SR.map(s=>jfetch(GAEXP_URL+'?action=smartBucket&tool=expense&bucket='+encodeURIComponent('m:'+ym+':'+s)).catch(()=>({}))));
+  DS.forEach((d,i)=>(d.records||[]).forEach(x=>{const r=x.row||{};if(r.deleted)return;const k=gaCat(SR[i],r.category),a=Number(r.amount)||0;if(!a)return;out[k]=(out[k]||0)+a;rows.push({k,date:r.date||'',item:r.item||r.description||'',amt:a,src:SR[i]})}));
+  PLAT[ym]=out;GALOAD[ym]={n:rows.length,rows,at:new Date().toISOString()}}catch(e){GALOAD[ym]={n:0,rows:[],err:String(e.message||e)}}}
+/* ── 月初預算：雲端 doc.sim[ym] 寫一次 ── */
+function initDay(){const i=initOf(YM)||{};return i.day||0}
+function initOf(ym){return (DOC&&DOC.sim&&DOC.sim[ym])||null}
+async function freezeIfNeeded(){if(YM!==curYm||initOf(YM)||!S||SRC!=='cloud')return;const b=S.budget(YM);if(!b)return;
+ const snap={at:new Date().toISOString(),day:+today.slice(8,10),who:'Admin OS',ver:SIMLIB.VERSION,plan:b.plan,items:Object.fromEntries(Object.entries(b.items).map(([k,v])=>[k,v.v])),
+  basis:Object.fromEntries(Object.entries(b.items).map(([k,v])=>[k,{w:v.window,b:v.bias,s:v.season,st:v.status}])),total:b.total};
+ jput(LOCAL_INIT+'_'+YM,snap);
+ for(let i=0;i<2;i++){try{const cur=await jfetch(HUB+'?action=budgetGet&t='+Date.now());const doc=cur.doc||{};doc.sim=doc.sim||{};if(doc.sim[YM]){DOC=doc;REV=cur.rev;return}
+   doc.sim[YM]=snap;const r=await jfetch(HUB,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'budgetPut',key:GATE_H,baseRev:cur.rev||0,doc,who:'Admin OS budget sim'})});
+   if(r.conflict)continue;if(r.ok===false)throw Error(r.error||'put');DOC=doc;REV=r.rev;const c=jget(CACHE,null);if(c){c.doc={sim:doc.sim};jput(CACHE,c)}return}catch(e){ERR.push(T('月初預算雲端保存失敗：','Saving the month-start budget failed: ')+(e.message||e));return}}}
+function build(){S=SIMLIB.make({fc:FC,lab:LAB,acc:ACC,plat:PLAT},{today});A=S.analyse(YM,initOf(YM)||(YM===curYm?jget(LOCAL_INIT+'_'+YM,null):null))}
+/* ── 畫面 ── */
+const PL=SIMLIB.PLATFORMS;
+const STF=[['all','全部','All'],['over','超出預算','Over budget'],['under','低於預算','Under budget'],['partial','入帳中','Being booked'],['none','未入帳／無法推算','Not booked / no estimate']];
+function months(){const ms=new Set([...Object.keys(FC),...Object.keys(LAB),curYm]);return [...ms].filter(m=>/^\d{4}-\d{2}$/.test(m)&&m>='2023-01').sort().reverse()}
+function drawFilters(){
+ $('f1').innerHTML=`<label>${T('月份','Month')} <select id="ym">${months().map(m=>`<option ${m===YM?'selected':''}>${m}</option>`).join('')}</select></label>`+
+  [['month','月','Month'],['year','年','Year'],['hist','歷史比較','History']].map(([k,z,e])=>`<button class="chip ${VIEW===k?'on':''}" data-view="${k}">${T(z,e)}</button>`).join('')+
+  `<label>${T('平台','Platform')} <select id="scope"><option value="all">${T('全部','All')}</option>${Object.entries(PL).map(([k,v])=>`<option value="${k}" ${SCOPE===k?'selected':''}>${T(v[0],v[1])}</option>`).join('')}</select></label>`;
+ $('f2').innerHTML=STF.map(([k,z,e])=>`<button class="chip ${FILTER===k?'on':''}" data-f="${k}">${T(z,e)}</button>`).join('');
+ $('ym').onchange=e=>{YM=e.target.value;run(false)};$('scope').onchange=e=>{SCOPE=e.target.value;render()};}
+function rowsIn(){return A.rows.filter(r=>SCOPE==='all'||r.plat===SCOPE).filter(r=>FILTER==='all'||(FILTER==='over'&&r.v>0&&r.vp>0.05)||(FILTER==='under'&&r.v<0&&r.vp<-0.05)||(FILTER==='partial'&&r.comp.s==='partial')||(FILTER==='none'&&(r.comp.s==='none'||r.init==null)))}
+function compPill(r){if(r.status==='noaccount'||r.init==null&&r.status!=='ok')return `<span class="pill na">${T('無法推算','No estimate')}</span>`;const s=r.comp.s;
+ return `<span class="pill ${s}">${s==='closed'?T('已結','Closed'):s==='partial'?T('入帳中','Booking')+(r.comp.p!=null?' '+Math.round(r.comp.p*100)+'%':''):T('未入帳','Not booked')}</span>`}
+function varCls(v,vp){return v==null?'':vp>0.05?'pos':vp<-0.05?'neg':''}
+function srcTxt(r){const s=[];if(r.k.startsWith('pay_'))s.push('HRA-PAY');else s.push('PSJERP W_CCS450');if(r.platKnown!=null)s.push('GA-EXP');return s.join(' + ')}
+function cards(){const R=rowsIn(),t=f=>R.reduce((s,r)=>s+(r[f]||0),0),all=SCOPE==='all';const init=t('init'),known=t('known'),fc=t('forecast');
+ const fin=all?A.T.final:null,allClosed=R.length&&R.every(r=>r.comp.s==='closed'||r.init==null),v=allClosed?known-init:null;
+ const comp=R.length?Math.round(R.filter(r=>r.comp.s==='closed').length/R.length*100):0;
+ const C=[['init',T('月初原始預算','Month-start budget'),U(init),A.hasInit?(initDay()>5?T('第 '+initDay()+' 天補存（之後不再改）','Saved on day '+initDay()+' (never changed after)'):T('月初已保存 ','Saved at month start ')+String(A.initAt||'').slice(0,10)):T('回推模擬（未於月初保存）','Back-cast (not saved at month start)')],
+  ['known',T('當月已知實際','Known actual to date'),U(known),T('ERP／HRA 已入帳，GA-EXP 已登記取較高者','Booked in ERP / HRA; GA-EXP log if higher')],
+  ['forecast',T('最新月底預測','Latest month-end forecast'),U(fc),SG(fc-init)+T(' 對預算',' vs budget')],
+  ['final',T('財務最終確認','Finance final'),all?U(fin):'—',all?(fin!=null?T('會計 factory exp（薪資＋製造費用）','Accounting factory exp (salary + overhead)'):T('財務尚未提供','Not yet from accounting')):T('只在全部平台顯示','Shown for all platforms')],
+  ['var',T('差異（實際−預算）','Variance (actual − budget)'),SG(v),v!=null&&init?P(v/init)+T(' · 同口徑；財務差另列',' · like for like; finance gap listed apart'):T('等全部科目結帳','Waits until every item is closed')],
+  ['comp',T('資料完整度','Data completeness'),comp+'%',A.completeness.closed+T(' 已結 · ',' closed · ')+A.completeness.partial+T(' 入帳中 · ',' booking · ')+A.completeness.none+T(' 未入帳',' not booked')]];
+ if(all)C.push(['unk',T('未掌握費用','Costs not visible to the factory'),U(A.T.unknown),A.T.unknown!=null?T('財務製造費用 − ERP 已知科目，不分攤','Finance overhead − ERP items; not allocated'):T('財務數進來才算','After finance figures arrive')]);
+ $('cards').innerHTML=C.map(([k,a,b,c])=>`<button class="k" data-card="${k}"><small>${a}</small><b class="${k==='var'?(v>0?'pos':v<0?'neg':''):''}">${b}</b><i>${E(c)}</i></button>`).join('')}
+function bars(){const R=rowsIn().filter(r=>(r.init||r.forecast||r.known)).sort((a,b)=>(b.init||b.forecast||0)-(a.init||a.forecast||0));const mx=Math.max(1,...R.map(r=>Math.max(r.init||0,r.forecast||0,r.known||0)));
+ $('lg1').innerHTML=`<span style="--c:var(--b1)">${T('月初預算','Budget')}</span><span style="--c:var(--b2)">${T('月底預測','Forecast')}</span><span style="--c:var(--b3)">${T('已知實際','Known')}</span>`;
+ $('bars').innerHTML=R.map(r=>`<div class="r" data-k="${r.k}"><span class="nm" title="${E(T(r.zh,r.en))}">${E(T(r.zh,r.en))}</span><span class="tr"><span class="t a" style="width:${(r.init||0)/mx*100}%"></span><span class="t b" style="width:${(r.forecast||0)/mx*100}%"></span><span class="t c" style="width:${(r.known||0)/mx*100}%"></span></span><span class="vv">${U(r.forecast)}</span></div>`).join('')||`<p class="note">${T('沒有資料','No data')}</p>`}
+function line(series,labels,h){const W=560,H=h||170,pl=46,pb=22,all=series.flatMap(s=>s.v.filter(x=>x!=null));if(!all.length)return `<p class="note">${T('沒有資料','No data')}</p>`;
+ const mx=Math.max(...all)*1.08,mn=Math.min(0,...all),x=i=>pl+(W-pl-8)*(labels.length<2?0.5:i/(labels.length-1)),y=v=>H-pb-(H-pb-8)*(v-mn)/(mx-mn||1);
+ let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;[0,.5,1].forEach(f=>{const v=mn+(mx-mn)*f;g+=`<line x1="${pl}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="2" y="${y(v)+4}">${Math.abs(v)>=1000?Math.round(v/1000)+'k':Math.round(v)}</text>`});
+ labels.forEach((l,i)=>{if(labels.length<=13||i%2===0)g+=`<text x="${x(i)-14}" y="${H-5}">${l.slice(2)}</text>`});
+ series.forEach(s=>{let d='';s.v.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)});g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.2" ${s.dash?'stroke-dasharray="5 4"':''}/>`;s.v.forEach((v,i)=>{if(v!=null)g+=`<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="${s.c}"><title>${labels[i]} ${s.n}: ${U(v)}</title></circle>`})});
+ return g+'</svg>'}
+function trend(){const n=VIEW==='hist'?24:12,tr=S.trend(YM,n),acc=S.accuracy(SIMLIB.addM(YM,1),n),am=Object.fromEntries(acc.map(a=>[a.ym,a]));
+ $('lg2').innerHTML=`<span style="--c:var(--b1)">${T('回推預算','Back-cast budget')}</span><span style="--c:var(--b2)">${T('工廠已知（ERP＋HRA）','Factory known (ERP + HRA)')}</span><span style="--c:var(--b3)">${T('財務（薪資＋製造費用）','Finance (salary + overhead)')}</span>`;
+ $('trend').innerHTML=line([{n:T('預算','Budget'),c:'var(--b1)',dash:1,v:tr.map(t=>am[t.ym]?am[t.ym].budget:null)},{n:T('工廠已知','Factory known'),c:'var(--b2)',v:tr.map(t=>t.erp!=null&&t.lab!=null?t.erp+t.lab:null)},{n:T('財務','Finance'),c:'var(--b3)',v:tr.map(t=>t.fin!=null&&t.finS!=null?t.fin+t.finS:null)}],tr.map(t=>t.ym));
+ const errs=acc.filter(a=>a.err!=null),mape=errs.length?errs.reduce((s,a)=>s+Math.abs(a.err),0)/errs.length:null;
+ $('h_acc').textContent=T('預算準確度（回測，平均誤差 ','Budget accuracy (back-test, mean error ')+(mape!=null?(mape*100).toFixed(1)+'%':'—')+')';
+ $('accu').innerHTML=errs.length?`<div style="display:flex;gap:3px;align-items:flex-end;height:70px">${errs.map(a=>`<div title="${a.ym} ${P(a.err)}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%"><div style="width:100%;height:${Math.min(100,Math.abs(a.err)*400)}%;background:${Math.abs(a.err)<=0.05?'var(--ok)':Math.abs(a.err)<=0.1?'var(--warn)':'var(--bad)'};border-radius:3px 3px 0 0"></div><span style="font-size:9.5px;color:var(--mut)">${a.ym.slice(5)}</span></div>`).join('')}</div><p class="note">${T('綠 ≤5%、黃 ≤10%、紅 >10%。每月用「當時可得資料」重算，偏差自動修正下月。','Green ≤5%, amber ≤10%, red >10%. Each month is recomputed with the data available at the time; bias corrects next month.')}</p>`:`<p class="note">${T('資料不足','Not enough data')}</p>`}
+function table(){const R=rowsIn();
+ $('thead').innerHTML=`<tr><th class="l">${T('項目','Item')}</th><th class="l">${T('平台','Platform')}</th><th>${T('月初原始預算','Month-start budget')}</th><th>${T('當月已知實際','Known actual')}</th><th>${T('最新月底預測','Month-end forecast')}</th><th>${T('財務／結帳確認','Finance / closed')}</th><th>${T('差異','Variance')}</th><th>%</th><th class="l">${T('差異原因','Reason')}</th><th class="l">${T('資料來源・更新','Source · updated')}</th><th class="l">${T('完整度','Completeness')}</th><th class="l">${T('下月改善建議','Next-month suggestion')}</th></tr>`;
+ const upd=LIVEAT?new Date(LIVEAT).toLocaleString(LANG==='zh'?'zh-TW':'en-GB',{hour12:false}).replace(/:\d\d$/,''):T('歷史快照 ','Snapshot ')+(D.asOf||'');
+ let h=R.map(r=>`<tr class="it" data-k="${r.k}"><td>${E(T(r.zh,r.en))}</td><td class="l">${E(T(PL[r.plat][0],PL[r.plat][1]))}</td><td>${U(r.init)}${r.initSrc==='backcast'&&r.init!=null?'<sup title="'+T('回推','back-cast')+'">*</sup>':''}</td><td>${U(r.known)}</td><td>${U(r.forecast)}</td><td>${U(r.final)}</td><td class="${varCls(r.v,r.vp)}">${SG(r.v)}</td><td class="${varCls(r.v,r.vp)}">${P(r.vp)}</td><td class="why">${E(T(r.reason[0],r.reason[1]))}</td><td class="l" style="font-size:12px">${E(srcTxt(r))}<br>${E(upd)}</td><td class="l">${compPill(r)}</td><td class="nx">${E(T(r.next[0],r.next[1]))}</td></tr>`).join('');
+ if(SCOPE==='all'&&FILTER==='all'){const L=A.T.labour,O=A.T.overhead;
+  h+=`<tr class="grp"><td>${T('人工合計','Labour total')}</td><td class="l">HRA</td><td>${U(L.init)}</td><td>${U(L.known)}</td><td>${U(L.forecast)}</td><td>${U(L.fin)}</td><td>${L.fin!=null?SG(L.fin-L.init):'—'}</td><td>${L.fin!=null&&L.init?P((L.fin-L.init)/L.init):'—'}</td><td class="why">${T('財務帳列總薪資含加班、離職結算、年資／年假提列與管理職，比 HRA-PAY 實發多屬正常口徑差','Booked salary includes OT, severance, seniority / leave accruals and management — normally above HRA-PAY')}</td><td class="l" style="font-size:12px">HRA-PAY · ${T('會計','Accounting')}</td><td></td><td></td></tr>`;
+  h+=`<tr class="grp"><td>${T('製造費用合計','Overhead total')}</td><td class="l">PSJERP</td><td>${U(O.init)}</td><td>${U(O.known)}</td><td>${U(O.forecast)}</td><td>${U(O.fin)}</td><td>${O.fin!=null?SG(O.fin-O.init):'—'}</td><td>${O.fin!=null&&O.init?P((O.fin-O.init)/O.init):'—'}</td><td class="why">${T('財務製造費用＝會計最終數；ERP 只含工廠看得到的科目','Finance overhead is the accounting final; the ERP only holds the accounts the factory can see')}</td><td class="l" style="font-size:12px">W_CCS450 · ${T('會計','Accounting')}</td><td></td><td></td></tr>`;
+  h+=`<tr class="unk"><td>${T('未掌握費用','Not visible to factory')}</td><td class="l">${T('財務','Finance')}</td><td>—</td><td>—</td><td>—</td><td>${U(A.T.unknown)}</td><td></td><td></td><td class="why">${T('財務製造費用減 ERP 已知科目。工廠拿不到明細，獨立列示，不分攤、不補數。','Finance overhead minus ERP items. The factory has no detail, so it is listed alone — not allocated or filled in.')}</td><td class="l" style="font-size:12px">${T('會計 factory exp','Accounting factory exp')}</td><td></td><td class="nx">${A.T.unknown!=null?T('請會計提供主要組成','Ask accounting for the main components'):''}</td></tr>`;
+  h+=`<tr><td>${T('已排除重複','Excluded duplicate')}</td><td class="l">PSJERP</td><td colspan="2" style="text-align:left">${T('ERP 間接人工（帳列）','ERP indirect labour (booked)')} ${U(A.T.dupExcluded)}</td><td colspan="8" class="why">${T('已含在 HRA 薪資，不再加總；GA-EXP 採購只當「平台已知」比對，不與 ERP 相加。','Already inside HRA pay — not added again; GA-EXP purchases are only compared as platform-known, never added to the ERP.')}</td></tr>`}
+ $('tbody').innerHTML=h||`<tr><td colspan="12">${T('沒有符合的項目','No matching items')}</td></tr>`;
+ $('n_tbl').textContent=T('* 回推＝這個月份沒有月初保存的預算，用當時之前的資料重算，僅供比較。缺資料標「無法推算」，不當成 0。點一列看歷史、推算依據與明細。','* Back-cast = no budget was saved at the start of this month, so it is recomputed from earlier data for comparison only. Missing data shows "No estimate", never 0. Tap a row for history, basis and detail.')}
+function status(){const g=GALOAD[YM];$('status').textContent=[SRC==='cloud'?T('☁ 雲端彙總 ','☁ Cloud summary ')+(LIVEAT?new Date(LIVEAT).toLocaleString('zh-TW',{hour12:false}):''):SRC==='cache'?T('本機暫存（30 分鐘內）','Local cache (under 30 min)'):T('歷史快照 ','Snapshot ')+(D.asOf||''),
+ A.hasInit?T('月初預算已保存 ','Month-start budget saved ')+String(A.initAt).slice(0,16).replace('T',' '):YM===curYm?T('月初預算尚未保存','Month-start budget not saved yet'):T('此月沒有月初保存紀錄（顯示回推）','No saved month-start budget (back-cast shown)'),
+ g&&g.n!=null?T('GA-EXP 本月已登記 ','GA-EXP logged this month ')+g.n+T(' 筆',' entries'):'',A.finance?T('財務數已進來','Finance figures in'):T('財務數未進來','Finance figures not in yet'),...ERR.map(e=>'⚠ '+e)].filter(Boolean).join(' · ')}
+function yearView(){/* 年：逐月表 */const y=YM.slice(0,4),ms=[...Array(12)].map((_,i)=>y+'-'+String(i+1).padStart(2,'0')).filter(m=>m<=curYm);
+ const rows=ms.map(m=>{const a=S.analyse(m,initOf(m));return {m,init:a.T.init,known:a.T.known,fc:a.T.forecast,fin:a.T.final,unk:a.T.unknown,saved:a.hasInit}});
+ $('thead').innerHTML=`<tr><th class="l">${T('月份','Month')}</th><th>${T('月初預算','Budget')}</th><th>${T('已知實際','Known')}</th><th>${T('月底預測','Forecast')}</th><th>${T('財務最終','Finance')}</th><th>${T('財務−預算','Finance − budget')}</th><th>%</th><th>${T('未掌握費用','Not visible')}</th><th class="l">${T('預算來源','Budget source')}</th></tr>`;
+ $('tbody').innerHTML=rows.map(r=>`<tr class="it" data-m="${r.m}"><td>${r.m}</td><td>${U(r.init)}</td><td>${U(r.known)}</td><td>${U(r.fc)}</td><td>${U(r.fin)}</td><td class="${r.fin!=null?varCls(r.fin-r.init,(r.fin-r.init)/r.init):''}">${r.fin!=null?SG(r.fin-r.init):'—'}</td><td>${r.fin!=null?P((r.fin-r.init)/r.init):'—'}</td><td>${U(r.unk)}</td><td class="l">${r.saved?T('月初保存','Saved'):T('回推','Back-cast')}</td></tr>`).join('');
+ $('n_tbl').textContent=T('財務最終＝會計帳列總薪資＋製造費用；預算只含工廠能推算的科目，所以差額大部分是「未掌握費用」。點月份看該月明細。','Finance final = booked salary + overhead; the budget covers only what the factory can estimate, so most of the gap is the not-visible part. Tap a month for detail.')}
+function render(){document.documentElement.lang=LANG==='zh'?'zh-Hant':'en';$('lang').textContent=LANG==='zh'?'EN':'中';$('ttl').textContent=T('📊 預算與實績分析','📊 Budget & Actual Analysis');
+ $('reload').textContent=T('☁ 更新資料','☁ Refresh');$('h_bars').textContent=T('各項目：月初預算・月底預測・已知實際','By item: budget · forecast · known');$('h_trend').textContent=T('近 12 個月趨勢','Last 12 months');
+ $('h_tbl').textContent=VIEW==='year'?T('全年逐月比對 ','Month by month ')+YM.slice(0,4):T('明細列表 ','Detail list ')+YM;
+ $('foot').textContent=T('資料：PSJERP 製造費用（W_CCS450）、HRA-PAY 實發、會計 factory exp、GA-EXP 費用登記。只讀彙總，不修改原始資料、不發 Telegram。計算核心 vrt-cost-sim.js v','Data: PSJERP overhead (W_CCS450), HRA-PAY payroll, accounting factory exp, GA-EXP expense log. Read-only summaries; no source data changed and no Telegram sent. Engine vrt-cost-sim.js v')+SIMLIB.VERSION;
+ drawFilters();status();cards();bars();trend();if(VIEW==='year')yearView();else table();if(!$('repPanel').hidden)reports()}
+/* ── 明細卡（點列） ── */
+function openItem(k){const r=A.rows.find(x=>x.k===k);if(!r)return;const tr=[];for(let i=11;i>=0;i--){const m=SIMLIB.addM(YM,-i),b=S.budget(m);tr.push({m,act:S.actual(m,k),bud:b&&b.items[k]?b.items[k].v:null,cl:S.closed(m)})}
+ const bi=A.est&&A.est.items[k]||{},pl=A.plan||{},g=GALOAD[YM];
+ let h=`<p><b>${E(T(PL[r.plat][0],PL[r.plat][1]))}</b> · ${T('推算方式','Method')}：${E(T(SIMLIB.DRIVER_TXT[r.driver][0],SIMLIB.DRIVER_TXT[r.driver][1]))}</p>`;
+ h+=`<div class="cards">${[[T('月初預算','Budget'),U(r.init)],[T('已知實際','Known'),U(r.known)],[T('月底預測','Forecast'),U(r.forecast)],[T('差異','Variance'),SG(r.v)+' '+P(r.vp)]].map(([a,b])=>`<div class="k" style="cursor:default"><small>${a}</small><b>${b}</b></div>`).join('')}</div>`;
+ h+=`<h3 style="font-size:14px">${T('近 12 個月：回推預算 vs 實績','Last 12 months: back-cast vs actual')}</h3>`+line([{n:T('預算','Budget'),c:'var(--b1)',dash:1,v:tr.map(t=>t.bud)},{n:T('實績','Actual'),c:'var(--b2)',v:tr.map(t=>t.act)}],tr.map(t=>t.m),150);
+ h+=`<table style="min-width:0"><tr><th class="l">${T('月份','Month')}</th><th>${T('回推預算','Back-cast')}</th><th>${T('實績','Actual')}</th><th>${T('差異','Var')}</th></tr>${tr.slice().reverse().map(t=>`<tr><td>${t.m}${t.cl?'':' ⏳'}</td><td>${U(t.bud)}</td><td>${U(t.act)}</td><td>${t.act!=null&&t.bud!=null?SG(t.act-t.bud):'—'}</td></tr>`).join('')}</table>`;
+ h+=`<h3 style="font-size:14px">${T('推算依據','Basis')}</h3><p class="note">${T('基準視窗','Window')} ${bi.window||'—'} ${T('個月（回測選誤差最小）','months (lowest back-test error)')} · ${T('平均誤差','Mean error')} ${bi.mape!=null?(bi.mape*100).toFixed(1)+'%':'—'} · ${T('偏差係數','Bias factor')} ×${bi.bias??'—'} · ${T('季節調整','Seasonal')} ×${bi.season??1} · ${T('基準月','Base months')} ${(bi.months||[]).join(', ')||'—'}<br>${T('預計人數','Planned heads')} ${N(pl.head)}（DL ${N(pl.dl)} · IDL ${N(pl.idl)} · OFF ${N(pl.off)}）· ${T('工作天','Workdays')} ${pl.days??'—'} · ${T('組數','Lines')} ${pl.line!=null?pl.line.toFixed(1):'—'}</p>`;
+ h+=`<p>${E(T(r.reason[0],r.reason[1]))}</p><p class="note">${E(T(r.next[0],r.next[1]))}</p>`;
+ if(g&&g.rows){const gr=g.rows.filter(x=>x.k===k).sort((a,b)=>b.amt-a.amt);if(gr.length)h+=`<h3 style="font-size:14px">GA-EXP ${T('本月已登記','logged this month')}（${gr.length}）· ${U(gr.reduce((s,x)=>s+x.amt,0))}</h3><table style="min-width:0">${gr.slice(0,40).map(x=>`<tr><td>${E(x.date)}</td><td class="l">${E(x.item)}</td><td>${U(x.amt)}</td></tr>`).join('')}</table><p class="note">${T('GA-EXP 與 ERP 是同一筆錢的兩個紀錄：只比對，不相加。','GA-EXP and the ERP record the same money: compared, never added.')}</p>`}
+ $('dt').textContent=T(r.zh,r.en)+' · '+YM;$('dbd').innerHTML=h;$('dlg').showModal()}
+/* ── Report Reference：四種報告，中／英，Word／PDF／Excel ── */
+const REPS=[['start','月初全廠預算報告','Month-start factory budget'],['mid','月中預算執行及月底預測','Mid-month execution & forecast'],['end','月底實績及財務差異分析','Month-end actual & finance variance'],['year','年度費用趨勢及預算準確度','Annual cost trend & budget accuracy']];
+function reports(){$('n_rep').textContent=T('統一的報告入口：選報告、語言和格式。PDF 用瀏覽器列印另存。報告只讀目前畫面上的資料，不會自動寄出。','One place for reports: choose report, language and format. PDF uses the browser print dialog. Reports use the data on screen and are never sent automatically.');
+ $('reps').innerHTML=REPS.map(([k,z,e])=>`<div class="panel"><b>${z}</b><br><span class="note">${e} · ${YM}</span><div class="btns">${['zh','en'].map(l=>['doc','pdf','xlsx'].map(f=>`<button data-rep="${k}" data-l="${l}" data-fmt="${f}">${l==='zh'?'中':'EN'} ${f==='doc'?'Word':f==='pdf'?'PDF':'Excel'}</button>`).join('')).join('')}</div></div>`).join('')}
+function repData(k,l){const t=(z,e)=>l==='zh'?z:e,ym=YM,rows=A.rows,o={title:'',sub:'',kpi:[],head:[],body:[],notes:[]};const R=REPS.find(r=>r[0]===k);o.title='VRT '+t(R[1],R[2]);o.sub=ym+' · '+t('產出','Generated')+' '+today;
+ const top=rows.filter(r=>r.v!=null||r.comp.s!=='closed').slice().sort((a,b)=>Math.abs(b.v||0)-Math.abs(a.v||0));
+ if(k==='year'){const y=ym.slice(0,4),ms=[...Array(12)].map((_,i)=>y+'-'+String(i+1).padStart(2,'0')).filter(m=>m<=curYm),acc=S.accuracy(SIMLIB.addM(ym,1),12);
+  o.head=[t('月份','Month'),t('預算','Budget'),t('工廠已知','Factory known'),t('財務最終','Finance'),t('財務−預算','Finance − budget'),t('未掌握','Not visible')];
+  ms.forEach(m=>{const a=S.analyse(m,initOf(m));o.body.push([m,a.T.init,a.T.known,a.T.final,a.T.final!=null?a.T.final-a.T.init:null,a.T.unknown])});
+  const e=acc.filter(a=>a.err!=null);o.kpi=[[t('全年預算','Budget YTD'),o.body.reduce((s,r)=>s+(r[1]||0),0)],[t('全年工廠已知','Known YTD'),o.body.reduce((s,r)=>s+(r[2]||0),0)],[t('平均預測誤差','Mean forecast error'),e.length?(e.reduce((s,a)=>s+Math.abs(a.err),0)/e.length*100).toFixed(1)+'%':'—']];
+  o.notes.push(t('準確度用每月「當時可得資料」回測；誤差主要來自入帳時間差、一次性支出和人數變化。','Accuracy is back-tested with the data available each month; errors come mainly from booking timing, one-off spend and headcount changes.'));return o}
+ o.head=[t('項目','Item'),t('平台','Platform'),t('月初預算','Budget'),t('已知實際','Known'),t('月底預測','Forecast'),t('財務／結帳','Final'),t('差異','Variance'),'%',t('原因','Reason')];
+ rows.forEach(r=>o.body.push([t(r.zh,r.en),PL[r.plat][l==='zh'?0:1],r.init,r.known,r.forecast,r.final,r.v,r.vp!=null?(r.vp*100).toFixed(1)+'%':'',r.reason[l==='zh'?0:1]]));
+ o.kpi=[[t('月初預算','Budget'),A.T.init],[t('已知實際','Known'),A.T.known],[t('月底預測','Forecast'),A.T.forecast],[t('財務最終','Finance final'),A.T.final],[t('未掌握費用','Not visible'),A.T.unknown]];
+ const p=A.plan||{};
+ if(k==='start')o.notes.push(t(`預計人數 ${N(p.head)}（DL ${N(p.dl)}、IDL ${N(p.idl)}、OFF ${N(p.off)}），工作天 ${p.days}，約 ${p.line!=null?p.line.toFixed(1):'—'} 組。各項依過去 3／6／12 個月中誤差最小的基準推算，並套用偏差及季節修正。`,`Planned headcount ${N(p.head)} (DL ${N(p.dl)}, IDL ${N(p.idl)}, OFF ${N(p.off)}), ${p.days} workdays, about ${p.line!=null?p.line.toFixed(1):'—'} lines. Each item uses the 3/6/12-month basis with the lowest back-test error, with bias and seasonal correction.`));
+ if(k==='mid')o.notes.push(t(`已結 ${A.completeness.closed}、入帳中 ${A.completeness.partial}、未入帳 ${A.completeness.none} 項。月初入帳偏低屬正常，月底預測取已知與預算較高者。`,`${A.completeness.closed} closed, ${A.completeness.partial} being booked, ${A.completeness.none} not booked. Low early-month bookings are normal; the forecast takes the higher of known and budget.`));
+ if(k==='end')o.notes.push(t(`財務最終 ${U(A.T.final)}；其中未掌握費用 ${U(A.T.unknown)} 為財務製造費用減 ERP 已知科目，獨立列示不分攤。`,`Finance final ${U(A.T.final)}; ${U(A.T.unknown)} is not visible to the factory (finance overhead minus ERP items), listed separately and not allocated.`));
+ top.slice(0,5).forEach(r=>o.notes.push(t(r.zh,r.en)+'：'+SG(r.v)+' — '+r.reason[l==='zh'?0:1]));
+ return o}
+function repHtml(o,l){const fm=v=>typeof v==='number'?U(v):E(v??'');const mx=Math.max(1,...o.body.map(r=>Math.abs(typeof r[2]==='number'?r[2]:0)));
+ return `<!doctype html><html><head><meta charset="utf-8"><title>${E(o.title)}</title><style>body{font-family:Calibri,"Noto Sans TC",Arial,sans-serif;color:#15263a;margin:24px}h1{font-size:20px;color:#0b5f8a;margin:0}p.s{color:#4b5b6e;margin:2px 0 12px}.kp{display:flex;gap:10px;flex-wrap:wrap}.kp div{border:1px solid #cfd9e4;border-radius:8px;padding:8px 12px;min-width:130px}.kp b{display:block;font-size:17px}table{border-collapse:collapse;width:100%;margin-top:12px;font-size:11.5px}th{background:#0b5f8a;color:#fff;padding:5px}td{border-bottom:1px solid #cfd9e4;padding:4px 5px;text-align:right}td:first-child,td:last-child{text-align:left}.bar{height:8px;background:#2563eb;border-radius:3px}li{margin:3px 0}</style></head><body><h1>${E(o.title)}</h1><p class="s">${E(o.sub)}</p><div class="kp">${o.kpi.map(([a,b])=>`<div><small>${E(a)}</small><b>${typeof b==='number'?U(b):E(b??'—')}</b></div>`).join('')}</div>
+ <table><tr>${o.head.map(h=>`<th>${E(h)}</th>`).join('')}<th></th></tr>${o.body.map(r=>`<tr>${r.map(fm).join('')}<td style="width:90px"><div class="bar" style="width:${Math.abs(typeof r[2]==='number'?r[2]:0)/mx*100}%"></div></td></tr>`).join('')}</table><ul>${o.notes.map(n=>`<li>${E(n)}</li>`).join('')}</ul><p class="s">${l==='zh'?'資料：PSJERP、HRA-PAY、會計 factory exp、GA-EXP。只讀彙總，未修改原始資料。':'Data: PSJERP, HRA-PAY, accounting factory exp, GA-EXP. Read-only summaries; no source data changed.'}</p></body></html>`}
+function dl(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+async function makeReport(k,l,f){const o=repData(k,l),name='VRT_'+k+'_'+YM+'_'+l;
+ if(f==='doc'){dl(new Blob(['﻿'+repHtml(o,l).replace('<html>','<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">')],{type:'application/msword'}),name+'.doc');return}
+ if(f==='pdf'){const w=window.open('','_blank');if(!w){alert(T('請允許彈出視窗','Allow pop-ups'));return}w.document.write(repHtml(o,l));w.document.close();setTimeout(()=>w.print(),400);return}
+ if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='../../shared/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([[o.title],[o.sub],[],...o.kpi.map(([a,b])=>[a,b]),[],o.head,...o.body,[],...o.notes.map(n=>[n])]);ws['!cols']=o.head.map((_,i)=>({wch:i===0?26:i===o.head.length-1?60:14}));XLSX.utils.book_append_sheet(wb,ws,k);XLSX.writeFile(wb,name+'.xlsx')}
+/* ── 事件 ── */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-view],[data-f],[data-card],[data-k],[data-m],[data-rep]');if(!b)return;
+ if(b.dataset.view){VIEW=b.dataset.view;render()}else if(b.dataset.f){FILTER=b.dataset.f;render()}
+ else if(b.dataset.card){const c=b.dataset.card;FILTER=c==='comp'?'partial':c==='var'?'over':'all';if(c==='unk'||c==='final'){VIEW='month';FILTER='all'}render();$('h_tbl').scrollIntoView&&$('h_tbl').scrollIntoView({behavior:'smooth'})}
+ else if(b.dataset.rep)makeReport(b.dataset.rep,b.dataset.l,b.dataset.fmt);
+ else if(b.dataset.m){YM=b.dataset.m;VIEW='month';run(false)}else if(b.dataset.k)openItem(b.dataset.k)});
+$('dx').onclick=()=>$('dlg').close();$('lang').onclick=()=>{LANG=LANG==='zh'?'en':'zh';jput('ac_admin_lang',LANG);render()};
+$('repBtn').onclick=()=>{$('repPanel').hidden=!$('repPanel').hidden;render();if(!$('repPanel').hidden&&$('repPanel').scrollIntoView)$('repPanel').scrollIntoView({behavior:'smooth'})};
+$('reload').onclick=()=>run(true);
+async function run(force){$('status').textContent=T('讀取中…','Loading…');if(force||!S){await loadCloud(force)}
+ if(YM>=SIMLIB.addM(curYm,-1)&&!GALOAD[YM])loadGa(YM).then(()=>{build();render()});
+ build();await freezeIfNeeded();build();render()}
+if(qs.get('embed'))$('home').style.display='none';
+run(false);
+})();
+</script></body></html>
