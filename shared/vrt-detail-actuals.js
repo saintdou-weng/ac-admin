@@ -116,8 +116,8 @@
   /* ── VRT PROD（只讀 GET；查狀態用 ?action=status，從不 POST）── */
   var PROD = 'https://script.google.com/macros/s/AKfycbxKAEMe1Y2bYH2qQkCQclJQljA8-nxgmE-lbbpqbmByzconjC5IjcJJwS8INVytEtvv/exec';
   async function pool(tasks, n) { var i = 0; async function run() { while (i < tasks.length) { var t = tasks[i++]; await t(); } } await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, run)); }
-  async function bucket(tool, key) {
-    var d = await jget(PROD + '?action=smartBucket&tool=' + tool + '&bucket=' + encodeURIComponent(key));
+  async function bucket(tool, key, base) {
+    var d = await jget((base || PROD) + '?action=smartBucket&tool=' + tool + '&bucket=' + encodeURIComponent(key));
     if (d && d.ok === false) { if (/not.?found|no such|missing|不存在/i.test(String(d.error || d.message || ''))) return null; throw Error(String(d.error || d.message || '讀取失敗')); }
     var x = dataOf(d); return Array.isArray(x.records) ? x.records : null;
   }
@@ -163,7 +163,43 @@
     await pool(tasks, 4);
     return out;
   }
+  /* HRA-PAY 薪資（只讀 GET）：每月 m:YYYY-MM:p0..p7，每列一位員工的實發明細。只取合計，不留個人資料。
+     加班 = col30 加班/假日合計（平日加班、夜間加班、週日、假日、夜班）；獎金 = col24；獎勵金 col13、達標 col11 另列。
+     特別加班（hrpay_ot_bonus type=special）是另一張表，只列出供參考，不加進加班合計，避免重複。 */
+  var HRPAY = 'https://script.google.com/macros/s/AKfycbwmmRduvOe5RdnR_iALwEIi_6lQaTq4SXH88jmoIjiHwTsTrW5qnlPTr8PSmOT7C2rdGg/exec';
+  function hrCls(d) { d = String(d || '').toLowerCase().replace(/[​\s]+/g, ' ').trim();
+    if (/clean|guard|secur|driver|admin|nurse|doctor|export|lab office|^pc$|account|\bhr\b|cook|canteen|office|gardener|import|purchas|merchand|electric/.test(d)) return 'OFF';
+    if (/line|sample|supervisor garment|supervisor napkin|training|service in garment|maker|sewer|sewing/.test(d) && !/machin|mechanic/.test(d)) return 'DL'; return 'IDL'; }
+  async function loadHra(months) {
+    var errors = [], out = { months: {}, errors: errors };
+    months = (months || []).filter(function (m) { return /^\d{4}-\d{2}$/.test(m); }).sort();
+    if (!months.length) return out;
+    var man, sp;
+    try { man = dataOf(await jget(HRPAY + '?action=smartManifest&tool=hrpay_payroll')); } catch (e) { errors.push('HRA-PAY 薪資：' + (e.message || e)); return out; }
+    try { sp = dataOf(await jget(HRPAY + '?action=smartManifest&tool=hrpay_ot_bonus')); } catch (e) { sp = null; }
+    var keys = Object.keys((man && man.counts) || {}), tasks = [];
+    months.forEach(function (m) {
+      var ks = keys.filter(function (k) { return new RegExp('^m:' + m + ':p\\d+$').test(k); }).sort();
+      var o = out.months[m] = { pay: null, special: null };
+      if (ks.length) tasks.push(async function () {
+        var rows = [];
+        try { await pool(ks.map(function (k) { return function () { return bucket('hrpay_payroll', k, HRPAY).then(function (rs) { if (rs) rows = rows.concat(rs); }); }; }), 3); }
+        catch (e) { errors.push('HRA-PAY 薪資 ' + m + '：' + (e.message || e)); return; }
+        var seen = {}, a = { staff: 0, ot: 0, otN: 0, bonus: 0, bonusN: 0, incentive: 0, achieve: 0, otBy: { DL: 0, IDL: 0, OFF: 0 } };
+        rows.forEach(function (rec) { var r = rec && rec.row; if (!rec || rec.deleted || !r || r.id == null || rec.kind && rec.kind !== 'payroll') return; var id = String(r.id); if (seen[id]) return; seen[id] = 1; a.staff++;
+          var ot = num(r.otTotal); if (ot == null) ot = (num(r.nightWork) || 0) + (num(r.holidayPay) || 0) + (num(r.regOT) || 0) + (num(r.nightOT) || 0) + (num(r.sundayPay) || 0);
+          if (ot) { a.ot += ot; a.otN++; a.otBy[hrCls(r.dept)] += ot; }
+          var b = num(r.bonus) || 0; if (b) { a.bonus += b; a.bonusN++; } a.incentive += num(r.incentive) || 0; a.achieve += num(r.achieve) || 0; });
+        if (a.staff) { ['ot', 'bonus', 'incentive', 'achieve'].forEach(function (k) { a[k] = Math.round(a[k] * 100) / 100; }); Object.keys(a.otBy).forEach(function (k) { a.otBy[k] = Math.round(a.otBy[k]); }); o.pay = a; }
+      });
+      if (sp && sp.counts && sp.counts['m:' + m]) tasks.push(function () { return bucket('hrpay_ot_bonus', 'm:' + m, HRPAY).then(function (rs) {
+        var a = uniq((rs || []).filter(function (r) { return r && r.type === 'special' && String(r.year) + '-' + ('0' + r.month).slice(-2) === m; }), function (r) { return r._syncId; });
+        if (a.length) o.special = { a: Math.round(a.reduce(function (s, r) { return s + (num(r.expense) || 0); }, 0) * 100) / 100, h: a.reduce(function (s, r) { return s + (num(r.hour) || 0); }, 0), n: a.length }; }).catch(function (e) { errors.push('特別加班 ' + m + '：' + (e.message || e)); }); });
+    });
+    await pool(tasks, 2);
+    return out;
+  }
   function addMonth(m, d) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + d, x = new Date(Date.UTC(y, mo, 1)); return x.toISOString().slice(0, 7); }
 
-  g.VRTDETAIL = { load: load, loadProd: loadProd, _agg: { purchaseLines: purchaseLines, aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
+  g.VRTDETAIL = { load: load, loadProd: loadProd, loadHra: loadHra, _agg: { purchaseLines: purchaseLines, aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -18,7 +18,8 @@
 | 平台 | 項目 | 目前來源 | 狀態 |
 |---|---|---|---|
 | HRA／PSJHR | DL／IDL／OFF 人數與實發薪資 | `VRTB_DATA.lab` + 雲端 `budgetGet.live.lab`（HRA-PAY） | ✅ 已接 |
-| HRA／PSJHR | 加班、獎金、津貼、入離職 | HRA-PAY 細項 | ⏳ 只有實發總額；細項未接 |
+| HRA／PSJHR | 加班、獎金 | HRA-PAY `smartBucket tool=hrpay_payroll m:YYYY-MM:p0..p7`（只讀 GET，只取合計）：加班＝col30 加班／假日合計，獎金＝col24；獎勵金、達標另列；特別加班 `hrpay_ot_bonus type=special` 只列參考不加總 | ✅ 2026-12-11 自動帶入手動精算；薪資表沒有加班時數，加班用金額比；當月月底結算前顯示待更新 |
+| HRA／PSJHR | 津貼、入離職 | HRA-PAY 細項 | ⏳ 未接 |
 | HRA | 醫療／藥品 | ERP 科目 `medical` | ✅（ERP 長期為 0 → 顯示無法推算） |
 | HRA | 社保、福利、伙食 | ERP `nssf`、`employee_benefit`、`meal` | ✅ |
 | GAS／PSJGAS | 水電、柴油汽油、保安、房租 | ERP `utilities`、`gasoline`、`security`、`rent` | ✅ |
@@ -83,6 +84,7 @@
 | 合併推算頁與三方核對 | 2026-12-11 | 2026-12-11 | ac-admin（本次） | budget_hub.html → 預算與實績分析 | Paul「合併成一頁」：預算中心 6 個分頁減為 4 個；「智能推算與差異分析」「工廠成本三方核對」變成本頁下方兩個區塊，點開才載入，原功能與本機資料不變；舊網址 #forecast／#reconcile 自動展開對應區塊。各平台原有的推算入口仍指向同一頁，不另加 |
 | 細項實績自動帶入（數量×單價） | 2026-12-11 | 2026-12-11 | ac-admin（本次） | budget_actual_analysis.html → 手動精算 | 電力、城市水、宿舍水電、飲用水桶、柴油進油、耗材、診所藥費自動讀各平台雲端（只讀）；沒資料顯示待更新不當 0；金額遠低於平常視為未入帳；當月水桶依至今速度推估月底量；今天之後的紀錄不計 |
 | PROD 生產實績自動帶入 | 2026-12-11 | 2026-12-11 | ac-admin（本次） | budget_actual_analysis.html → 手動精算 | 只讀 GET；排單、車縫、裁剪、Final QC、成品、換針、零件採購。模擬瀏覽器測過（含去重、今天之後不計、當月依車縫已報天數推估）；正式頁真實資料待實測 |
+| HRA 加班與獎金自動帶入 | 2026-12-11 | 2026-12-11 | ac-admin（本次） | budget_actual_analysis.html → 手動精算 | 只讀 GET，同一員工只算一次；模擬瀏覽器測過；正式頁真實資料待實測 |
 | 月初自動建立（無人開頁也建立） | 待定 | — | — | — | 需 GAS 部署權限 |
 | live.acc 會計數雲端更新 | 待定 | — | — | — | 需 GAS 部署 |
 | PROD SMV／每台車台零件費 | 待定 | — | — | — | PROD 沒有在用車台數的雲端欄位 |
