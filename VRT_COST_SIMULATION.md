@@ -75,10 +75,10 @@
 
 | 工程 | 預計完成 | 實際完成 | GitHub Commit | 正式網址 | 實測結果 |
 |---|---|---|---|---|---|
-| 盤點與共用規格 | 2026-12-11 | 2026-12-11 | （見下方更新） | 本文件 | — |
-| 共用計算核心 vrt-cost-sim.js | 2026-12-11 | 2026-12-11 | 同上 | shared/vrt-cost-sim.js | 真實資料回測 2025-11～2026-10，平均誤差約 4.7% |
-| Admin OS 預算與實績分析頁 | 2026-12-11 | 2026-12-11 | 同上 | apps/admin/budget_actual_analysis.html | 見下 |
-| 各平台入口連結 | 2026-12-11 | 2026-12-11 | 各 repo | GA-EXP、PROD、HRA Portal、PSJERP | 見下 |
+| 盤點與共用規格 | 2026-12-11 | 2026-12-11 | ac-admin 8ec47b9 | 本文件 | — |
+| 共用計算核心 vrt-cost-sim.js | 2026-12-11 | 2026-12-11 | ac-admin 8ec47b9 | shared/vrt-cost-sim.js | 真實資料回測 2025-11～2026-10，平均誤差約 4.7% |
+| Admin OS 預算與實績分析頁 | 2026-12-11 | 2026-12-11 | ac-admin 8ec47b9、a728184 | https://saintdou-weng.github.io/ac-admin/apps/admin/budget_actual_analysis.html | 已上線（正式網址回應頁面）；畫面邏輯用 2026-11 真實雲端數字在模擬瀏覽器測過。正式頁開門密碼後的畫面、手機版、真實寫入雲端 doc.sim：未實測 |
+| 各平台入口連結 | 2026-12-11 | 2026-12-11 | ac-ga-exp 37a6275、vrt-prod b7049db、ac-hra-portal 283c007、PSJERP c11810e | GA-EXP 費用／採購／油料、PROD 成品／零件、HRA 人力、PSJERP 會計清單 | 已提交；各頁未逐一開啟實測 |
 | 月初自動建立（無人開頁也建立） | 待定 | — | — | — | 需 GAS 部署權限 |
 | live.acc 會計數雲端更新 | 待定 | — | — | — | 需 GAS 部署 |
 | PROD 排程／SMV／車台零件費接入 | 待定 | — | — | — | 需 PROD 端提供資料 |
