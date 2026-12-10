@@ -88,7 +88,9 @@ const GAMAP=[['utilities',/^electric|^water/],['security',/^security/],['repairs
 function gaCat(src,cat){if(src==='repair')return 'repairs';const c=String(cat||'').toLowerCase();for(const [k,re] of GAMAP)if(re.test(c))return k;return 'misc_purchase'}
 async function loadGa(ym){if(GALOAD[ym])return;GALOAD[ym]='busy';const out={},rows=[];
  try{const SR=['general','purchase','repair'];const DS=await Promise.all(SR.map(s=>jfetch(GAEXP_URL+'?action=smartBucket&tool=expense&bucket='+encodeURIComponent('m:'+ym+':'+s)).catch(()=>({}))));
-  DS.forEach((d,i)=>(d.records||[]).forEach(x=>{const r=x.row||{};if(r.deleted)return;const k=gaCat(SR[i],r.category),a=Number(r.amount)||0;if(!a)return;out[k]=(out[k]||0)+a;rows.push({k,date:r.date||'',item:r.item||r.description||'',amt:a,src:SR[i]})}));
+  /* 同一筆可能從多個 Excel 檔重複匯入（同日期、科目、品項、金額、原始列）→ 只算一次 */
+  const seen=new Set();DS.forEach((d0,i)=>{const d=d0&&d0.data||d0||{};(d.records||[]).forEach(x=>{const r=x.row||{};if(r.deleted)return;const k=gaCat(SR[i],r.expenseCategory||r.category),a=Number(r.amount)||0;if(!a)return;
+   const fp=[SR[i],r.date,r.category,r.item||r.description,a,String(r.sourceSheet||'').toLowerCase(),r.sourceRow].join('|');if(seen.has(fp))return;seen.add(fp);out[k]=(out[k]||0)+a;rows.push({k,date:r.date||'',item:r.item||r.description||'',amt:a,src:SR[i]})})});
   PLAT[ym]=out;GALOAD[ym]={n:rows.length,rows,at:new Date().toISOString()}}catch(e){GALOAD[ym]={n:0,rows:[],err:String(e.message||e)}}}
 /* ── 月初預算：雲端 doc.sim[ym] 寫一次 ── */
 function initDay(){const i=initOf(YM)||{};return i.day||0}
