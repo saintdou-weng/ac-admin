@@ -25,10 +25,10 @@
 | GAS／PSJGAS | 飲用水桶、柴油進油公升數 | GAS 巡檢水桶 `smartBucket tool=waterdrum`；GA-EXP `profilesLoad` key `fuel:genRefill` | ✅ 2026-12-11 自動帶入手動精算（`shared/vrt-detail-actuals.js`） |
 | GAS EXP | 工廠電費度數、工廠城市水、宿舍水電、耗材、診所藥費 | GA-EXP `smartBucket m:YYYY-MM:general`（同列不同檔案只算一次；登記不到平常一半的月份不當基準） | ✅ 2026-12-11 自動帶入；耗材與藥費品項不同，只比金額 |
 | GAS EXP | 日常、清潔、文具、雜項採購 | ERP `supplies`、`misc_purchase`；GA-EXP `smartBucket m:YYYY-MM:general/purchase/repair` | ✅（GA-EXP 只作「平台已知」比對） |
-| GAS EXP／PROD | 機器零件、耗材 | ERP `repairs`；GA-EXP repair | ⏳ 每台在用車台月均零件費：PROD 車台數與零件領用未接 |
-| PROD | 排程、SMV、計畫產量、效率 | PROD | ⏳ 未接；目前用 DL 人數 ÷ 30 估組數、週一至週六算工作天 |
+| GAS EXP／PROD | 機器零件、耗材 | ERP `repairs`；GA-EXP repair；PROD 零件採購 `smartBucket tool=spareparts m:YYYY-MM`（IN 與月結單同發票同料號同數量只算一次）、換針／換零件 `p:maint_needle_YYYY-MM`／`p:maint_part_YYYY-MM` | ✅ 2026-12-11 換針支數、零件採購金額自動帶入；每台在用車台月均零件費仍未接 |
+| PROD | 排程、計畫產量、車縫產出、效率、裁剪、Final QC、成品入出庫 | PROD 雲端（`vrt-deploy-config.js` 的 Apps Script），只用 GET `smartManifest`／`smartBucket`：prodplan、sewing、cutting、qc、fg | ✅ 2026-12-11 自動帶入手動精算：排單量 ÷ 基準月平均 = 活動比例（自己改過就不覆蓋）、車縫至今 vs 排單 %、退修件數與退修率、成品入庫件數、流量表的裁剪／車縫產出／入庫／出貨。SMV 未用 |
 | PSJERP | 製造費用 20 科目 | `VRTB_DATA.fc`（W_CCS450）+ `live.fc` | ✅ |
-| PSJERP | WIP、成品入庫、結案 | PSJERP | ⏳ 未接（forecast_variance 有手動流量試算） |
+| PSJERP | WIP、成品入庫、結案 | PSJERP；本月流量用 PROD | ⏳ 期初 WIP、期初成品未接（流量表本月數已由 PROD 帶入） |
 | 會計 | 總薪資、直接人工、製造費用（factory exp） | `VRTB_DATA.acc` | ✅ 至 2026-10；`live.acc` 待 GAS 部署（見 gas/PENDING_budget_acc_feed_20261125.md） |
 | 廢料回收 | 收入／費用 | 無固定科目 | ⏳ 待確認記帳位置 |
 
@@ -82,9 +82,10 @@
 | 各平台入口連結 | 2026-12-11 | 2026-12-11（12-11 撤回） | 加：ac-ga-exp 37a6275 等；撤回：ac-ga-exp 1941369、vrt-prod e44a7d9、ac-hra-portal fe408e5、PSJERP 386e243 | — | Paul：各平台原本已有「智能推算與差異分析」入口，不再加第二個；統一從 Admin OS 預算中心進 |
 | 合併推算頁與三方核對 | 2026-12-11 | 2026-12-11 | ac-admin（本次） | budget_hub.html → 預算與實績分析 | Paul「合併成一頁」：預算中心 6 個分頁減為 4 個；「智能推算與差異分析」「工廠成本三方核對」變成本頁下方兩個區塊，點開才載入，原功能與本機資料不變；舊網址 #forecast／#reconcile 自動展開對應區塊。各平台原有的推算入口仍指向同一頁，不另加 |
 | 細項實績自動帶入（數量×單價） | 2026-12-11 | 2026-12-11 | ac-admin（本次） | budget_actual_analysis.html → 手動精算 | 電力、城市水、宿舍水電、飲用水桶、柴油進油、耗材、診所藥費自動讀各平台雲端（只讀）；沒資料顯示待更新不當 0；金額遠低於平常視為未入帳；當月水桶依至今速度推估月底量；今天之後的紀錄不計 |
+| PROD 生產實績自動帶入 | 2026-12-11 | 2026-12-11 | ac-admin（本次） | budget_actual_analysis.html → 手動精算 | 只讀 GET；排單、車縫、裁剪、Final QC、成品、換針、零件採購。模擬瀏覽器測過（含去重、今天之後不計、當月依車縫已報天數推估）；正式頁真實資料待實測 |
 | 月初自動建立（無人開頁也建立） | 待定 | — | — | — | 需 GAS 部署權限 |
 | live.acc 會計數雲端更新 | 待定 | — | — | — | 需 GAS 部署 |
-| PROD 排程／SMV／車台零件費接入 | 待定 | — | — | — | 需 PROD 端提供資料 |
+| PROD SMV／每台車台零件費 | 待定 | — | — | — | PROD 沒有在用車台數的雲端欄位 |
 
 > GitHub 提交 ≠ 正式部署 ≠ 實際驗收成功。每一列分開記錄。
 

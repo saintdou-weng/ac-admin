@@ -5,7 +5,9 @@
    ・GA-EXP PROFILES_DB（profilesLoad, key fuel:genRefill）：發電機柴油進油
    ・GAS 巡檢 水桶（smartBucket tool=waterdrum, m:YYYY-MM）：飲用水桶數與金額
    規則：沒有資料就是「沒有」（null），不當 0；登記不齊的月份不拿來當歷史基準；同一列從不同 Excel 版本重複匯入只算一次；
-   日期在今天之後的紀錄不算實績。 */
+   日期在今天之後的紀錄不算實績。
+   v1.1（2026-12-11）加 loadProd：VRT PROD 雲端（smartBucket，只用 GET 讀）——排單車縫量、車縫產出、裁剪、Final QC 退修、
+   成品入庫／出庫（FG）、換針、換零件、零件採購金額。沒有的月份回 null，不當 0。 */
 (function (g) {
   'use strict';
   if (g.VRTDETAIL) return;
@@ -111,7 +113,57 @@
     try { var p = dataOf(await jget(GAEXP + '?action=profilesLoad')); out.diesel = dieselRows(p.profiles || {}); } catch (e) { errors.push('柴油進油讀取失敗：' + (e.message || e)); }
     return out;
   }
+  /* ── VRT PROD（只讀 GET；查狀態用 ?action=status，從不 POST）── */
+  var PROD = 'https://script.google.com/macros/s/AKfycbxKAEMe1Y2bYH2qQkCQclJQljA8-nxgmE-lbbpqbmByzconjC5IjcJJwS8INVytEtvv/exec';
+  async function pool(tasks, n) { var i = 0; async function run() { while (i < tasks.length) { var t = tasks[i++]; await t(); } } await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, run)); }
+  async function bucket(tool, key) {
+    var d = await jget(PROD + '?action=smartBucket&tool=' + tool + '&bucket=' + encodeURIComponent(key));
+    if (d && d.ok === false) { if (/not.?found|no such|missing|不存在/i.test(String(d.error || d.message || ''))) return null; throw Error(String(d.error || d.message || '讀取失敗')); }
+    var x = dataOf(d); return Array.isArray(x.records) ? x.records : null;
+  }
+  function uniq(rows, keyFn) { var m = new Map(); (rows || []).forEach(function (r) { if (!r || r.deleted) return; var k = keyFn(r); if (k == null || k === '') k = JSON.stringify(r); m.set(k, r); }); return Array.from(m.values()); }
+  function day(v) { var s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
+  var cutDaily = function (r) { return r.src !== 'ref' && r.src !== 'summary' && !/^(Weekly Report|Monthly Summary|Summary)$/.test(String(r.lineNo || '')) && (num(r.pieces) || 0) > 0; };
+  var isPurchase = function (x) { var t = String(x.type || 'PURCHASE').toUpperCase(); return t !== 'OUT' && t !== 'ISSUE' && t !== 'CONSUME'; };
+  var invKey = function (x) { var v = x.invoiceNo || x.invoice || ''; if (!v) { var r = String(x.remark || ''), m = r.match(/\bInv\.?\s*#?\s*([A-Za-z0-9][\w\-\/]*)/i) || r.match(/\b([A-Z]{1,6}-\d{3,})\b/); v = m ? m[1] : ''; } return String(v).toUpperCase().replace(/\s+/g, '').replace(/\(\d+\)$/, ''); };
+  /* 與 PROD 機修摘要同一規則：同一發票＋料號＋數量的 IN 列是對帳單那筆的重複，只算一次 */
+  function purchaseLines(txns) {
+    var xs = txns.filter(isPurchase), pool2 = new Map(), dk = function (x) { var i = invKey(x); return i ? i + '|' + String(x.partNo || '').toUpperCase().trim() + '|' + (num(x.qty) || 0) : ''; }, isIn = function (x) { return String(x.type || '').toUpperCase() === 'IN'; };
+    xs.forEach(function (x) { if (isIn(x)) return; var k = dk(x); if (k) pool2.set(k, (pool2.get(k) || 0) + 1); });
+    if (!pool2.size) return xs;
+    return xs.filter(function (x) { if (!isIn(x)) return true; var k = dk(x), n = k ? pool2.get(k) || 0 : 0; if (n > 0) { pool2.set(k, n - 1); return false; } return true; });
+  }
+  /* 回傳 {months:{YYYY-MM:{plan,sew,cut,qc,needle,part,buy,fgIn,fgOut}}, fgMonths, errors, today}；每項 null＝沒有資料 */
+  async function loadProd(months, opt) {
+    opt = opt || {}; var today = opt.today || todayPP(), errors = [];
+    months = (months || []).filter(function (m) { return /^\d{4}-\d{2}$/.test(m) && m + '-01' <= today; }).sort();
+    var out = { months: {}, errors: errors, today: today, fgRead: [] }, tasks = [];
+    function err(t) { return function (e) { errors.push(t + '：' + (e.message || e)); }; }
+    months.forEach(function (m) {
+      var o = out.months[m] = { plan: null, sew: null, cut: null, qc: null, needle: null, part: null, buy: null, fgIn: null, fgOut: null };
+      tasks.push(function () { return bucket('prodplan', 'm:' + m).then(function (rs) { if (!rs) return; var a = rs.filter(function (r) { return r && !r.deleted && String(r.month || '').slice(0, 7) === m; }); if (a.length) o.plan = { q: a.reduce(function (s, r) { return s + (num(r.sewingQty) || num(r.orderQty) || 0); }, 0), n: a.length }; }).catch(err('排單 ' + m)); });
+      tasks.push(function () { return bucket('sewing', 'm:' + m).then(function (rs) { if (!rs) return; var fut = 0, last = ''; var a = uniq(rs, function (r) { return r.id; }).filter(function (r) { var d = day(r.date); if (!d || d.slice(0, 7) !== m) return false; if (d > today) { fut++; return false; } if (d > last) last = d; return true; });
+        if (!a.length) return; var days = {}; a.forEach(function (r) { days[r.date] = 1; });
+        o.sew = { q: a.reduce(function (s, r) { return s + (num(r.pieces) || 0); }, 0), n: a.length, days: Object.keys(days).length, last: last, future: fut, att: a.reduce(function (s, r) { return s + (num(r.attendedMinutes) || 0); }, 0), prod: a.reduce(function (s, r) { return s + (num(r.producedMinutes) || 0); }, 0) }; }).catch(err('車縫 ' + m)); });
+      tasks.push(function () { return bucket('cutting', 'm:' + m).then(function (rs) { if (!rs) return; var a = uniq(rs, function (r) { return r.id; }).filter(function (r) { var d = day(r.date); return d && d.slice(0, 7) === m && d <= today && cutDaily(r); }); if (a.length) o.cut = { q: a.reduce(function (s, r) { return s + (num(r.pieces) || 0); }, 0), n: a.length }; }).catch(err('裁剪 ' + m)); });
+      tasks.push(function () { return bucket('qc', 'm:' + m).then(function (rs) { if (!rs) return; var a = uniq(rs.filter(function (r) { return r && !r._vrtEntity; }), function (r) { return r.id; }).filter(function (r) { var d = day(r.date); return d && d.slice(0, 7) === m && d <= today && (num(r.inspected) || 0) > 0; });
+        if (a.length) { var ins = a.reduce(function (s, r) { return s + (num(r.inspected) || 0); }, 0), rej = a.reduce(function (s, r) { return s + (num(r.rejected) || 0); }, 0); o.qc = { ins: ins, rej: rej, n: a.length, rate: ins ? rej / ins * 100 : null }; } }).catch(err('Final QC ' + m)); });
+      ['needle', 'part'].forEach(function (k) { tasks.push(function () { return bucket('spareparts', 'p:maint_' + k + '_' + m).then(function (rs) { if (!rs) return; var a = uniq(rs.map(function (r) { return r && r._vrtValue ? r._vrtValue : r; }), function (r) { return r.id; }).filter(function (r) { var d = day(r.date); return d && d.slice(0, 7) === m && d <= today; }); if (a.length) o[k] = { q: a.reduce(function (s, r) { return s + (num(r.qty) || 0); }, 0), n: a.length }; }).catch(err((k === 'needle' ? '換針 ' : '換零件 ') + m)); }); });
+      tasks.push(function () { return bucket('spareparts', 'm:' + m).then(function (rs) { if (!rs) return; var tx = uniq(rs.filter(function (r) { return r && !r._vrtEntity; }), function (r) { return r.id; }), a = purchaseLines(tx).filter(function (x) { var d = day(x.date); return d && d.slice(0, 7) === m && d <= today; }); if (!a.length) return; var amt = 0, miss = 0; a.forEach(function (x) { var v = num(x.amount); if (v == null) { var q = num(x.qty), p = num(x.unitPrice); v = q != null && p != null ? q * p : null; } if (v == null) miss++; else amt += v; }); o.buy = { a: Math.round(amt * 100) / 100, n: a.length, missing: miss }; }).catch(err('零件採購 ' + m)); });
+    });
+    /* 成品：FG 每筆依第一個業務日期分區，入庫月與出貨月可能在不同區 → 讀最早月份到今天的每個月份區 */
+    if (months.length) tasks.push(async function () {
+      try {
+        var man = dataOf(await jget(PROD + '?action=smartManifest&tool=fg')), keys = Object.keys((man && man.counts) || {}).filter(function (k) { var x = (k.match(/^m:(\d{4}-\d{2})$/) || [])[1]; return x && x >= months[0]; }).sort(), rows = [];
+        await pool(keys.map(function (k) { return function () { return bucket('fg', k).then(function (rs) { if (rs) { rows = rows.concat(rs); out.fgRead.push(k); } }); }; }), 3);
+        rows = uniq(rows, function (r) { return r.id; });
+        months.forEach(function (m) { var o = out.months[m], inn = 0, ni = 0, sh = 0, ns = 0; rows.forEach(function (r) { var p = num(r.pcs) || 0, rd = day(r.receiveDate), sd = day(r.shipmentDate); if (rd && rd.slice(0, 7) === m && rd <= today) { inn += p; ni++; } if (sd && sd.slice(0, 7) === m && sd <= today) { sh += p; ns++; } }); if (ni) o.fgIn = { q: inn, n: ni }; if (ns) o.fgOut = { q: sh, n: ns }; });
+      } catch (e) { errors.push('成品 FG：' + (e.message || e)); }
+    });
+    await pool(tasks, 4);
+    return out;
+  }
   function addMonth(m, d) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + d, x = new Date(Date.UTC(y, mo, 1)); return x.toISOString().slice(0, 7); }
 
-  g.VRTDETAIL = { load: load, _agg: { aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
+  g.VRTDETAIL = { load: load, loadProd: loadProd, _agg: { purchaseLines: purchaseLines, aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
