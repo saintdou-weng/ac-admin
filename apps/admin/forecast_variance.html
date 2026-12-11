@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智能推算與差異分析 | VRT</title><script src="../../shared/gate.js"></script><script src="../../config.js"></script><script src="../../shared/vrt-budget-data.js"></script><script src="../../shared/vrt-detail-actuals.js?v=20261211d"></script>
+<title>智能推算與差異分析 | VRT</title><script src="../../shared/gate.js"></script><script src="../../config.js"></script><script src="../../shared/vrt-budget-data.js"></script><script src="../../shared/vrt-detail-actuals.js?v=20261211e"></script>
 <style>
 :root{color-scheme:light dark;}:root[data-theme="light"]{color-scheme:light}:root{--bg:#f1f5f9;--card:#fff;--ink:#17283b;--mut:#475569;--line:#cbd5e1;--acc:#075985}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111827;--card:#1e293b;--ink:#f8fafc;--mut:#cbd5e1;--line:#475569;--acc:#7dd3fc}}
@@ -64,7 +64,7 @@ function readDetail(){dieselRows=[];try{const d=JSON.parse(localStorage.getItem(
 function dieselAggregate(ms){const a=dieselRows.filter(r=>ms.includes(r.date.slice(0,7)));if(!a.length)return{};const q=sum(a.map(r=>Number(r.liters))),has=a.every(r=>vals(r.amount)!=null||vals(r.price)!=null),amount=has?sum(a.map(r=>vals(r.amount)??Number(r.price)*Number(r.liters))):null;return {q,amount,price:has&&q>0?amount/q:null,months:new Set(a.map(r=>r.date.slice(0,7))).size}}
 function unitValues(k){let auto={};if(k==='diesel'){const h=dieselAggregate(chosen),a=dieselAggregate([$('month').value]);if(h.months){auto.hq=h.q/h.months;auto.hp=h.price}if(a.q!=null){auto.aq=a.q;auto.ap=a.price;auto.aa=a.amount}const last=dieselRows.filter(r=>r.date.slice(0,7)===$('month').value&&vals(r.price)!=null).sort((a,b)=>a.date.localeCompare(b.date)).pop();if(last)auto.p=Number(last.price)}Object.assign(auto,liveAuto(k),prodAuto(k),hraAuto(k),fuelAuto(k));const manual=state.units?.[k]||{};for(const [f,v] of Object.entries(manual))if(v!=='')auto[f]=v;return auto}
 let live=null,liveBusy=0,liveNote={};
-const LIVE={power:['exp','power','util'],water:['exp','water','util'],dorm_power:['exp','dorm_power','util'],dorm_water:['exp','dorm_water','util'],bottle:['water',null,'count'],sup:['exp','sup','amount'],drug:['exp','drug','amount']};
+const LIVE={power:['exp','power','util'],water:['exp','water','util'],dorm_power:['exp','dorm_power','util'],dorm_water:['exp','dorm_water','util'],bottle:['water',null,'count'],sup:['exp','sup','amount'],drug:['exp','drug','amount'],waste_trip:['exp','waste','amount']};
 function livePart(o,src,key){if(!o)return null;if(src==='water'){const w=o.water;return w&&w.n?{q:w.q,a:w.a,qn:w.q!=null?1:0,n:w.n}:null}const e=o.exp&&o.exp.items[key];return e&&e.n?e:null}
 function liveAuto(k){const d=LIVE[k],out={};liveNote[k]='';if(!d||!live)return out;const [src,key,kind]=d,mon=$('month').value,ms=live.months||{};
  const use=chosen.filter(m=>{const o=ms[m];return livePart(o,src,key)&&(kind==='amount'?o.complete:true)});
@@ -77,7 +77,7 @@ function liveAuto(k){const d=LIVE[k],out={};liveNote[k]='';if(!d||!live)return o
   if(low)notes.push('本月只登記 '+usd(cur.a)+'，遠低於平常，視為尚未入帳（待更新）');
   else if(kind==='count'&&mon===live.today.slice(0,7)){const day=+live.today.slice(8,10),dim=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate(),f=dim/Math.max(day,1);out.q=Math.round(cur.q*f);notes.push('本月至 '+live.today.slice(5).replace('-','/')+' 已送 '+fmt(cur.q)+' 桶 '+usd(cur.a)+'；照這速度月底約 '+fmt(Math.round(cur.q*f))+' 桶 '+usd(cur.a==null?null:cur.a*f)+'（已填入當月預估量，月底再比實際）')}
   else{if(cur.a!=null)out.aa=Math.round(cur.a*100)/100;if(cur.qn>0&&cur.q>0){out.aq=Math.round(cur.q*100)/100;if(cur.a!=null)out.ap=Math.round(cur.a/cur.q*10000)/10000}
-   const o=ms[mon];if(kind==='amount'){const isCur=mon===live.today.slice(0,7),full=o&&o.complete&&!isCur;notes.push((isCur?'本月至今已登記 ':'本月已登記 ')+usd(cur.a)+'（'+cur.n+' 筆'+(o&&!o.complete?'，登記未齊':'')+'）'+(full&&histA&&cur.a!=null?'，比基準月均 '+(cur.a>=histA?'多 ':'少 ')+usd(Math.abs(cur.a-histA))+'（'+Math.round((cur.a-histA)/histA*100)+'%）':'')+'；品項不同，數量不合併')}
+   const o=ms[mon];if(kind==='amount'){const isCur=mon===live.today.slice(0,7),full=o&&o.complete&&!isCur;notes.push((isCur?'本月至今已登記 ':'本月已登記 ')+usd(cur.a)+'（'+cur.n+' 筆'+(o&&!o.complete?'，登記未齊':'')+'）'+(full&&histA&&cur.a!=null?'，比基準月均 '+(cur.a>=histA?'多 ':'少 ')+usd(Math.abs(cur.a-histA))+'（'+Math.round((cur.a-histA)/histA*100)+'%）':'')+(k==='waste_trip'?'；GA-EXP 只登記金額，趟數無法推算':'；品項不同，數量不合併'))}
    else if(mon===live.today.slice(0,7))notes.push('本月至 '+live.today.slice(5).replace('-','/')+'，未滿月')}}
  else if(ms[mon])notes.push('本月尚無'+(kind==='util'?'帳單':'紀錄')+'（待更新，不當 0）');
  liveNote[k]=notes.join('；');return out}

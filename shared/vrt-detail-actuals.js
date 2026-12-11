@@ -49,7 +49,7 @@
     return 'id:' + (r.recordId || r._fp || JSON.stringify([r.date, r.item, r.amount, r.qty]));
   }
   function aggExpense(records, today) {
-    var seen = {}, dup = 0, skipped = 0, future = 0, unknownArea = 0, o = { power: { q: 0, a: 0, n: 0, qn: 0 }, water: { q: 0, a: 0, n: 0, qn: 0 }, dorm_power: { q: 0, a: 0, n: 0, qn: 0 }, dorm_water: { q: 0, a: 0, n: 0, qn: 0 }, sup: { a: 0, n: 0 }, drug: { a: 0, n: 0 }, drinkwater: { a: 0, n: 0 } };
+    var seen = {}, dup = 0, skipped = 0, future = 0, unknownArea = 0, o = { power: { q: 0, a: 0, n: 0, qn: 0 }, water: { q: 0, a: 0, n: 0, qn: 0 }, dorm_power: { q: 0, a: 0, n: 0, qn: 0 }, dorm_water: { q: 0, a: 0, n: 0, qn: 0 }, sup: { a: 0, n: 0 }, drug: { a: 0, n: 0 }, drinkwater: { a: 0, n: 0 }, waste: { a: 0, n: 0 } };
     (records || []).forEach(function (x) {
       var r = x && x.row || x; if (!r || r.deleted || r._del) return;
       if (String(r.date || '') > today) { future++; return; }
@@ -63,6 +63,7 @@
       } else if (CONSUMABLE[c]) { o.sup.a += a; o.sup.n++; }
       else if (c === 'clinic') { o.drug.a += a; o.drug.n++; }
       else if (c === 'drinkwater') { o.drinkwater.a += a; o.drinkwater.n++; }
+      else if (c === 'waste') { o.waste.a += a; o.waste.n++; }
     });
     return { items: o, dup: dup, skipped: skipped, future: future, unknownArea: unknownArea };
   }
