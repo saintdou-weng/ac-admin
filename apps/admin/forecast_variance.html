@@ -184,7 +184,7 @@ async function secFill(){if(!window.VRTDETAIL||!VRTDETAIL.loadSec)return;const m
 function showFlowSource(){$('flowSource').textContent=[flowProdText,flowWipText].filter(Boolean).join(' ')}
 async function wipFill(){if(!window.VRTDETAIL||!VRTDETAIL.loadWip)return;const my=++wipBusy,mon=$('month').value;autoFlow.w0=null;flowWipText='正在用 PROD 裁剪、車縫推算期初 WIP…';showFlowSource();
  try{const r=await VRTDETAIL.loadWip(mon,4);if(my!==wipBusy||mon!==$('month').value)return;wipLive=r;const w=r.wip;
-  if(w){autoFlow.w0=w.q;flowWipText='期初 WIP 推算 '+fmt(w.q)+' 件：PROD '+r.months[0]+'～'+r.months[r.months.length-1]+' 有裁剪的 '+w.pos+' 張 PO，裁剪減車縫產出，'+w.open+' 張還沒車完（推算，不是盤點數；更早裁的、裁剪損耗不在內）'+(w.unmatched?'；車縫有 '+w.unmatched+' 筆 PO 對不到裁剪，未扣':'')+(r.missing.length?'；'+r.missing.sort().join('、')+' 沒有資料':'')+'。'}
+  if(w){autoFlow.w0=w.q;flowWipText='期初 WIP 推算 '+fmt(w.q)+' 件：PROD '+r.months[0]+'～'+r.months[r.months.length-1]+' 有裁剪的 '+w.pos+' 張 PO，裁剪減車縫產出，'+w.open+' 張還沒車完（推算，不是盤點數；更早裁的、裁剪損耗不在內）'+(w.unmatched?'；車縫有 '+w.unmatched+' 筆 PO 對不到裁剪，未扣，所以這數字可能偏高，請用一次盤點數校正':'')+(r.missing.length?'；'+r.missing.sort().join('、')+' 沒有資料':'')+'。'}
   else{autoFlow.w0=null;flowWipText='期初 WIP 無法推算'+(r.errors.length?'（讀取失敗：'+r.errors.join('、')+'）':'（前幾個月沒有裁剪紀錄）')+'，需盤點數。'}}
  catch(e){if(my===wipBusy){autoFlow.w0=null;flowWipText='期初 WIP 推算失敗：'+(e.message||e)}}
  finally{if(my===wipBusy){showFlowSource();renderFlow()}}}
