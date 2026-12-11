@@ -165,7 +165,7 @@
   }
   /* HRA-PAY 薪資（只讀 GET）：每月 m:YYYY-MM:p0..p7，每列一位員工的實發明細。只取合計，不留個人資料。
      加班 = col30 加班/假日合計（平日加班、夜間加班、週日、假日、夜班）；獎金 = col24；獎勵金 col13、達標 col11 另列。
-     特別加班（hrpay_ot_bonus type=special）是另一張表，只列出供參考，不加進加班合計，避免重複。 */
+     特別加班（hrpay_ot_bonus type=special）是另發現金的另一張表，不在薪資表裡；畫面把兩者相加當加班費，沒有重疊。 */
   var HRPAY = 'https://script.google.com/macros/s/AKfycbwmmRduvOe5RdnR_iALwEIi_6lQaTq4SXH88jmoIjiHwTsTrW5qnlPTr8PSmOT7C2rdGg/exec';
   function hrCls(d) { d = String(d || '').toLowerCase().replace(/[​\s]+/g, ' ').trim();
     if (/clean|guard|secur|driver|admin|nurse|doctor|export|lab office|^pc$|account|\bhr\b|cook|canteen|office|gardener|import|purchas|merchand|electric/.test(d)) return 'OFF';

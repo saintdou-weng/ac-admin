@@ -18,7 +18,7 @@
 | 平台 | 項目 | 目前來源 | 狀態 |
 |---|---|---|---|
 | HRA／PSJHR | DL／IDL／OFF 人數與實發薪資 | `VRTB_DATA.lab` + 雲端 `budgetGet.live.lab`（HRA-PAY） | ✅ 已接 |
-| HRA／PSJHR | 加班、獎金 | HRA-PAY `smartBucket tool=hrpay_payroll m:YYYY-MM:p0..p7`（只讀 GET，只取合計）：加班＝col30 加班／假日合計，獎金＝col24；獎勵金、達標另列；特別加班 `hrpay_ot_bonus type=special` 只列參考不加總 | ✅ 2026-12-11 自動帶入手動精算；薪資表沒有加班時數，加班用金額比；當月月底結算前顯示待更新 |
+| HRA／PSJHR | 加班、獎金 | HRA-PAY `smartBucket tool=hrpay_payroll m:YYYY-MM:p0..p7`（只讀 GET，只取合計）：加班＝col30 加班／假日合計 ＋ 另發現金的特別加班 `hrpay_ot_bonus type=special`（兩張表不重疊），獎金＝col24；獎勵金、達標另列 | ✅ 2026-12-11 自動帶入手動精算；薪資表沒有加班時數，加班用金額比；當月月底結算前顯示待更新 |
 | HRA／PSJHR | 津貼、入離職 | HRA-PAY 細項 | ⏳ 未接 |
 | HRA | 醫療／藥品 | ERP 科目 `medical` | ✅（ERP 長期為 0 → 顯示無法推算） |
 | HRA | 社保、福利、伙食 | ERP `nssf`、`employee_benefit`、`meal` | ✅ |
