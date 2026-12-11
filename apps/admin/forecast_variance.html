@@ -104,7 +104,7 @@ function prodAuto(k){const d=PLIVE[k],out={};if(!d||!prodLive)return out;const [
  else if(prodLive.months[mon])notes.push('本月 PROD 尚無紀錄（待更新，不當 0）');
  if(k==='defects'){const q=prodLive.months[mon]&&prodLive.months[mon].qc;if(q&&q.rate!=null)notes.push('Final QC 檢驗 '+fmt(q.ins)+' 件，退修率 '+q.rate.toFixed(2)+'%')}
  if(k==='parts'){const b=prodLive.months[mon]&&prodLive.months[mon].buy;if(b)notes.push('零件採購 '+b.n+' 筆'+(b.missing?'（'+b.missing+' 筆沒有金額，未計入）':'')+'；不同料號數量不合併')}
- if(k==='fg')notes.push('FG 成品入庫件數（依入庫日）');
+ if(k==='fg'){notes.push('FG 成品入庫件數（依入庫日'+(prodLive.fgDup?'；重複匯入 '+fmt(prodLive.fgDup)+' 筆已略過':'')+'）');const fi=pv(mon,'fgIn','q'),sw=pv(mon,'sew','q');if(fi!=null&&sw&&fi>sw*1.5)notes.push('本月入庫是車縫產出的 '+(fi/sw).toFixed(1)+' 倍，可能含庫存表重複匯入，請在 FG 頁核對')}
  liveNote[k]=[liveNote[k],notes.join('；')].filter(Boolean).join('；');return out}
 let hraLive=null,hraBusy=0;
 function hp_(m){return hraLive&&hraLive.months[m]&&hraLive.months[m].pay}

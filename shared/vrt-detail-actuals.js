@@ -157,6 +157,13 @@
         var man = dataOf(await jget(PROD + '?action=smartManifest&tool=fg')), keys = Object.keys((man && man.counts) || {}).filter(function (k) { var x = (k.match(/^m:(\d{4}-\d{2})$/) || [])[1]; return x && x >= months[0]; }).sort(), rows = [];
         await pool(keys.map(function (k) { return function () { return bucket('fg', k).then(function (rs) { if (rs) { rows = rows.concat(rs); out.fgRead.push(k); } }); }; }), 3);
         rows = uniq(rows, function (r) { return r.id; });
+        /* 同 FG 頁 dedupFG：客戶|PO|自編單號|款|色|碼|SKU|箱|收貨日|出貨日|PCS 完全相同只算一次（重複匯入會有不同 id）；
+           同一筆先入庫後補出貨日 → 舊的未出貨版本不再重算入庫 */
+        var fk = function (r, ship) { return [r.customer, r.po, r.orderNo, r.styleNo, r.color, r.size, r.sku, r.carton, r.receiveDate, ship ? r.shipmentDate : '', r.pcs].map(function (v) { return v == null ? '' : String(v); }).join('|'); };
+        var n0 = rows.length; rows = uniq(rows, function (r) { return fk(r, true); });
+        var shipped = {}; rows.forEach(function (r) { if (day(r.shipmentDate)) shipped[fk(r, false)] = 1; });
+        rows = rows.filter(function (r) { return day(r.shipmentDate) || !shipped[fk(r, false)]; });
+        out.fgDup = n0 - rows.length;
         months.forEach(function (m) { var o = out.months[m], inn = 0, ni = 0, sh = 0, ns = 0; rows.forEach(function (r) { var p = num(r.pcs) || 0, rd = day(r.receiveDate), sd = day(r.shipmentDate); if (rd && rd.slice(0, 7) === m && rd <= today) { inn += p; ni++; } if (sd && sd.slice(0, 7) === m && sd <= today) { sh += p; ns++; } }); if (ni) o.fgIn = { q: inn, n: ni }; if (ns) o.fgOut = { q: sh, n: ns }; });
       } catch (e) { errors.push('成品 FG：' + (e.message || e)); }
     });
