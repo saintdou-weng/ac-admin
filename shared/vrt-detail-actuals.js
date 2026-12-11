@@ -230,6 +230,16 @@
     if (m) return +m[1] + (+m[2]) / 60 + (m[3] ? +m[3] / 3600 : 0);
     var n = num(t); return n != null && n >= 0 ? n : null;
   }
+  /* 司機車輛分交通車／公司車：GA-EXP 燃油沒有車種欄，先看車牌、再看司機名（不分大小寫）。
+     依 2026-12 雲端資料：交通車 2X-5804 Sok、2R-4306 Heang、2Z-4901 Hong；公司車 2CL-4937／2A-7681 Tola、2C-2458 Sarun。
+     對不上的歸「未分類」，畫面另外列出，不硬塞。 */
+  var BUS_PLATES = { '2X5804': 1, '2R4306': 1, '2R4308': 1, '2Z4901': 1 }, CAR_PLATES = { '2CL4937': 1, '2A7681': 1, '2C2458': 1 };
+  var BUS_DRIVERS = { sok: 1, heang: 1, hong: 1 }, CAR_DRIVERS = { tola: 1, sarun: 1 };
+  function plateKey(p) { return String(p == null ? '' : p).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function vehicleKind(r) {
+    var p = plateKey(r.plate); if (BUS_PLATES[p]) return 'bus'; if (CAR_PLATES[p]) return 'car';
+    var d = low(r.driver).trim().split(/\s+/)[0]; if (BUS_DRIVERS[d]) return 'bus'; if (CAR_DRIVERS[d]) return 'car'; return 'unk';
+  }
   function aggFuel(records, months, today) {
     var want = {}, out = {}, seen = {}, future = 0, transport = 0;
     months.forEach(function (m) { want[m] = 1; });
@@ -241,10 +251,15 @@
       var id = r.id || [cat, r.date, r.machine || r.forklift || r.plate || '', l].join('|'); if (seen[id]) return; seen[id] = 1;
       if (r.date > today) { future++; return; }
       var m = r.date.slice(0, 7); if (!want[m]) return;
-      var o = out[m] || (out[m] = { gen: null, fork: null, drv: null }), k = cat === 'generator' ? 'gen' : cat === 'forklift' ? 'fork' : 'drv';
+      var o = out[m] || (out[m] = { gen: null, fork: null, drv: null, bus: null, car: null, unk: null }), k = cat === 'generator' ? 'gen' : cat === 'forklift' ? 'fork' : 'drv';
       var x = o[k] || (o[k] = { q: 0, n: 0, h: 0, hn: 0 });
       x.q += l; x.n++;
       if (k === 'gen') { var h = hoursOf(r.hours); if (h != null && h > 0) { x.h += h; x.hn++; } }
+      if (k === 'drv') {
+        var v = vehicleKind(r), y = o[v] || (o[v] = { q: 0, n: 0, km: 0, kmn: 0, plates: {} }), km = num(r.km);
+        y.q += l; y.n++; if (km > 0) { y.km += km; y.kmn++; }
+        var pl = plateKey(r.plate) || low(r.driver).trim() || '?'; y.plates[pl] = (y.plates[pl] || 0) + l;
+      }
     });
     return { months: out, future: future, transport: transport };
   }
@@ -255,5 +270,117 @@
     var a = aggFuel(recs, months, today);
     return { months: a.months, future: a.future, transport: a.transport, total: recs.length, errors: errors, today: today };
   }
-  g.VRTDETAIL = { load: load, loadProd: loadProd, loadHra: loadHra, loadFuel: loadFuel, _agg: { aggFuel: aggFuel, hoursOf: hoursOf, purchaseLines: purchaseLines, aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
+  /* ── GASCheck EHS 廢棄物收運（只讀 GET smartManifest／smartBucket，回傳不包 data）──
+     一筆 gate／waste 紀錄 = 一趟（同 EHS 頁「收料趟數」）。內部回收（internal/recycle）是場內秤重，不算清運趟。 */
+  var EHS = 'https://script.google.com/macros/s/AKfycbzRsf_DuYJu0kXxqefR8qbLWhO7uz2flCY7jkPQQ73ZMwptcHDwrtJnhBQFwxG_EM3v/exec';
+  function aggWaste(records, today) {
+    var seen = {}, out = { n: 0, kg: 0, sup: {}, last: '', future: 0, recycleKg: 0, recycleN: 0 };
+    (records || []).forEach(function (r) {
+      if (!r || r.deleted || r._deleted) return; var d = day(r.date); if (!d) return;
+      var waste = r.sourceType === 'waste' || r.module === 'gate', rec = !waste && (r.module === 'internal' || r.sourceType === 'recycle');
+      if (!waste && !rec) return;
+      var id = r.id || [d, r.supplier, r.weight_kg, r.total_kg, r.time_in].join('|'); if (seen[id]) return; seen[id] = 1;
+      if (d > today) { out.future++; return; }
+      if (rec) { out.recycleN++; out.recycleKg += num(r.total_kg) || num(r.weight_kg) || 0; return; }
+      var kg = num(r.weight_kg) || 0, s = String(r.supplier || '—').trim() || '—';
+      out.n++; out.kg += kg; if (d > out.last) out.last = d;
+      var x = out.sup[s] || (out.sup[s] = { n: 0, kg: 0 }); x.n++; x.kg += kg;
+    });
+    return out;
+  }
+  async function loadEhs(months) {
+    var today = todayPP(), errors = [], out = { months: {}, errors: errors, today: today, has: {} };
+    months = (months || []).filter(function (m) { return /^\d{4}-\d{2}$/.test(m) && m + '-01' <= today; }).sort();
+    var man;
+    try { man = dataOf(await jget(EHS + '?action=smartManifest&tool=ehs')); } catch (e) { errors.push('GASCheck EHS：' + (e.message || e)); return out; }
+    var hs = (man && man.hashes) || {};
+    Object.keys(hs).forEach(function (k) { var m = (k.match(/^m:(\d{4}-\d{2})/) || [])[1]; if (m) out.has[m] = 1; });
+    await pool(months.map(function (m) { return function () {
+      var ks = Object.keys(hs).filter(function (k) { return k === 'm:' + m || k.indexOf('m:' + m + '~') === 0; });
+      if (!ks.length) return Promise.resolve();
+      var rows = [];
+      return pool(ks.map(function (k) { return function () { return bucket('ehs', k, EHS).then(function (rs) { if (rs) rows = rows.concat(rs); }); }; }), 2)
+        .then(function () { var a = aggWaste(rows.filter(function (r) { return day(r && r.date).slice(0, 7) === m; }), today); out.months[m] = a; })
+        .catch(function (e) { errors.push('EHS ' + m + '：' + (e.message || e)); });
+    }; }), 3);
+    return out;
+  }
+
+  /* ── SEC 通勤交通（只讀 GET smartManifest／smartBucket，回傳包在 data）──
+     car = 公司車派遣（趟、公里、司機、車牌）；shuttle = 員工交通車每日每車上下班載客。bucket 夾帶機車照片很重，
+     只讀選定月份，每個 bucket 只留需要的欄位，用 bucket hash 存在本機，hash 沒變就不再下載。 */
+  var SEC = 'https://script.google.com/macros/s/AKfycbyxBN_t2AfxTPQ3AYdt7Jxl3pNiJV17H1T0pub4SR8GBgDH47WnDn9JF556KSxUiIU-/exec';
+  function secSlim(rs) {
+    var car = [], sh = [];
+    (rs || []).forEach(function (r) {
+      if (!r || r._deleted || r.deleted) return; var d = day(r.date); if (!d) return;
+      if (r._k === 'car') car.push([r.id || '', d, plateKey(r.plate), String(r.driver || '').trim(), num(r.km) || 0]);
+      else if (r._k === 'shuttle' && !r.monthly) sh.push([r.id || '', d, plateKey(r.plate), String(r.driver || '').trim(), num(r.am) || 0, num(r.pm) || 0]);
+    });
+    return { car: car, sh: sh };
+  }
+  function aggSec(slims, month, today) {
+    var seen = {}, car = { n: 0, km: 0, kmMiss: 0, drivers: {}, plates: {} }, sh = { rows: 0, days: {}, am: 0, pm: 0, plates: {} }, future = 0;
+    slims.forEach(function (s) {
+      (s.car || []).forEach(function (x) { var k = 'c|' + (x[0] || x.join('|')); if (seen[k]) return; seen[k] = 1; if (x[1].slice(0, 7) !== month) return; if (x[1] > today) { future++; return; }
+        car.n++; if (x[4] > 0) car.km += x[4]; else car.kmMiss++; if (x[3]) car.drivers[x[3].toLowerCase()] = 1; var p = x[2] || '?'; var y = car.plates[p] || (car.plates[p] = { n: 0, km: 0 }); y.n++; y.km += x[4] || 0; });
+      (s.sh || []).forEach(function (x) { var k = 's|' + (x[0] || x.join('|')); if (seen[k]) return; seen[k] = 1; if (x[1].slice(0, 7) !== month) return; if (x[1] > today) { future++; return; }
+        if (!(x[4] || x[5])) return; sh.rows++; sh.days[x[1]] = 1; sh.am += x[4]; sh.pm += x[5]; var p = x[2] || '?'; sh.plates[p] = (sh.plates[p] || 0) + 1; });
+    });
+    car.drivers = Object.keys(car.drivers).length; sh.days = Object.keys(sh.days).length;
+    return { car: car, shuttle: sh, future: future };
+  }
+  async function loadSec(month) {
+    var today = todayPP(), errors = [], out = { month: month, errors: errors, today: today, data: null, buckets: 0, cached: 0 };
+    if (!/^\d{4}-\d{2}$/.test(month || '') || month + '-01' > today) return out;
+    var man;
+    try { man = dataOf(await jget(SEC + '?action=smartManifest&tool=commute')); } catch (e) { errors.push('SEC 通勤交通：' + (e.message || e)); return out; }
+    var hs = (man && man.hashes) || {}, ks = Object.keys(hs).filter(function (k) { return k === 'm:' + month || k.indexOf('m:' + month + '~') === 0; }).sort(), slims = [];
+    out.buckets = ks.length; out.updatedAt = man && man.updatedAt;
+    if (!ks.length) return out;
+    var ls = null; try { ls = g.localStorage; } catch (e) { ls = null; }
+    await pool(ks.map(function (k) { return function () {
+      var ck = 'vrt_sec_slim_v1|' + k + '|' + hs[k];
+      if (ls) { try { var c = JSON.parse(ls.getItem(ck) || 'null'); if (c && c.car) { slims.push(c); out.cached++; return Promise.resolve(); } } catch (e) { } }
+      return bucket('commute', k, SEC).then(function (rs) { var s = secSlim(rs); slims.push(s);
+        if (ls) { try { Object.keys(ls).filter(function (x) { return x.indexOf('vrt_sec_slim_v1|' + k + '|') === 0; }).forEach(function (x) { ls.removeItem(x); }); ls.setItem(ck, JSON.stringify(s)); } catch (e) { } } })
+        .catch(function (e) { errors.push('SEC ' + k + '：' + (e.message || e)); });
+    }; }), 3);
+    if (slims.length) out.data = aggSec(slims, month, today);
+    if (slims.length < ks.length) out.partial = true;
+    return out;
+  }
+
+  /* ── 期初在製品（WIP）推算：PROD 裁剪減車縫，只讀 ──
+     月初 WIP ≈ 前 N 個月內有裁剪的每張 PO：Σ max(0, 累計裁剪 − 累計車縫產出)。PO 用大寫去空白比對，
+     車縫 PO 對不到時用最長的裁剪 PO 前綴（例 672501 → 6725）。SAMPLE 單、Summary／週報列不算。
+     窗口外更早裁的布、裁剪損耗都不在內，所以是「推算」，不是盤點數。 */
+  function poKey(v) { return String(v == null ? '' : v).toUpperCase().replace(/\s+/g, ''); }
+  function wipCalc(cutRows, sewRows, before) {
+    var cut = {}, sew = {}, cutN = 0, sewN = 0, sample = 0;
+    uniq(cutRows, function (r) { return r.id; }).forEach(function (r) { var d = day(r.date); if (!d || d >= before || !cutDaily(r)) return; var p = poKey(r.po); if (!p) return; if (/SAMPLE/.test(p)) { sample++; return; } cut[p] = (cut[p] || 0) + (num(r.pieces) || 0); cutN++; });
+    var cps = Object.keys(cut).sort(function (a, b) { return b.length - a.length; }), unmatched = 0, unmatchedQ = 0;
+    uniq(sewRows, function (r) { return r.id; }).forEach(function (r) { var d = day(r.date); if (!d || d >= before) return; var q = num(r.pieces) || 0; if (!(q > 0) || /^(Weekly Report|Monthly Summary|Summary)$/.test(String(r.lineNo || '')) || r.src === 'summary') return;
+      var p = poKey(r.po); if (!p || /SAMPLE/.test(p)) return;
+      if (!cut[p]) { var hit = null; for (var i = 0; i < cps.length; i++) { if (cps[i].length >= 4 && p.indexOf(cps[i]) === 0) { hit = cps[i]; break; } } if (!hit) { unmatched++; unmatchedQ += q; return; } p = hit; }
+      sew[p] = (sew[p] || 0) + q; sewN++; });
+    var w = 0, open = 0, over = 0;
+    Object.keys(cut).forEach(function (p) { var x = cut[p] - (sew[p] || 0); if (x > 0) { w += x; open++; } else if (x < 0) over++; });
+    return { q: w, pos: Object.keys(cut).length, open: open, over: over, cutN: cutN, sewN: sewN, unmatched: unmatched, unmatchedQ: unmatchedQ, sample: sample };
+  }
+  async function loadWip(month, back) {
+    var errors = [], out = { month: month, errors: errors, months: [], missing: [] }; back = back || 4;
+    if (!/^\d{4}-\d{2}$/.test(month || '')) return out;
+    var ms = []; for (var i = back; i >= 1; i--) ms.push(addMonth(month, -i)); out.months = ms;
+    var cutR = [], sewR = [], tasks = [];
+    ms.forEach(function (m) {
+      tasks.push(function () { return bucket('cutting', 'm:' + m).then(function (rs) { if (rs) cutR = cutR.concat(rs); else out.missing.push('裁剪 ' + m); }).catch(function (e) { errors.push('裁剪 ' + m + '：' + (e.message || e)); }); });
+      tasks.push(function () { return bucket('sewing', 'm:' + m).then(function (rs) { if (rs) sewR = sewR.concat(rs); else out.missing.push('車縫 ' + m); }).catch(function (e) { errors.push('車縫 ' + m + '：' + (e.message || e)); }); });
+    });
+    await pool(tasks, 4);
+    if (!errors.length && cutR.length) out.wip = wipCalc(cutR, sewR, month + '-01');
+    return out;
+  }
+
+  g.VRTDETAIL = { load: load, loadProd: loadProd, loadHra: loadHra, loadFuel: loadFuel, loadEhs: loadEhs, loadSec: loadSec, loadWip: loadWip, _agg: { aggWaste: aggWaste, secSlim: secSlim, aggSec: aggSec, wipCalc: wipCalc, vehicleKind: vehicleKind, aggFuel: aggFuel, hoursOf: hoursOf, purchaseLines: purchaseLines, aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
