@@ -7,7 +7,9 @@
    規則：沒有資料就是「沒有」（null），不當 0；登記不齊的月份不拿來當歷史基準；同一列從不同 Excel 版本重複匯入只算一次；
    日期在今天之後的紀錄不算實績。
    v1.1（2026-12-11）加 loadProd：VRT PROD 雲端（smartBucket，只用 GET 讀）——排單車縫量、車縫產出、裁剪、Final QC 退修、
-   成品入庫／出庫（FG）、換針、換零件、零件採購金額。沒有的月份回 null，不當 0。 */
+   成品入庫／出庫（FG）、換針、換零件、零件採購金額。沒有的月份回 null，不當 0。
+   v1.2（2026-12-11）加 loadFuel：GA-EXP 燃油管理（GET mobilityRead module=fuel，只讀）——發電機、叉車、司機車輛每月耗油公升與發電機運轉時數。
+   運輸模組帶進來的列（備註 Transport:）不算；同一筆只算一次；今天之後的不算；沒有紀錄的月份回 null。 */
 (function (g) {
   'use strict';
   if (g.VRTDETAIL) return;
@@ -220,5 +222,37 @@
   }
   function addMonth(m, d) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + d, x = new Date(Date.UTC(y, mo, 1)); return x.toISOString().slice(0, 7); }
 
-  g.VRTDETAIL = { load: load, loadProd: loadProd, loadHra: loadHra, _agg: { purchaseLines: purchaseLines, aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
+
+  /* ── GA-EXP 燃油管理（發電機／叉車／司機車輛）── */
+  function hoursOf(v) {
+    var t = String(v == null ? '' : v).trim(), m = t.match(/^(\d+):([0-5]\d)(?::([0-5]\d))?$/);
+    if (m) return +m[1] + (+m[2]) / 60 + (m[3] ? +m[3] / 3600 : 0);
+    var n = num(t); return n != null && n >= 0 ? n : null;
+  }
+  function aggFuel(records, months, today) {
+    var want = {}, out = {}, seen = {}, future = 0, transport = 0;
+    months.forEach(function (m) { want[m] = 1; });
+    (records || []).forEach(function (r) {
+      if (!r || r.deleted || r._deleted || !/^\d{4}-\d{2}-\d{2}$/.test(r.date || '')) return;
+      var cat = r.cat; if (cat !== 'generator' && cat !== 'forklift' && cat !== 'driver') return;
+      if (/^Transport:/i.test(r.remarks || '')) { transport++; return; }
+      var l = num(r.liters); if (!(l > 0)) return;
+      var id = r.id || [cat, r.date, r.machine || r.forklift || r.plate || '', l].join('|'); if (seen[id]) return; seen[id] = 1;
+      if (r.date > today) { future++; return; }
+      var m = r.date.slice(0, 7); if (!want[m]) return;
+      var o = out[m] || (out[m] = { gen: null, fork: null, drv: null }), k = cat === 'generator' ? 'gen' : cat === 'forklift' ? 'fork' : 'drv';
+      var x = o[k] || (o[k] = { q: 0, n: 0, h: 0, hn: 0 });
+      x.q += l; x.n++;
+      if (k === 'gen') { var h = hoursOf(r.hours); if (h != null && h > 0) { x.h += h; x.hn++; } }
+    });
+    return { months: out, future: future, transport: transport };
+  }
+  async function loadFuel(months) {
+    var today = todayPP(), errors = [], recs = [];
+    try { var d = dataOf(await jget(GAEXP + '?action=mobilityRead&module=fuel&lite=1')); recs = Array.isArray(d.records) ? d.records : []; }
+    catch (e) { errors.push('GA-EXP 燃油：' + (e.message || e)); }
+    var a = aggFuel(recs, months, today);
+    return { months: a.months, future: a.future, transport: a.transport, total: recs.length, errors: errors, today: today };
+  }
+  g.VRTDETAIL = { load: load, loadProd: loadProd, loadHra: loadHra, loadFuel: loadFuel, _agg: { aggFuel: aggFuel, hoursOf: hoursOf, purchaseLines: purchaseLines, aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
