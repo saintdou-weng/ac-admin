@@ -118,6 +118,7 @@ function fuelAuto(k){const d=FLIVE[k],out={};if(!d||!fuelLive)return out;const [
   const bp=dieselPriceBy(use[0]);if(bp){out.hp=bp.p;t+='；單價用 '+bp.d+' 柴油進油單價 '+usd(bp.p)+'／L'}notes.push(t)}
  if(skip.length)notes.push(skip.join('、')+' 沒有'+name+'加油紀錄，未當基準'+(f==='gen'?'（停電少的月份也可能真的沒加）':'')+'');
  const cur=fx(mon,f),cp=dieselPriceBy(mon);
+ if(cp&&(!out.hp||cp.d>(dieselPriceBy(use[0]||mon)||{d:''}).d)){out.p=cp.p;notes.push('當月預算單價用 '+cp.d+' 最新進油單價 '+usd(cp.p)+'／L')}
  if(cur){const h=f==='gen'&&cur.hn>0?'，運轉 '+(Math.round(cur.h*10)/10)+' 小時':'';
   if(isCur)notes.push('本月至 '+fuelLive.today.slice(5).replace('-','/')+' 已加 '+fmt(cur.q)+' L（'+cur.n+' 次'+h+'），未滿月');
   else{out.aq=Math.round(cur.q*100)/100;if(cp){out.ap=cp.p;out.aa=Math.round(cur.q*cp.p*100)/100}notes.push('本月實際 '+fmt(cur.q)+' L（'+cur.n+' 次'+h+'）'+(out.hq?'，比基準月均'+(cur.q>=out.hq?'多 ':'少 ')+fmt(Math.round(Math.abs(cur.q-out.hq)))+' L（'+Math.round((cur.q-out.hq)/out.hq*100)+'%）':'')+(cp?'；金額用 '+cp.d+' 進油單價估':'；沒有進油單價，金額不估'))}}
