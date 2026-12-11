@@ -140,7 +140,7 @@
     var out = { months: {}, errors: errors, today: today, fgRead: [] }, tasks = [];
     function err(t) { return function (e) { errors.push(t + '：' + (e.message || e)); }; }
     months.forEach(function (m) {
-      var o = out.months[m] = { plan: null, sew: null, cut: null, qc: null, needle: null, part: null, buy: null, fgIn: null, fgOut: null };
+      var o = out.months[m] = { plan: null, sew: null, cut: null, qc: null, needle: null, part: null, buy: null, fgIn: null, fgOut: null, fgOpen: null };
       tasks.push(function () { return bucket('prodplan', 'm:' + m).then(function (rs) { if (!rs) return; var a = rs.filter(function (r) { return r && !r.deleted && String(r.month || '').slice(0, 7) === m; }); if (a.length) o.plan = { q: a.reduce(function (s, r) { return s + (num(r.sewingQty) || num(r.orderQty) || 0); }, 0), n: a.length }; }).catch(err('排單 ' + m)); });
       tasks.push(function () { return bucket('sewing', 'm:' + m).then(function (rs) { if (!rs) return; var fut = 0, last = ''; var a = uniq(rs, function (r) { return r.id; }).filter(function (r) { var d = day(r.date); if (!d || d.slice(0, 7) !== m) return false; if (d > today) { fut++; return false; } if (d > last) last = d; return true; });
         if (!a.length) return; var days = {}; a.forEach(function (r) { days[r.date] = 1; });
@@ -164,7 +164,19 @@
         var shipped = {}; rows.forEach(function (r) { if (day(r.shipmentDate)) shipped[fk(r, false)] = 1; });
         rows = rows.filter(function (r) { return day(r.shipmentDate) || !shipped[fk(r, false)]; });
         out.fgDup = n0 - rows.length;
-        months.forEach(function (m) { var o = out.months[m], inn = 0, ni = 0, sh = 0, ns = 0; rows.forEach(function (r) { var p = num(r.pcs) || 0, rd = day(r.receiveDate), sd = day(r.shipmentDate); if (rd && rd.slice(0, 7) === m && rd <= today) { inn += p; ni++; } if (sd && sd.slice(0, 7) === m && sd <= today) { sh += p; ns++; } }); if (ni) o.fgIn = { q: inn, n: ni }; if (ns) o.fgOut = { q: sh, n: ns }; });
+        /* 同 FG 頁 isInbound：有自編單號／成衣類別／金額的才是入庫單；月初庫存報表（Monthly FG Stock Report as of …）
+           沒有收貨日，匯入時被補成匯入當天 → 那是庫存快照，不是入庫，改當「期初成品」 */
+        var isIn = function (r) { return !!(r.orderNo || r.garmentType || Number(r.amount) > 0); };
+        var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+        var asOf = function (src) { var x = String(src || '').match(/as of\s+([A-Za-z]{3})[a-z]*[-\s.\/]+(\d{1,2})[-\s.,\/]+(\d{4})/i); if (!x || !MON[x[1].toLowerCase()]) return ''; var mm = MON[x[1].toLowerCase()], dd = +x[2]; return x[3] + '-' + (mm < 10 ? '0' : '') + mm + '-' + (dd < 10 ? '0' : '') + dd; };
+        var snaps = {}; out.fgStockRows = 0;
+        rows.forEach(function (r) { if (isIn(r) || day(r.shipmentDate)) return; var a = asOf(r.src); if (!a) return; out.fgStockRows++; var msg = String(r.src).split('›')[0].trim(), imp = String(r.importedAt || r.receiveDate || '').slice(0, 10);
+          var s = snaps[msg] || (snaps[msg] = { asOf: a, imports: {} }); var b = s.imports[imp] || (s.imports[imp] = { q: 0, n: 0 }); b.q += num(r.pcs) || 0; b.n++; });
+        /* 每份報表只取最後一次匯入，避免同一份報表匯入兩次 */
+        var opening = {}; Object.keys(snaps).forEach(function (k) { var s = snaps[k], last = Object.keys(s.imports).sort().pop(), b = s.imports[last]; var d = s.asOf, m = d.slice(0, 7);
+          if (+d.slice(8) > 3) { var dt = new Date(d + 'T00:00:00Z'); if (dt.getUTCDate() >= 28) { var nx = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1)); if ((nx - dt) / 864e5 <= 1) m = nx.toISOString().slice(0, 7); else return; } else return; }
+          var o = opening[m] || (opening[m] = { q: 0, n: 0, asOf: d, reports: 0 }); o.q += b.q; o.n += b.n; o.reports++; });
+        months.forEach(function (m) { var o = out.months[m], inn = 0, ni = 0, sh = 0, ns = 0; rows.forEach(function (r) { var p = num(r.pcs) || 0, rd = day(r.receiveDate), sd = day(r.shipmentDate); if (isIn(r) && rd && rd.slice(0, 7) === m && rd <= today) { inn += p; ni++; } if (sd && sd.slice(0, 7) === m && sd <= today) { sh += p; ns++; } }); if (ni) o.fgIn = { q: inn, n: ni }; if (ns) o.fgOut = { q: sh, n: ns }; if (opening[m]) o.fgOpen = opening[m]; });
       } catch (e) { errors.push('成品 FG：' + (e.message || e)); }
     });
     await pool(tasks, 4);

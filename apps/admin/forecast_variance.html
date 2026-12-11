@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智能推算與差異分析 | VRT</title><script src="../../shared/gate.js"></script><script src="../../config.js"></script><script src="../../shared/vrt-budget-data.js"></script><script src="../../shared/vrt-detail-actuals.js"></script>
+<title>智能推算與差異分析 | VRT</title><script src="../../shared/gate.js"></script><script src="../../config.js"></script><script src="../../shared/vrt-budget-data.js"></script><script src="../../shared/vrt-detail-actuals.js?v=20261211c"></script>
 <style>
 :root{color-scheme:light dark;}:root[data-theme="light"]{color-scheme:light}:root{--bg:#f1f5f9;--card:#fff;--ink:#17283b;--mut:#475569;--line:#cbd5e1;--acc:#075985}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111827;--card:#1e293b;--ink:#f8fafc;--mut:#cbd5e1;--line:#475569;--acc:#7dd3fc}}
@@ -104,7 +104,7 @@ function prodAuto(k){const d=PLIVE[k],out={};if(!d||!prodLive)return out;const [
  else if(prodLive.months[mon])notes.push('本月 PROD 尚無紀錄（待更新，不當 0）');
  if(k==='defects'){const q=prodLive.months[mon]&&prodLive.months[mon].qc;if(q&&q.rate!=null)notes.push('Final QC 檢驗 '+fmt(q.ins)+' 件，退修率 '+q.rate.toFixed(2)+'%')}
  if(k==='parts'){const b=prodLive.months[mon]&&prodLive.months[mon].buy;if(b)notes.push('零件採購 '+b.n+' 筆'+(b.missing?'（'+b.missing+' 筆沒有金額，未計入）':'')+'；不同料號數量不合併')}
- if(k==='fg'){notes.push('FG 成品入庫件數（依入庫日'+(prodLive.fgDup?'；重複匯入 '+fmt(prodLive.fgDup)+' 筆已略過':'')+'）');const fi=pv(mon,'fgIn','q'),sw=pv(mon,'sew','q');if(fi!=null&&sw&&fi>sw*1.5)notes.push('本月入庫是車縫產出的 '+(fi/sw).toFixed(1)+' 倍，可能含庫存表重複匯入，請在 FG 頁核對')}
+ if(k==='fg'){notes.push('FG 入庫單件數（依入庫日，和 FG 頁一樣只算有自編單號／類別／金額的入庫單'+(prodLive.fgStockRows?'；月初庫存報表 '+fmt(prodLive.fgStockRows)+' 列是庫存快照，不算入庫，改填 WIP 區的期初成品':'')+(prodLive.fgDup?'；重複匯入 '+fmt(prodLive.fgDup)+' 筆已略過':'')+'）');const fi=pv(mon,'fgIn','q'),sw=pv(mon,'sew','q');if(fi!=null&&sw&&fi>sw*1.5)notes.push('本月入庫是車縫產出的 '+(fi/sw).toFixed(1)+' 倍，可能含庫存表重複匯入，請在 FG 頁核對')}
  liveNote[k]=[liveNote[k],notes.join('；')].filter(Boolean).join('；');return out}
 let hraLive=null,hraBusy=0;
 function hp_(m){return hraLive&&hraLive.months[m]&&hraLive.months[m].pay}
@@ -132,9 +132,9 @@ async function prodFill(){if(!window.VRTDETAIL||!VRTDETAIL.loadProd)return;const
   if(o.sew){msg.push((isCur?'車縫至 '+o.sew.last.slice(5).replace('-','/')+' 已產出 ':'車縫實際產出 ')+fmt(o.sew.q)+' 件（'+o.sew.days+' 天）'+(plan?'，為排單的 '+Math.round(o.sew.q/plan*100)+'%':''));if(o.sew.future)msg.push('車縫有 '+o.sew.future+' 筆日期在今天之後，未計入')}else msg.push('車縫 '+mon+' 尚無日報');
   if(r.errors.length)msg.push('讀取失敗：'+r.errors.join('、'));
   $('prodSource').textContent='PROD 生產實績（只讀）：'+msg.join('；')+'。手動輸入優先。';
-  autoFlow={cut:pv(mon,'cut','q'),out:pv(mon,'sew','q'),fin:pv(mon,'fgIn','q'),ship:pv(mon,'fgOut','q')};
+  const fo=prodLive.months[mon]&&prodLive.months[mon].fgOpen;autoFlow={f0:fo?fo.q:null,cut:pv(mon,'cut','q'),out:pv(mon,'sew','q'),fin:pv(mon,'fgIn','q'),ship:pv(mon,'fgOut','q')};
   const fl=[['cut','裁剪'],['out','車縫產出'],['fin','成品入庫'],['ship','成品出貨']].map(([k,n])=>n+' '+(autoFlow[k]==null?'無紀錄':fmt(autoFlow[k])));
-  $('flowSource').textContent='自動帶入（PROD 只讀'+(isCur?'，本月至今':'')+'）：'+fl.join('、')+'。期初 WIP、期初成品與調整需 ERP 或盤點數，未自動填。自己輸入的數字優先。'}
+  $('flowSource').textContent='自動帶入（PROD 只讀'+(isCur?'，本月至今':'')+'）：'+(fo?'期初成品 '+fmt(fo.q)+'（FG 月初庫存報表 '+fo.asOf+'）、':'')+fl.join('、')+'。'+(fo?'':'本月沒有月初庫存報表，期初成品未自動填；')+'期初 WIP 與調整需 ERP 或盤點數。成品出貨要 FG 有登記出貨日才會有數。自己輸入的數字優先。'}
  catch(e){if(my===prodBusy)$('prodSource').textContent='PROD 生產實績讀取失敗：'+(e.message||e)}
  finally{if(my===prodBusy){renderUnits();renderFlow()}}}
 function unitCalc(k,t){const o=unitValues(k),v=f=>vals(o[f]),h=v('hq'),f=factor(t),q=v('q')??(h==null||f==null?null:h*f),price=v('p')??v('hp'),p=q!=null&&price!=null?q*price:v('pa')??(v('ha')!=null&&f!=null?v('ha')*f:null),aq=v('aq'),ap=v('ap'),a=v('aa')??(aq==null||ap==null?null:aq*ap),diff=a==null||p==null?null:a-p;return [q,p,a,diff,aq==null||q==null?null:aq-q,ap==null||price==null?null:ap-price]}
