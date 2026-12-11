@@ -109,7 +109,8 @@ function prodAuto(k){const d=PLIVE[k],out={};if(!d||!prodLive)return out;const [
 let fuelLive=null,fuelBusy=0;
 const FLIVE={gen_fuel:['gen','發電機'],fork_fuel:['fork','叉車']};
 function fx(m,k){const o=fuelLive&&fuelLive.months[m];return o&&o[k]?o[k]:null}
-function dieselPriceBy(m){const end=m+'-31';const r=dieselRows.filter(x=>x.date<=end&&vals(x.price)!=null&&Number(x.price)>0).sort((a,b)=>a.date.localeCompare(b.date)).pop();return r?{p:Number(r.price),d:r.date}:null}
+function dieselUnit(x){const p=vals(x.price);if(p!=null&&Number(p)>0)return Number(p);const a=vals(x.amount),l=Number(x.liters);return a!=null&&Number(a)>0&&l>0?Number(a)/l:null}
+function dieselPriceBy(m){const end=m+'-31';const r=dieselRows.filter(x=>x.date<=end&&dieselUnit(x)!=null).sort((a,b)=>a.date.localeCompare(b.date)).pop();return r?{p:Math.round(dieselUnit(r)*10000)/10000,d:r.date}:null}
 function fuelAuto(k){const d=FLIVE[k],out={};if(!d||!fuelLive)return out;const [f,name]=d,mon=$('month').value,isCur=mon===fuelLive.today.slice(0,7),notes=[];
  const use=chosen.filter(m=>fx(m,f)),skip=chosen.filter(m=>!fx(m,f));
  if(use.length){out.hq=Math.round(avg(use.map(m=>fx(m,f).q))*100)/100;let t='GA-EXP 燃油紀錄基準月月均 '+fmt(out.hq)+' L（'+use.join('、')+'）';
