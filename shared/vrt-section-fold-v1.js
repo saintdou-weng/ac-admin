@@ -4,7 +4,7 @@
 'use strict';
 if(window.VRTSectionFold)return;
 const D=document, KEY='vrt_section_fold_v1:', SEL='[data-vrt-fold],.kpis,.stats,.tbl-wrap,.table-wrap,.chart-grid,.charts,.module-grid,.emp-cards';
-const scope=()=>D.querySelector('#ga-content')||D.querySelector('#page')||D.querySelector('main')||D.querySelector('#main');
+const scope=()=>D.querySelector('#ga-content')||D.querySelector('#page')||D.querySelector('main')||D.querySelector('#main')||(/^\/vrt-prod\//i.test(location.pathname)?D.body:null);
 const excluded='form,dialog,[role=dialog],#drawer,#modal,.drawer,.modal,nav,.rail,.sidebar,.toolbar,.filters,.emp-multi,[data-vrt-no-fold],details';
 function read(k){try{return localStorage.getItem(KEY+k)==='1'}catch(_){return false}}
 function save(k,v){try{localStorage.setItem(KEY+k,v?'1':'0')}catch(_){}}
@@ -18,9 +18,9 @@ function set(el,btn,key,closed){
 }
 let seq=0,queued=false,observer,root;
 function scan(){queued=false;const host=scope();if(!host)return;if(root!==host){observer?.disconnect();root=host;observer?.observe(root,{childList:true,subtree:true});}
- const seen={};const candidates=[...host.querySelectorAll(SEL)].filter(el=>!el.closest(excluded)&&!el.matches('button,a,input,select,textarea')&&!el.closest('[hidden]')&&!el.parentElement.closest(SEL)&&!el.querySelector('input:not([type=checkbox]),textarea,select,[contenteditable=true]'));
+ const seen={};const candidates=[...host.querySelectorAll(SEL)].filter(el=>!el.closest(excluded)&&!el.matches('button,a,input,select,textarea')&&!el.parentElement.closest(SEL)&&!el.querySelector('input:not([type=checkbox]),textarea,select,[contenteditable=true]'));
  for(const el of candidates){
-  const t=kind(el),i=seen[t]=(seen[t]||0)+1;const explicit=el.dataset.vrtFold||(!/^vrt-fold-/.test(el.id)?el.id:'');const key=route()+'|'+(explicit||t+':'+i);
+  const t=kind(el),ancestor=el.parentElement.closest('[id]:not([id^=vrt-fold-])'),zone=ancestor?.id||'root',bucket=zone+':'+t,i=seen[bucket]=(seen[bucket]||0)+1;const explicit=el.dataset.vrtFold||(!/^vrt-fold-/.test(el.id)?el.id:'');const key=route()+'|'+(explicit||bucket+':'+i);
   let btn=el.previousElementSibling;if(!btn?.matches('[data-vrt-fold-toggle]')){btn=D.createElement('button');btn.type='button';btn.className='vrt-fold-toggle';btn.dataset.vrtFoldToggle='1';el.before(btn)}
   btn.onclick=e=>{e.stopPropagation();const next=btn.getAttribute('aria-expanded')==='true';save(key,next);set(el,btn,key,next)};
   const closed=read(key);if(btn.dataset.vrtFoldKey!==key||btn.getAttribute('aria-expanded')!==String(!closed)||!btn.textContent.includes(name(el)))set(el,btn,key,closed);
