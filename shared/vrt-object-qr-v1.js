@@ -1,0 +1,14 @@
+/* VRT object QR: local generation, only stable object identity, no business data in QR. */
+(function(g,d){'use strict';if(g.VRTObjectQR)return;
+const types=new Set(['asset','purchase-item','machine','equipment','style','fabric','accessory','parts','employee','cctv','fire','medicine','facility','gate-pass','category']);
+const valid=v=>typeof v==='string'&&v.length>0&&v.length<=180&&!/[\x00-\x1f\x7f]/.test(v);
+function token(kind,id){id=String(id??'');if(!types.has(kind)||!valid(id))throw Error('Invalid QR identity');return encodeURIComponent(kind)+'|'+encodeURIComponent(id)}
+function parse(s){try{const a=String(s).split('|');if(a.length!==2)return null;const kind=decodeURIComponent(a[0]),id=decodeURIComponent(a[1]);return types.has(kind)&&valid(id)?{kind,id}:null}catch(_){return null}}
+function exact(rows,id,key=x=>x.key){const matches=rows.filter(r=>String(key(r)??'')===String(id));return matches.length===1?matches[0]:null}
+function url(kind,id,base=location.origin+location.pathname){const u=new URL(base);if(u.origin!==location.origin)throw Error('Invalid QR origin');u.search='';u.hash='qr='+token(kind,id);return u.href}
+let pending;
+function load(){if(typeof g.qrcode==='function')return Promise.resolve();if(!pending)pending=new Promise((res,rej)=>{const s=d.createElement('script');s.src='https://saintdou-weng.github.io/ac-ga-exp/shared/qrcode.min.js';s.onload=()=>typeof g.qrcode==='function'?res():rej(Error('QR library unavailable'));s.onerror=()=>rej(Error('QR library unavailable'));d.head.appendChild(s)}).catch(e=>{pending=null;throw e});return pending}
+async function show(link,id){const u=new URL(link);if(u.origin!==location.origin||!/^https:$/.test(u.protocol))throw Error('Invalid QR link');await load();const q=g.qrcode(0,'M');q.addData(unescape(encodeURIComponent(u.href)));q.make();const src=q.createDataURL(6,24);
+const ov=d.createElement('dialog');ov.style.cssText='width:min(360px,90vw);max-width:90vw;border:1px solid #94a3b8;border-radius:14px;padding:16px;text-align:center;background:#fff;color:#17233b';const title=d.createElement('strong');title.textContent=String(id);const img=d.createElement('img');img.src=src;img.alt='QR '+id;img.style.cssText='display:block;width:min(240px,75vw);height:auto;margin:12px auto;image-rendering:pixelated';const a=d.createElement('a');a.href=src;a.download='VRT-QR-'+String(id).replace(/[^a-z0-9_-]/gi,'_')+'.gif';a.textContent='下載 / Download QR';a.style.cssText='display:block;margin:8px';const b=d.createElement('button');b.type='button';b.textContent='關閉 / Close';b.onclick=()=>ov.close();ov.append(title,img,a,b);ov.addEventListener('close',()=>ov.remove(),{once:true});d.body.appendChild(ov);ov.showModal()}
+g.VRTObjectQR={token,parse,exact,url,show};
+})(window,document);
