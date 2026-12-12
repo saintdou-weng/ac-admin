@@ -73,7 +73,7 @@ function toggle(b){
  if(wide()){off=!off;try{localStorage.setItem(K,off?'1':'0');}catch(x){}apply();return;}
  if(GA){b.__vs=1;try{b.click();}finally{b.__vs=0;}return;}
  var s=side();setOpen(!(s&&CFG.isOpen(s)));}
-D.addEventListener('pointerdown',function(e){if(e.button>0)return;var b=e.target.closest&&e.target.closest(CFG.btn);if(!b)return;if(GA&&!wide())return;supp=Date.now()+800;toggle(b);},true);
+D.addEventListener('pointerdown',function(e){if(e.button>0)return;var b=e.target.closest&&e.target.closest(CFG.btn);if(!b)return;if(!wide()&&(GA||P.indexOf('/psjerp/')===0))return;supp=Date.now()+800;toggle(b);},true);
 D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(CFG.btn);
  if(b){if(GA&&!wide())return;if(b.__vs)return;e.preventDefault();e.stopImmediatePropagation();
   if(Date.now()<supp){supp=0;return;}   /* 已在按下時處理過 */
