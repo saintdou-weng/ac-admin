@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智能推算與差異分析 | VRT</title><script src="../../shared/gate.js"></script><script src="../../config.js"></script><script src="../../shared/vrt-budget-data.js"></script><script src="../../shared/vrt-detail-actuals.js?v=20261211f"></script>
+<title>智能推算與差異分析 | VRT</title><script src="../../shared/gate.js"></script><script src="../../config.js"></script><script src="../../shared/vrt-budget-data.js"></script><script src="../../shared/vrt-detail-actuals.js?v=20261212a"></script>
 <style>
 :root{color-scheme:light dark;}:root[data-theme="light"]{color-scheme:light}:root{--bg:#f1f5f9;--card:#fff;--ink:#17283b;--mut:#475569;--line:#cbd5e1;--acc:#075985}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111827;--card:#1e293b;--ink:#f8fafc;--mut:#cbd5e1;--line:#475569;--acc:#7dd3fc}}
@@ -141,7 +141,17 @@ async function fuelFill(){if(!window.VRTDETAIL||!VRTDETAIL.loadFuel)return;const
  finally{if(my===fuelBusy){renderUnits();render()}}}
 let hraLive=null,hraBusy=0;
 function hp_(m){return hraLive&&hraLive.months[m]&&hraLive.months[m].pay}
-function hraAuto(k){const out={};if(!hraLive||(k!=='ot'&&k!=='bonus'))return out;const mon=$('month').value,notes=[],use=chosen.filter(m=>hp_(m)),skip=chosen.filter(m=>!hp_(m)),cur=hp_(mon);
+function hraAuto(k){const out={};if(!hraLive||!['ot','bonus','join','resign','nssf'].includes(k))return out;const mon=$('month').value,notes=[],use=chosen.filter(m=>hp_(m)),skip=chosen.filter(m=>!hp_(m)),cur=hp_(mon);
+ if(k!=='ot'&&k!=='bonus'){const pm=m=>{const d=new Date(m+'-15');d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)};
+  const val=m=>{const p=hp_(m);if(!p)return null;if(k==='join')return p.joinKnown?p.joinN:null;if(k==='nssf')return p.nssfN;const q=hp_(pm(m));if(!q||!q.ids||!p.ids)return null;const now=new Set(p.ids);return q.ids.filter(i=>!now.has(i)).length};
+  const lab={join:'薪資表上到職日在當月的人',resign:'上個月有領薪、這個月薪資表沒有的人',nssf:'薪資表有扣 NSSF 的人'}[k];
+  const u=chosen.filter(m=>val(m)!=null),sk=chosen.filter(m=>val(m)==null);
+  if(u.length){out.hq=Math.round(avg(u.map(val))*10)/10;notes.push('HRA-PAY 基準月月均 '+fmt(out.hq)+' 人（'+u.join('、')+'；算法：'+lab+'）')}
+  if(sk.length)notes.push(sk.join('、')+(k==='resign'?' 缺本月或上月薪資表':' 沒有薪資表')+'，未當基準');
+  const c=val(mon);if(c!=null){out.aq=c;notes.push(mon+' 薪資表 '+fmt(c)+' 人')}else notes.push(mon+' 薪資表還沒上傳（待更新，不當 0）');
+  if(k==='resign')notes.push('這是推算：整月請假或留職停薪的人也會被算進去，正式離職數以人事名單為準');
+  if(k==='join')notes.push('月底才到職、下個月才進薪資表的人不在內');
+  liveNote[k]=[liveNote[k],notes.join('；')].filter(Boolean).join('；');return out}
  if(k==='ot'){const sp=m=>hraLive.months[m]&&hraLive.months[m].special,tot=m=>hp_(m).ot+(sp(m)?sp(m).a:0),noSp=use.filter(m=>!sp(m));
   if(use.length){out.ha=Math.round(avg(use.map(tot))*100)/100;notes.push('HRA-PAY 基準月加班費月均 '+usd(out.ha)+'（'+use.join('、')+'；薪資表加班／假日／夜班 '+usd(avg(use.map(m=>hp_(m).ot)))+' ＋ 另發現金的特別加班 '+usd(avg(use.map(m=>sp(m)?sp(m).a:0)))+'；兩張表不重疊；薪資表沒有時數，用金額比）');if(noSp.length)notes.push(noSp.join('、')+' 沒有特別加班表，當 0 計')}
   if(cur){const c=tot(mon),cs=sp(mon);out.aa=Math.round(c*100)/100;notes.push('本月加班費 '+usd(out.aa)+'（薪資表 '+usd(cur.ot)+'，'+cur.otN+' 人；DL '+usd(cur.otBy.DL)+'、IDL '+usd(cur.otBy.IDL)+'、OFF '+usd(cur.otBy.OFF)+(cs?'；特別加班 '+usd(cs.a)+'，'+fmt(cs.h)+' 小時':'；沒有特別加班表')+'）'+(out.ha?'，比基準月均'+(c>=out.ha?'多 ':'少 ')+usd(Math.abs(c-out.ha))+'（'+Math.round((c-out.ha)/out.ha*100)+'%）':''))}
@@ -154,8 +164,8 @@ function hraAuto(k){const out={};if(!hraLive||(k!=='ot'&&k!=='bonus'))return out
  liveNote[k]=[liveNote[k],notes.join('；')].filter(Boolean).join('；');return out}
 function todayPP_(){return new Date(Date.now()+7*36e5).toISOString().slice(0,10)}
 async function hraFill(){if(!window.VRTDETAIL||!VRTDETAIL.loadHra)return;const my=++hraBusy,mon=$('month').value;$('hraSource').textContent='正在讀取 HRA-PAY 薪資雲端的加班與獎金合計…';
- try{const r=await VRTDETAIL.loadHra([...new Set([...chosen,mon])]);if(my!==hraBusy||mon!==$('month').value)return;hraLive=r;const got=Object.keys(r.months).filter(m=>r.months[m].pay).sort();
-  $('hraSource').textContent='HRA-PAY 加班與獎金（只讀，只取合計）：'+(got.length?'已讀 '+got.join('、')+' 的薪資表':'選的月份都沒有薪資表')+(r.errors.length?'；讀取失敗：'+r.errors.join('、'):'')+'。手動輸入優先。'}
+ try{const pm1=m=>{const d=new Date(m+'-15');d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)};const r=await VRTDETAIL.loadHra([...new Set([...chosen,mon].flatMap(m=>[m,pm1(m)]))]);if(my!==hraBusy||mon!==$('month').value)return;hraLive=r;const got=Object.keys(r.months).filter(m=>r.months[m].pay).sort();
+  $('hraSource').textContent='HRA-PAY 加班、獎金、入離職與 NSSF 人數（只讀，只取合計）：'+(got.length?'已讀 '+got.join('、')+' 的薪資表':'選的月份都沒有薪資表')+(r.errors.length?'；讀取失敗：'+r.errors.join('、'):'')+'。手動輸入優先。'}
  catch(e){if(my===hraBusy)$('hraSource').textContent='HRA-PAY 加班與獎金讀取失敗：'+(e.message||e)}
  finally{if(my===hraBusy){renderUnits();render()}}}
 function ehsAuto(k){const out={};if(k!=='waste_trip'||!ehsLive)return out;if(liveNote[k]&&!liveNote[k].startsWith('GA-EXP'))liveNote[k]='GA-EXP 金額：'+liveNote[k];const mon=$('month').value,ms=ehsLive.months,isCur=mon===ehsLive.today.slice(0,7),notes=[],ex=m=>{const o=live&&live.months&&live.months[m],e=livePart(o,'exp','waste');return e&&e.a>0&&o.complete?e.a:null};

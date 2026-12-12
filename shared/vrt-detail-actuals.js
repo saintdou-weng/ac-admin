@@ -207,8 +207,8 @@
         var rows = [];
         try { await pool(ks.map(function (k) { return function () { return bucket('hrpay_payroll', k, HRPAY).then(function (rs) { if (rs) rows = rows.concat(rs); }); }; }), 3); }
         catch (e) { errors.push('HRA-PAY 薪資 ' + m + '：' + (e.message || e)); return; }
-        var seen = {}, a = { staff: 0, ot: 0, otN: 0, bonus: 0, bonusN: 0, incentive: 0, achieve: 0, otBy: { DL: 0, IDL: 0, OFF: 0 } };
-        rows.forEach(function (rec) { var r = rec && rec.row; if (!rec || rec.deleted || !r || r.id == null || rec.kind && rec.kind !== 'payroll') return; var id = String(r.id); if (seen[id]) return; seen[id] = 1; a.staff++;
+        var seen = {}, a = { staff: 0, ot: 0, otN: 0, bonus: 0, bonusN: 0, incentive: 0, achieve: 0, otBy: { DL: 0, IDL: 0, OFF: 0 }, ids: [], joinN: 0, joinKnown: 0, nssfN: 0 };
+        rows.forEach(function (rec) { var r = rec && rec.row; if (!rec || rec.deleted || !r || r.id == null || rec.kind && rec.kind !== 'payroll') return; var id = String(r.id); if (seen[id]) return; seen[id] = 1; a.staff++; a.ids.push(id); var jy = joinYm(r); if (jy) { a.joinKnown++; if (jy === m) a.joinN++; } if ((num(r.nssf) || 0) > 0) a.nssfN++;
           var ot = num(r.otTotal); if (ot == null) ot = (num(r.nightWork) || 0) + (num(r.holidayPay) || 0) + (num(r.regOT) || 0) + (num(r.nightOT) || 0) + (num(r.sundayPay) || 0);
           if (ot) { a.ot += ot; a.otN++; a.otBy[hrCls(r.dept)] += ot; }
           var b = num(r.bonus) || 0; if (b) { a.bonus += b; a.bonusN++; } a.incentive += num(r.incentive) || 0; a.achieve += num(r.achieve) || 0; });
@@ -220,6 +220,14 @@
     });
     await pool(tasks, 2);
     return out;
+  }
+  /* 到職日：薪資表 Excel 格子標「到職日期 / Join date」，Excel 日期序號 */
+  function joinYm(r) {
+    var v = r && (r.joinDate || r.join_date), c = r && r._excel && r._excel.cells;
+    if (v == null && c) Object.keys(c).some(function (k) { var x = c[k]; if (x && /join date|到職日期/i.test(String(x.label || ''))) { v = x.v; return true; } return false; });
+    if (v == null || v === '') return null;
+    if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(String(v))) { var n = +v; if (n < 20000 || n > 80000) return null; return new Date((n - 25569) * 864e5).toISOString().slice(0, 7); }
+    var t = String(v).match(/^(\d{4})[-/](\d{1,2})/); return t ? t[1] + '-' + ('0' + t[2]).slice(-2) : null;
   }
   function addMonth(m, d) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + d, x = new Date(Date.UTC(y, mo, 1)); return x.toISOString().slice(0, 7); }
 
@@ -382,5 +390,5 @@
     return out;
   }
 
-  g.VRTDETAIL = { load: load, loadProd: loadProd, loadHra: loadHra, loadFuel: loadFuel, loadEhs: loadEhs, loadSec: loadSec, loadWip: loadWip, _agg: { aggWaste: aggWaste, secSlim: secSlim, aggSec: aggSec, wipCalc: wipCalc, vehicleKind: vehicleKind, aggFuel: aggFuel, hoursOf: hoursOf, purchaseLines: purchaseLines, aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
+  g.VRTDETAIL = { load: load, loadProd: loadProd, loadHra: loadHra, loadFuel: loadFuel, loadEhs: loadEhs, loadSec: loadSec, loadWip: loadWip, _agg: { joinYm: joinYm, aggWaste: aggWaste, secSlim: secSlim, aggSec: aggSec, wipCalc: wipCalc, vehicleKind: vehicleKind, aggFuel: aggFuel, hoursOf: hoursOf, purchaseLines: purchaseLines, aggExpense: aggExpense, aggWater: aggWater, dieselRows: dieselRows, median: median } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
