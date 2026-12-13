@@ -37,3 +37,22 @@ new MutationObserver(rs=>{if(rs.some(r=>r.target===d.documentElement||r.target==
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* I59 mobile identifier column (2026-12-13): on phones, keep the column that names the record
+   (employee no./name, code, PO, line, camera, date…) fixed while the table scrolls sideways.
+   Presentation only: no data, filter or sync change. Same rule as vrt-prod vrt-theme-v1.js. */
+(function(){'use strict';
+const d=document,w=window;if(w.VRTMobileBounds20261212||w.VRTMobileIdent20261213)return;w.VRTMobileIdent20261213=true;
+const css=d.createElement('style');
+css.textContent='@media(max-width:760px){.vrt-mobile-ident{position:sticky!important;left:0!important;z-index:3!important;background:var(--vrt-id-bg,#fff)!important;box-shadow:2px 0 3px #0002;max-width:155px;white-space:normal;overflow-wrap:anywhere}thead .vrt-mobile-ident,th.vrt-mobile-ident{z-index:5!important}}';
+(d.head||d.documentElement).append(css);
+const ID=/工號|員工|姓名|編號|款號|款式|料號|製單|訂單|線別|組別|客戶|機台|鏡頭|資產|名稱|emp(?:loyee)?\b|\bname\b|\bcode\b|\bid\b|style|item|material|order|\bpo\b|\bline\b|team|customer|machine|camera|asset/i,WEAK=/日期|期間|月份|週|date|period|month|week/i;
+function scrolls(t){let p=t.parentElement;for(let i=0;p&&i<5;i++,p=p.parentElement){const o=getComputedStyle(p).overflowX;if(o==='auto'||o==='scroll')return true}return false}
+function bg(el){for(let p=el;p&&p.nodeType===1;p=p.parentElement){const c=getComputedStyle(p).backgroundColor,m=/rgba\([^)]*,\s*([\d.]+)\)$/.exec(c);if(c&&c!=='transparent'&&(!m||+m[1]>=0.95))return c}return '#fff'}
+function mark(t){if(t.dataset.vrtIdent||t.closest('dialog,#vpPanel,#vmPanel,.vrt-mf')||!scrolls(t))return;const hr=t.tHead&&t.tHead.rows;if(!hr||!hr.length)return;const head=Array.from(hr[hr.length-1].cells);if(head.length<3||head.some(c=>c.colSpan!==1))return;
+ let n=head.findIndex(c=>ID.test(c.textContent||''));if(n<0||n>2)n=head.findIndex(c=>WEAK.test(c.textContent||''));if(n<0||n>2)n=head.findIndex(c=>!c.querySelector('input')&&c.textContent.trim()&&c.textContent.trim()!=='#');if(n<0||n>2)return;
+ t.dataset.vrtIdent=String(n);t.style.setProperty('--vrt-id-bg',bg(t));for(const r of t.rows){if(r.cells.length!==head.length)continue;const c=r.cells[n];if(c&&c.colSpan===1)c.classList.add('vrt-mobile-ident')}}
+let pend=new Set(),sch=false;function q(root){if(!root||root.nodeType!==1)return;const t=root.closest&&root.closest('table');if(t){delete t.dataset.vrtIdent;pend.add(t)}if(root.querySelectorAll)root.querySelectorAll('table').forEach(x=>pend.add(x));if(!sch){sch=true;requestAnimationFrame(()=>{sch=false;for(const x of pend)if(x.isConnected)mark(x);pend.clear()})}}
+function boot(){q(d.body);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)q(n.nodeType===1?n:n.parentElement)}).observe(d.body,{childList:true,subtree:true})}
+if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
