@@ -402,3 +402,6 @@ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:tru
 
 /* VRT shared UI standard 20261205.12 */
 (function(){if(window.VRTUIStandard12||document.querySelector('script[src*="vrt-ui-standard-v12.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/vrt-ui-standard-v12.js?v=20261213.i59b';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
+
+/* Shared one-time page entry; existing chart replay and platform preferences stay unchanged. */
+(function(w,d){if(w.VRTPageEntrance||d.querySelector('script[data-vrt-page-entrance]'))return;var s=d.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/vrt-page-entrance-v1.js?v=20261214.1';s.defer=true;s.setAttribute('data-vrt-page-entrance','1');(d.head||d.documentElement).appendChild(s)})(window,document);
