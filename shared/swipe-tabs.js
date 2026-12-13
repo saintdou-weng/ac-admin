@@ -405,3 +405,6 @@ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:tru
 
 /* Shared one-time page entry; existing chart replay and platform preferences stay unchanged. */
 (function(w,d){if(w.VRTPageEntrance||d.querySelector('script[data-vrt-page-entrance]'))return;var s=d.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/vrt-page-entrance-v1.js?v=20261214.1';s.defer=true;s.setAttribute('data-vrt-page-entrance','1');(d.head||d.documentElement).appendChild(s)})(window,document);
+
+/* L57 Report Reference entry at the top of each platform home. */
+(function(w,d){if(w.VRTReportRef||d.querySelector('script[src*="vrt-report-ref-v1.js"]'))return;var s=d.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/vrt-report-ref-v1.js?v=20261214.1';s.defer=true;(d.head||d.documentElement).appendChild(s)})(window,document);
