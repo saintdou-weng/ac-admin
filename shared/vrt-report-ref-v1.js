@@ -76,10 +76,10 @@ function css(){if(d.getElementById('vrt-rr-css'))return;const s=d.createElement(
 #vrtRRDlg{position:fixed!important;inset:0!important;margin:auto!important;height:fit-content;border:1px solid #9fb3c8;border-radius:14px;padding:0;width:min(560px,94vw);max-height:84dvh;color:#172c40;background:#f8fbfe;box-shadow:0 18px 50px #0b1a2a55}
 #vrtRRDlg::backdrop{background:#0b1a2a66}
 #vrtRRDlg .rr-hd{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:12px 14px;background:#172c40!important;color:#fff!important;font:700 15px system-ui;z-index:1}
-#vrtRRDlg .rr-hd span{flex:1}#vrtRRDlg .rr-hd button{border:0;background:#ffffff22;color:#fff;border-radius:8px;min-width:32px;min-height:30px;font:700 14px system-ui;cursor:pointer}
+#vrtRRDlg .rr-hd span{flex:1;color:#fff!important;font:700 15px system-ui!important;background:none!important}#vrtRRDlg .rr-hd button{border:0!important;background:#ffffff26!important;color:#fff!important;box-shadow:none!important;border-radius:8px;min-width:32px;min-height:30px;font:700 14px system-ui;cursor:pointer}
 #vrtRRDlg .rr-body{padding:10px 14px 16px;overflow:auto}
 #vrtRRDlg h3{margin:12px 0 6px;font:700 13px system-ui;color:#3c5873}
-#vrtRRDlg a{display:flex;flex-direction:column;gap:1px;padding:9px 11px;margin:5px 0;border:1px solid #c4d3e2;border-radius:10px;background:#fff;color:#172c40;text-decoration:none;font:650 14px system-ui}
+#vrtRRDlg a{display:flex!important;flex-direction:column;gap:1px;padding:9px 11px;margin:5px 0;border:1px solid #c4d3e2;border-radius:10px;background:#fff;color:#172c40;text-decoration:none;font:650 14px system-ui}
 #vrtRRDlg a small{color:#5a7189;font:500 11.5px system-ui}
 #vrtRRDlg a:hover{border-color:#6f8fae;background:#eef4fa}
 #vrtRRDlg details summary{cursor:pointer;font:700 13px system-ui;color:#3c5873;margin-top:12px}
@@ -95,6 +95,6 @@ function open(){let dlg=d.getElementById('vrtRRDlg');if(dlg)dlg.remove();dlg=d.c
  const n=d.createElement('p');n.className='rr-note';n.textContent=T(['只列出已有資料的正式報告頁；報告內容以各頁實際資料為準。','Only existing report pages are listed; each report uses that page\'s own data.','បង្ហាញតែទំព័ររបាយការណ៍ដែលមានស្រាប់ប៉ុណ្ណោះ។']);b.append(n);
  dlg.append(hd,b);d.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal()}
 function mount(){if(!isHome()||d.getElementById('vrtRRBtn'))return;css();const btn=d.createElement('button');btn.type='button';btn.id='vrtRRBtn';btn.dataset.noswipe='1';btn.dataset.noI18n='1';btn.onclick=open;const set=()=>{btn.textContent='📑 Report Reference';btn.title=T(['報告參考','Reports','ឯកសារយោងរបាយការណ៍'])};set();const row=d.createElement('div');row.id='vrtRRRow';row.dataset.noswipe='1';row.append(btn);const host=(HOST[repo]&&d.querySelector(HOST[repo]))||d.querySelector('main')||[...d.body.children].find(e=>!/^(SCRIPT|STYLE|DIALOG|NOSCRIPT|TEMPLATE)$/.test(e.tagName)&&!/fixed|absolute|sticky/.test(getComputedStyle(e).position)&&e.getBoundingClientRect().width>200)||d.body;host.prepend(row);w.addEventListener('storage',set);w.addEventListener('vrt:lang',set)}
-w.VRTReportRef={version:'20261214.2',open,list:R};
+w.VRTReportRef={version:'20261214.3',open,list:R};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })(window,document);
