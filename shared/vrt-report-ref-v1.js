@@ -63,18 +63,20 @@ const R={
  ['參考資料庫','Reference library','បណ្ណាល័យឯកសារយោង','ac-audit/external_audit_reference.html'],
  ['損壞／遺失報告','Damage / lost property report','របាយការណ៍ខូចខាត/បាត់បង់','ac-audit/vrt_damage_report.html']]}
 };
+const HOST={'psjhr':'#main,main','ac-admin':'#main,main','vrt-prod':'main,.main,#app'};
 const ORDER=['vrt-prod','psjhr','ac-hra-portal','ac-admin','ac-ga-exp','ac-gas-sec','ac-gascheck','ac-audit'];
 const LK={'ac-admin':['ac_admin_lang'],'ac-hra-portal':['ac_hra_lang'],'ac-gascheck':['gc_lang'],'ac-gas-sec':['sec_lang'],'ac-ga-exp':['ac_ga_exp_lang','ga_lang'],'ac-audit':['ac_audit_lang'],'vrt-prod':['vrt_lang'],'psjhr':['psjhr_lang','lang']};
 function lang(){for(const k of LK[repo]||[]){try{const v=localStorage.getItem(k);if(v)return /^en/i.test(v)?1:/^k[mh]/i.test(v)?2:0}catch(_){}}const h=d.documentElement.lang||'';return /^en/i.test(h)?1:/^km/i.test(h)?2:0}
 const T=(a)=>a[lang()]||a[0];
 function isHome(){const list=HOMES[repo];if(!list)return false;const p=location.pathname.replace(/\/+$/,'/');return list.some(f=>p===('/'+repo+'/'+f).replace(/\/+$/,'/')||p.toLowerCase()===('/'+repo+'/'+f).toLowerCase())}
 function css(){if(d.getElementById('vrt-rr-css'))return;const s=d.createElement('style');s.id='vrt-rr-css';s.textContent=`
-#vrtRRBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:1500;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:5px 12px;border:1px solid #8ea6bf;border-radius:999px;background:#f4f8fc;color:#172c40;font:700 12px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px #14283c2e;cursor:pointer}
+#vrtRRRow{display:flex;justify-content:center;padding:6px 8px 2px;position:relative;z-index:5}
+#vrtRRBtn{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:5px 12px;border:1px solid #8ea6bf;border-radius:999px;background:#f4f8fc;color:#172c40;font:700 12px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px #14283c2e;cursor:pointer}
 #vrtRRBtn:hover{background:#e4eef8}
-#vrtRRDlg{border:1px solid #9fb3c8;border-radius:14px;padding:0;width:min(560px,94vw);max-height:84dvh;color:#172c40;background:#f8fbfe;box-shadow:0 18px 50px #0b1a2a55}
+#vrtRRDlg{position:fixed!important;inset:0!important;margin:auto!important;height:fit-content;border:1px solid #9fb3c8;border-radius:14px;padding:0;width:min(560px,94vw);max-height:84dvh;color:#172c40;background:#f8fbfe;box-shadow:0 18px 50px #0b1a2a55}
 #vrtRRDlg::backdrop{background:#0b1a2a66}
-#vrtRRDlg header{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:12px 14px;background:#172c40;color:#fff;font:700 15px system-ui}
-#vrtRRDlg header span{flex:1}#vrtRRDlg header button{border:0;background:#ffffff22;color:#fff;border-radius:8px;min-width:32px;min-height:30px;font:700 14px system-ui;cursor:pointer}
+#vrtRRDlg .rr-hd{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:12px 14px;background:#172c40!important;color:#fff!important;font:700 15px system-ui;z-index:1}
+#vrtRRDlg .rr-hd span{flex:1}#vrtRRDlg .rr-hd button{border:0;background:#ffffff22;color:#fff;border-radius:8px;min-width:32px;min-height:30px;font:700 14px system-ui;cursor:pointer}
 #vrtRRDlg .rr-body{padding:10px 14px 16px;overflow:auto}
 #vrtRRDlg h3{margin:12px 0 6px;font:700 13px system-ui;color:#3c5873}
 #vrtRRDlg a{display:flex;flex-direction:column;gap:1px;padding:9px 11px;margin:5px 0;border:1px solid #c4d3e2;border-radius:10px;background:#fff;color:#172c40;text-decoration:none;font:650 14px system-ui}
@@ -82,17 +84,17 @@ function css(){if(d.getElementById('vrt-rr-css'))return;const s=d.createElement(
 #vrtRRDlg a:hover{border-color:#6f8fae;background:#eef4fa}
 #vrtRRDlg details summary{cursor:pointer;font:700 13px system-ui;color:#3c5873;margin-top:12px}
 #vrtRRDlg .rr-note{font:12px system-ui;color:#5a7189;margin:4px 0 0}
-@media print{#vrtRRBtn{display:none!important}}`;d.head.append(s)}
+@media print{#vrtRRRow,#vrtRRBtn{display:none!important}}`;d.head.append(s)}
 function link(it){const a=d.createElement('a');a.href=O+it[3];a.textContent=T(it);const sm=d.createElement('small');sm.textContent=lang()===1?it[0]:it[1];a.append(sm);return a}
 function open(){let dlg=d.getElementById('vrtRRDlg');if(dlg)dlg.remove();dlg=d.createElement('dialog');dlg.id='vrtRRDlg';dlg.dataset.noswipe='1';dlg.dataset.noI18n='1';
- const hd=d.createElement('header');const t=d.createElement('span');t.textContent='📑 Report Reference · '+T(['報告參考','Reports','ឯកសារយោងរបាយការណ៍']);const x=d.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=()=>dlg.close();hd.append(t,x);
+ const hd=d.createElement('div');hd.className='rr-hd';const t=d.createElement('span');t.textContent='📑 Report Reference · '+T(['報告參考','Reports','ឯកសារយោងរបាយការណ៍']);const x=d.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=()=>dlg.close();hd.append(t,x);
  const b=d.createElement('div');b.className='rr-body';const cur=R[repo];
  if(cur){const h=d.createElement('h3');h.textContent=T(cur.name);b.append(h);cur.items.forEach(it=>b.append(link(it)))}
  const det=d.createElement('details');const sum=d.createElement('summary');sum.textContent=T(['其他平台報告','Other platforms','វេទិកាផ្សេងទៀត']);det.append(sum);
  ORDER.filter(k=>k!==repo).forEach(k=>{const p=R[k];const h=d.createElement('h3');h.textContent=T(p.name);det.append(h);p.items.forEach(it=>det.append(link(it)))});b.append(det);
  const n=d.createElement('p');n.className='rr-note';n.textContent=T(['只列出已有資料的正式報告頁；報告內容以各頁實際資料為準。','Only existing report pages are listed; each report uses that page\'s own data.','បង្ហាញតែទំព័ររបាយការណ៍ដែលមានស្រាប់ប៉ុណ្ណោះ។']);b.append(n);
  dlg.append(hd,b);d.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal()}
-function mount(){if(!isHome()||d.getElementById('vrtRRBtn'))return;css();const btn=d.createElement('button');btn.type='button';btn.id='vrtRRBtn';btn.dataset.noswipe='1';btn.dataset.noI18n='1';btn.onclick=open;const set=()=>{btn.textContent='📑 Report Reference';btn.title=T(['報告參考','Reports','ឯកសារយោងរបាយការណ៍'])};set();d.body.append(btn);w.addEventListener('storage',set);w.addEventListener('vrt:lang',set)}
-w.VRTReportRef={version:'20261214.1',open,list:R};
+function mount(){if(!isHome()||d.getElementById('vrtRRBtn'))return;css();const btn=d.createElement('button');btn.type='button';btn.id='vrtRRBtn';btn.dataset.noswipe='1';btn.dataset.noI18n='1';btn.onclick=open;const set=()=>{btn.textContent='📑 Report Reference';btn.title=T(['報告參考','Reports','ឯកសារយោងរបាយការណ៍'])};set();const row=d.createElement('div');row.id='vrtRRRow';row.dataset.noswipe='1';row.append(btn);const host=d.querySelector(HOST[repo]||'main')||d.body;host.prepend(row);w.addEventListener('storage',set);w.addEventListener('vrt:lang',set)}
+w.VRTReportRef={version:'20261214.2',open,list:R};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })(window,document);
