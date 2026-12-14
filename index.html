@@ -297,7 +297,7 @@ function open(id,k,opts){
   $('stage').appendChild(f);frames[id]=f;f.src=url;if(!bg){$('loading').textContent=t('正在開啟 ','Opening ','កំពុងបើក ')+nm(s)+'…';$('loading').classList.add('on')}}
  else if(k){try{if(s.mode==='hash'&&f.dataset.loaded==='1'&&f.contentWindow.location.href.split('#')[0]===s.url.split('#')[0])f.contentWindow.location.hash=k;else{f.dataset.loaded='0';f.src=url}}catch(e){f.src=url}}
  if(bg)return;
- cur=id;curKey=k;Object.entries(frames).forEach(([i,x])=>x.classList.toggle('on',i===id));$('home').style.display='none';document.body.classList.remove('athome');
+ releaseStation();cur=id;curKey=k;Object.entries(frames).forEach(([i,x])=>x.classList.toggle('on',i===id));$('home').style.display='none';document.body.classList.remove('athome');
  if(f.dataset.loaded==='1')$('loading').classList.remove('on');
  const h='#'+id+(k?'/'+k:'');if(location.hash!==h)history.pushState(null,'',h);
  if(k){const p=pages(s).find(x=>x.k===k);recents=[{s:id,k,zh:p?p.zh:k,en:p?p.en:k,ic:p&&p.ic||s.icon}].concat(recents.filter(r=>!(r.s===id&&r.k===k))).slice(0,8);put('vrt_os_recent_v1',recents)}
@@ -478,26 +478,63 @@ function osGraphRender(){
  host.querySelectorAll('[data-open]').forEach(b=>{b.onclick=e=>{e?.preventDefault();b.classList.add('osSelected');window.VRTMenuFullscreen?.exit();open(b.dataset.open,b.dataset.k)};if(['g','a'].includes(b.tagName.toLowerCase()))b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}}});
  try{window.VRTAdminZoom?.mount(host)}catch(e){console.warn('VRT orbit fallback',e);delete host.dataset.osBioCanvas;host.querySelector('.osOrbitCanvas')?.remove()}
 }
+// Admin OS only. Reuse the current page registry, filters, translations and shell navigation.
+const stationKey='vrt_os_station_mode_v1';
+let stationOn=get(stationKey,false)===true,stationLoader,stationView;
+// A shared link can open the station once without changing the user's default view.
+const stationLink=new URL(location.href);
+if(stationLink.searchParams.get('station')==='1'){
+ stationOn=true;stationLink.searchParams.delete('station');history.replaceState(history.state,'',stationLink);
+}
+function releaseStation(){stationView?.destroy();stationView=null}
+function stationDirectory(){
+ const systems=CAR().map(s=>({id:s.id,name:nm(s),pages:groupsOf(s).flatMap(G=>G.items.filter(p=>!HIDE.test(p.k)).map(p=>({id:s.id,k:p.k,name:nm(p),group:G.g,terms:[p.zh,p.en,p.km,p.k].join(' ')})))}));
+ const pagesAll=systems.flatMap(s=>s.pages),quick=[];
+ function add(p){if(p&&!quick.includes(p))quick.push(p)}
+ recents.forEach(r=>add(pagesAll.find(p=>p.id===r.s&&p.k===r.k)));
+ systems.forEach(s=>add(s.pages[0]));
+ return [...systems,{id:'quick',name:t('常用捷徑','Shortcuts','ផ្លូវកាត់'),pages:quick}];
+}
 function osGraphInit(){
  const graph=$('osGraphHome'),classic=$('osClassicHome'),bar=$('osModeBar');if(!graph||!classic||!bar)return;
  const graphBtn=bar.querySelector('[data-mode="graph"]'),cardsBtn=bar.querySelector('[data-mode="cards"]');
- function setCards(on){
+ const stationBtn=document.createElement('button'),station=document.createElement('section');
+ stationBtn.type='button';stationBtn.dataset.mode='station';stationBtn.textContent='✧ '+t('3D 太空站','3D Station','ស្ថានីយ 3D');
+ bar.append(stationBtn);station.id='osStationHome';station.hidden=true;bar.after(station);
+ async function showStation(){
+  station.textContent=t('太空站載入中…','Loading station…','កំពុងផ្ទុក…');
+  try{
+   if(!window.VRTOrbital)await (stationLoader ||= new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='shared/os-orbital-v1.js?v=20261214.1';
+    script.onload=resolve;script.onerror=()=>{stationLoader=null;script.remove();reject(Error('Station load'))};document.head.append(script)
+   }));
+   if(!station.isConnected||station.hidden||cur!=='home'||stationView)return;
+   station.textContent='';
+   stationView=window.VRTOrbital(station,{t,lang,directory:stationDirectory,open});
+  }catch(err){console.error(err);if(!station.hidden){const root=station.shadowRoot||station,b=document.createElement('button');b.textContent=t('重新載入太空站','Reload station','ផ្ទុកឡើងវិញ');b.onclick=showStation;root.replaceChildren(b)}}
+ }
+ function setCards(on,space=false){
+  if(stationOn!==space)put(stationKey,space);
+  stationOn=space;station.hidden=!space;stationBtn.setAttribute('aria-pressed',String(space));
+  if(!space)releaseStation();
   window.VRTMenuFullscreen?.exit();
-  osCardsOpen=on;classic.hidden=!on;graph.hidden=on;
-  cardsBtn.setAttribute('aria-pressed',String(on));graphBtn.setAttribute('aria-pressed',String(!on));
-  allBtn.hidden=fx.hidden=on;
+  osCardsOpen=on;classic.hidden=!on;graph.hidden=on||space;
+  cardsBtn.setAttribute('aria-pressed',String(on));graphBtn.setAttribute('aria-pressed',String(!on&&!space));
+  allBtn.hidden=fx.hidden=on||space;
+  if(space){$('home').scrollTop=0;if(!stationView)showStation();return}
   if(on)requestAnimationFrame(()=>{carGo(slideIdx,false);carMark()});
   else if(!graph.firstElementChild)osGraphRender();
   $('home').scrollTop=0;
  }
- graphBtn.onclick=()=>setCards(false);cardsBtn.onclick=()=>setCards(true);
+ stationBtn.onclick=()=>{put(stationKey,true);setCards(false,true)};graphBtn.onclick=()=>setCards(false);cardsBtn.onclick=()=>setCards(true);
  const allBtn=document.createElement('button');allBtn.type='button';allBtn.textContent='◎';allBtn.title=t('全部網絡','All networks','ទាំងអស់');allBtn.onclick=osReturnMain;bar.append(allBtn);
  const fx=document.createElement('button');fx.type='button';fx.textContent='⚙';fx.title=t('特效設定','Effects','FX');fx.onclick=()=>osToggleSettings();bar.append(fx);
  let x=0,y=0;graph.addEventListener('touchstart',e=>{x=e.touches[0]?.clientX||0;y=e.touches[0]?.clientY||0},{passive:true});graph.addEventListener('touchend',e=>{let p=e.changedTouches[0];if(p&&!graph.classList.contains('vrt-menu-full')&&!graph.dataset.zoomGesture&&!graph.dataset.zoomed&&(!graph.dataset.osView||graph.dataset.osView==='flat')&&p.clientX-x< -65&&Math.abs(p.clientX-x)>1.6*Math.abs(p.clientY-y))setCards(true)},{passive:true});
  if(osGraphObserver)osGraphObserver.disconnect();if('IntersectionObserver'in window){osGraphObserver=new IntersectionObserver(a=>{graph.classList.toggle('osPaused',!a[0].isIntersecting);const v=graph.querySelector('svg');if(v){if(a[0].isIntersecting&&osPrefs.speed!=='off'&&!document.hidden)v.unpauseAnimations?.();else v.pauseAnimations?.()}});osGraphObserver.observe(graph)}
- setCards(osCardsOpen);
+ setCards(osCardsOpen&&!stationOn,stationOn);
 }
 function drawHome(){
+ releaseStation();
  const d=new Date(),day=d.toLocaleDateString(lang==='zh'?'zh-TW':lang==='km'?'km-KH':'en-GB',{timeZone:'Asia/Phnom_Penh',weekday:'long',year:'numeric',month:'long',day:'numeric'});
  drawLanes.lane=s=>{const gs=groupsOf(s).map(G=>({g:G.g,items:G.items.filter(p=>!HIDE.test(p.k))})).filter(G=>G.items.length);
   return `<section class="lane" style="--c:${s.color}"><header><span>${s.icon}</span><span>${E(nm(s))}</span><span class="tg">${E(s.tag||'')}</span><button class="go" data-open="${s.id}" data-k="">${E(t('進入','Open','បើក'))}</button></header>
