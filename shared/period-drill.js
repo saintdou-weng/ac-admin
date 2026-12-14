@@ -1,4 +1,4 @@
-/* VRT period-drill v1.2 (2026-12-14: 不加總期初/剩餘/結存欄；多數是 0 的欄不優先) v1.0 (2026-12-02)  https://saintdou-weng.github.io/ac-admin/shared/period-drill.js
+/* VRT period-drill v1.3 (2026-12-14: 按鈕跟語言切換) v1.2 (2026-12-14: 不加總期初/剩餘/結存欄；多數是 0 的欄不優先) v1.0 (2026-12-02)  https://saintdou-weng.github.io/ac-admin/shared/period-drill.js
    Paul 第 9 項：所有分頁的月／年都要像車縫、上下櫃那樣——按月份卡會列出明細，三層以上，有列表、歷史、圖表，可以連續往下滑。
    一個檔給所有平台（由 swipe-tabs.js 自動帶進來）：
    - 找畫面上有「日期」欄的表格，在表格上方加一顆小按鈕「📅 月／年明細」；
@@ -160,7 +160,7 @@
       if (!tb.offsetParent) return;
       var A = analyse(tb); if (!A) return;
       tb.__pd = 1;
-      var bar = d.createElement('div'); bar.className = 'pd-bar'; bar.setAttribute('data-nopd', '');
+      var bar = d.createElement('div'); bar.className = 'pd-bar'; bar.setAttribute('data-nopd', ''); bar.setAttribute('data-no-i18n', '');
       var b = d.createElement('button'); b.type = 'button'; b.className = 'pd-btn'; b.textContent = '📅 ' + T('月／年明細', 'Month / year detail', 'លម្អិតខែ/ឆ្នាំ');
       b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var A2 = analyse(tb) || A; open(tb, A2); };
       bar.appendChild(b);
@@ -171,7 +171,9 @@
   }
   var timer = null;
   function later() { clearTimeout(timer); timer = setTimeout(function () { try { css(); scan(); } catch (_) {} }, 1200); }
-  function start() { later(); try { new MutationObserver(later).observe(d.body, { childList: true, subtree: true }); } catch (_) {} }
+  /* 2026-12-14 I64：切換語言時按鈕字跟著換 */
+  function relabel() { [].forEach.call(d.querySelectorAll('.pd-btn'), function (b) { b.textContent = '📅 ' + T('月／年明細', 'Month / year detail', 'លម្អិតខែ/ឆ្នាំ'); }); }
+  function start() { try { new MutationObserver(relabel).observe(d.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {} later(); try { new MutationObserver(later).observe(d.body, { childList: true, subtree: true }); } catch (_) {} }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
   w.VRTPeriodDrill = { version: '1.0', scan: scan, open: function (tb) { var A = analyse(tb); if (A) open(tb, A); } };
 })(window, document);

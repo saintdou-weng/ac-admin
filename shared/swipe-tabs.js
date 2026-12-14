@@ -370,7 +370,7 @@
 (function(){try{if(window.VRTLsVault||document.querySelector('script[src*="ls-guard.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/ls-guard.js?v=1';(document.head||document.documentElement).appendChild(s)}catch(_){}})();
 
 /* 2026-12-02 第 9 項：月／年明細（period-drill）跟著 swipe-tabs 一起載入到所有平台 */
-(function(){try{if(window.VRTPeriodDrill||document.querySelector('script[src*="period-drill.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/period-drill.js?v=1.2';s.defer=true;(document.head||document.documentElement).appendChild(s)}catch(e){}})();
+(function(){try{if(window.VRTPeriodDrill||document.querySelector('script[src*="period-drill.js"]'))return;var s=document.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/period-drill.js?v=1.3';s.defer=true;(document.head||document.documentElement).appendChild(s)}catch(e){}})();
 
 
 /* V20261205.8: two-direction jump for long module pages; independent of FX. */
