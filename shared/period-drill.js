@@ -1,4 +1,4 @@
-/* VRT period-drill v1.1 (2026-12-14: 不加總期初/剩餘/結存欄) v1.0 (2026-12-02)  https://saintdou-weng.github.io/ac-admin/shared/period-drill.js
+/* VRT period-drill v1.2 (2026-12-14: 不加總期初/剩餘/結存欄；多數是 0 的欄不優先) v1.0 (2026-12-02)  https://saintdou-weng.github.io/ac-admin/shared/period-drill.js
    Paul 第 9 項：所有分頁的月／年都要像車縫、上下櫃那樣——按月份卡會列出明細，三層以上，有列表、歷史、圖表，可以連續往下滑。
    一個檔給所有平台（由 swipe-tabs.js 自動帶進來）：
    - 找畫面上有「日期」欄的表格，在表格上方加一顆小按鈕「📅 月／年明細」；
@@ -45,10 +45,10 @@
     var vcol = -1, vscore = 0;
     for (c = 0; c < ncol; c++) {
       if (c === best) continue;
-      var n = 0; sample.forEach(function (r) { if (num(txt(cellsOf(r)[c])) != null) n++; });
+      var n = 0, nz = 0; sample.forEach(function (r) { var v = num(txt(cellsOf(r)[c])); if (v != null) { n++; if (v) nz++; } });
       var hd = head[c] || '';
       if (/^(#|no\.?|序|id|工號|編號|電話|phone|tel)$/i.test(hd) || /工號|編號|ID\b|電話|phone|序號/i.test(hd)) continue;
-      var sc = n / sample.length + (/金額|amount|total|合計|總|費|cost|price|qty|數量|人數|count|\$|usd|km|里程|時數|hours|收到|發出|入庫|出庫|產量|件數|pcs|received|issued/i.test(hd) ? 0.6 : 0);
+      var sc = (n + nz) / 2 / sample.length + (/金額|amount|total|合計|總|費|cost|price|qty|數量|人數|count|\$|usd|km|里程|時數|hours|收到|發出|入庫|出庫|產量|件數|pcs|received|issued/i.test(hd) ? 0.6 : 0);
       /* 2026-12-14 I60：期初、剩餘、結存這類「餘額」欄加總沒有意義，不拿來當合計 */
       if (/期初|剩餘|結存|餘額|庫存量|balance|opening|remain|on ?hand/i.test(hd)) sc -= 1;
       if (n >= sample.length * 0.6 && sc > vscore) { vscore = sc; vcol = c; }
