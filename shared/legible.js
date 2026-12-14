@@ -81,7 +81,7 @@ if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else st
   if(d.querySelector('script[src*="vrt-theme-v1.js"]'))return;g.__vrtKmFs=1;
   var KM=/[ក-៿]/,on=false,t=0;
   function isKm(){var l=(d.documentElement.lang||'').toLowerCase();return l==='km'||l.indexOf('km-')===0}
-  function fix(){var w=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT),n,c=0;while((n=w.nextNode())&&c<6000){c++;var e=n.parentElement;if(!e||e.__kmfs||!KM.test(n.nodeValue))continue;e.__kmfs=1;var fs=parseFloat(getComputedStyle(e).fontSize);if(fs&&fs<12){e.setAttribute('data-kmfs',e.style.fontSize||'');e.style.fontSize='12px';on=true}}}
+  function fix(){var w=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT),n,c=0;while((n=w.nextNode())&&c<6000){var e=n.parentElement;if(!e||e.__kmfs||!KM.test(n.nodeValue))continue;c++;e.__kmfs=1;var fs=parseFloat(getComputedStyle(e).fontSize);if(fs&&fs<12){e.setAttribute('data-kmfs',e.style.fontSize||'');e.style.fontSize='12px';on=true}}}
   function undo(){if(!on)return;d.querySelectorAll('[data-kmfs]').forEach(function(e){e.style.fontSize=e.getAttribute('data-kmfs')||'';e.removeAttribute('data-kmfs')});var w=d.createTreeWalker(d.body,NodeFilter.SHOW_ELEMENT),e;while((e=w.nextNode()))if(e.__kmfs)e.__kmfs=0;on=false}
   function run(){clearTimeout(t);t=setTimeout(function(){if(isKm())fix();else undo()},500)}
   function boot(){if(!d.body)return;run();new MutationObserver(function(){if(on||isKm())run()}).observe(d.body,{childList:true,subtree:true,characterData:true});new MutationObserver(run).observe(d.documentElement,{attributes:true,attributeFilter:['lang']})}
