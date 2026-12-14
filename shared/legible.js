@@ -72,3 +72,18 @@ function start(){later(300);setTimeout(function(){later(0)},1500);try{new Mutati
   if(g.parent!==g){try{new MutationObserver(function(){later(150)}).observe(g.parent.document.documentElement,{attributes:true,subtree:true,attributeFilter:['class','style','data-theme','data-dark']})}catch(e){}}g.addEventListener('storage',function(){later(200)})}catch(e){}}
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();g.VRTPhotoFix={run:pass};
 })(window);
+
+/* 2026-12-15 I64：高棉文小於 12px 時放大到 12px（只在畫面語言是高棉文時；切回中/英就還原）。
+   PROD 頁面已由 vrt-theme-v1.js 做，這裡給其他平台（PSJHR、HRA、GA、Security、GASCheck、Audit、Admin OS、PSJERP、PSJGAS）。
+   只改字的大小，不動資料。關掉：網址加 ?nofix=1。 */
+(function(g){try{
+  var d=g.document;if(!d||g.__vrtKmFs||/[?&]nofix=/.test(location.search))return;
+  if(d.querySelector('script[src*="vrt-theme-v1.js"]'))return;g.__vrtKmFs=1;
+  var KM=/[ក-៿]/,on=false,t=0;
+  function isKm(){var l=(d.documentElement.lang||'').toLowerCase();return l==='km'||l.indexOf('km-')===0}
+  function fix(){var w=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT),n,c=0;while((n=w.nextNode())&&c<6000){c++;var e=n.parentElement;if(!e||e.__kmfs||!KM.test(n.nodeValue))continue;e.__kmfs=1;var fs=parseFloat(getComputedStyle(e).fontSize);if(fs&&fs<12){e.setAttribute('data-kmfs',String(fs));e.style.fontSize='12px';on=true}}}
+  function undo(){if(!on)return;d.querySelectorAll('[data-kmfs]').forEach(function(e){e.style.fontSize='';e.removeAttribute('data-kmfs')});var w=d.createTreeWalker(d.body,NodeFilter.SHOW_ELEMENT),e;while((e=w.nextNode()))if(e.__kmfs)e.__kmfs=0;on=false}
+  function run(){clearTimeout(t);t=setTimeout(function(){if(isKm())fix();else undo()},500)}
+  function boot(){if(!d.body)return;run();new MutationObserver(function(){if(on||isKm())run()}).observe(d.body,{childList:true,subtree:true,characterData:true});new MutationObserver(run).observe(d.documentElement,{attributes:true,attributeFilter:['lang']})}
+  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+}catch(e){}})(window);
