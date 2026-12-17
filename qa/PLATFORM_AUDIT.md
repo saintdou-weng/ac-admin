@@ -253,3 +253,11 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 ## 2026-12-08 全平台巡檢輪值開始
 - 新檔 `qa/AUDIT_ROTATION.md`：189 個模組總表（PROD 每頁、PSJERP／PSJHR 選單、其他平台每頁），每 4 天巡 1 個。
 - 第 1 個：PROD 裁剪排單（vrt-prod 02853fe）：Telegram 先預覽＋日週月年＋語言、年度頁加 ✈、小數限位、狀態標籤跟語言。待修：PVA／分析建議句英文、智慧匯入徽章壓到圖示。
+
+## 2026-12-17 HRA Portal 合約到期結算（Claude）
+- 新檔 ac-hra-portal/shared/contract-finish.js（CFIN 1.0），掛在 ac_hra_contract_v2.html 合約頁 #finishPanel（續約面板下）。
+- 讀 HR「Finish_Contract_日期.xlsx」：Summary（組別、備註、金額）＋「Finish Contract pay add 5%」每人一塊；照 Excel 公式重算最後薪資＋預告金＋年假（平均月薪÷26×天數）＋5%（月薪合計×5%），跟 Excel 值比對 ±0.01。
+- 存在 DASH_CONTS 該員 settlements（kind:'finish'，_k FIN|結算日），半年 5% 結算／KPI 已排除 finish。
+- 匯入入口：智慧匯入、合約頁📥匯入、面板📥。摘要／核可語言：中文／English／中英／英柬；核可鍵 CONTEND|工號|結算日，approvalLedger 回寫。
+- 實頁測過：12/18 那份 1 人 $230.51 全部一致、雲端已同步。未測：實際送 Telegram 摘要／核可（需本人按）、手機畫面。
+- 品管組長分工（546/1653/1747/1793/1497）另一條線已做（vrt-people QC_BASE），Claude 未重複改。
