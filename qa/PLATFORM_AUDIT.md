@@ -261,3 +261,4 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 匯入入口：智慧匯入、合約頁📥匯入、面板📥。摘要／核可語言：中文／English／中英／英柬；核可鍵 CONTEND|工號|結算日，approvalLedger 回寫。
 - 實頁測過：12/18 那份 1 人 $230.51 全部一致、雲端已同步。未測：實際送 Telegram 摘要／核可（需本人按）、手機畫面。
 - 品管組長分工（546/1653/1747/1793/1497）另一條線已做（vrt-people QC_BASE），Claude 未重複改。
+- 12/17 v1.2：合約到期結算改存自己一份（localStorage ac_hra_cfin_rows_v1＋合約雲端 _kind contract_end, CE|工號|結算日），不再寫進合約紀錄 settlements（合約版本流程會把它蓋掉，實際發生過）。合約分頁📥／智慧匯入走 shared/contract-import.js，已加 CFIN 判斷。核可改用 scope 'contract'＋kind 'contract_settlement'（subKind contract_end），每筆帶 calc/verified、stats（本月／今年累計）、檢查人；route review＝群組審查→核可。實際送 GAS 未測（測試時攔截 payload）。
