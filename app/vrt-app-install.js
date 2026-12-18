@@ -1,4 +1,4 @@
-/* VRT platform apps v20261218.1 — adds the app manifest and one "📲 安裝 App" entry
+/* VRT platform apps v20261218.3 — adds the app manifest and one "📲 安裝 App" entry
    inside each platform's own 3D menu. No business data access, no service worker,
    no caching: the platform keeps working exactly as before. Remove the script line to undo. */
 (()=>{'use strict';
@@ -10,7 +10,8 @@ const APPS={
  'ac-gas-sec':{name:'SEC',lang:'sec_lang',menu:'fiber'},
  'ac-hra-pay':{name:'HRA-PAY',lang:'hrpay_lang',menu:'fiber'},
  'ac-ga-exp':{name:'GA-EXP',lang:'',menu:'fiber'},
- 'vrt-prod':{name:'PROD',lang:'',menu:'fiber'}
+ 'vrt-prod':{name:'PROD',lang:'',menu:'fiber'},
+ 'ac-audit':{name:'Audit',lang:'ac_audit_lang',menu:'fiber'}
 };
 const seg=location.pathname.split('/')[1],app=APPS[seg];
 if(!app)return;
@@ -73,5 +74,5 @@ let queued=false;
 const mo=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;place()})});
 function start(){mo.observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});place()}
 d.body?start():d.addEventListener('DOMContentLoaded',start);
-w.VRTAppInstall={version:'20261218.2',install,get ready(){return !!deferred}};
+w.VRTAppInstall={version:'20261218.3',install,get ready(){return !!deferred}};
 })();
