@@ -1,0 +1,78 @@
+/* VRT OS app helper (2026-12-18, Paul: Admin OS + PSJERP + PSJHR + PSJGAS in one installable app).
+   - On Admin OS pages: registers the app service worker and keeps the install prompt for 設定 → 📲 安裝 App.
+   - On any platform opened from the VRT OS app window: shows a small ⌂ on the right edge back to the app start page.
+     Outside the installed app (normal browser tab) nothing is shown, so the HR team never sees it.
+   No data is read, stored online, cached or deleted. */
+(function(){
+ 'use strict';
+ if(window.VRTOSApp)return;
+ var HOME='/ac-admin/app/';
+ var mq=function(m){try{return matchMedia('(display-mode: '+m+')').matches}catch(e){return false}};
+ var standalone=function(){return mq('standalone')||mq('fullscreen')||mq('minimal-ui')||mq('window-controls-overlay')||navigator.standalone===true};
+ var onAdmin=location.pathname.indexOf('/ac-admin/')===0;
+ var deferred=null,listeners=[];
+ function emit(){listeners.forEach(function(f){try{f(api)}catch(e){}})}
+ function zhUI(){var l='';try{l=localStorage.getItem('ac_admin_lang')||''}catch(e){}return l!=='en'}
+
+ /* --- service worker + install prompt (Admin OS only) --- */
+ if(onAdmin){
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;emit()});
+  addEventListener('appinstalled',function(){deferred=null;toast(zhUI()?'✓ VRT OS 已安裝，可從桌面／主畫面打開':'✓ VRT OS installed');emit()});
+  if('serviceWorker' in navigator&&!/[?&]nosw=1/.test(location.search)){
+   var reg=function(){navigator.serviceWorker.register('/ac-admin/app-sw.js',{scope:'/ac-admin/'}).catch(function(){})};
+   if(document.readyState==='complete')reg();else addEventListener('load',reg);
+  }
+ }
+
+ function toast(msg){
+  var d=document.createElement('div');d.textContent=msg;d.setAttribute('role','status');
+  d.style.cssText='position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483000;background:#15334d;color:#fff;font:600 14px/1.4 system-ui,"Microsoft JhengHei",sans-serif;padding:10px 16px;border-radius:12px;box-shadow:0 6px 18px #0005;max-width:90vw;text-align:center';
+  document.body.appendChild(d);setTimeout(function(){d.remove()},3800);
+ }
+
+ function help(){
+  var old=document.getElementById('vrtosHelp');if(old){old.remove();return}
+  var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua),edge=/Edg\//.test(ua);
+  var rows=ios?[
+    ['iPhone / iPad（Safari）','按下方「分享」⬆️ →「加入主畫面」→「新增」','Share ⬆️ → Add to Home Screen → Add']
+   ]:android?[
+    ['Android（Chrome）','按右上角 ⋮ →「安裝應用程式」或「加入主畫面」→「安裝」','⋮ menu → Install app / Add to Home screen → Install']
+   ]:[
+    [edge?'電腦 Edge':'電腦 Chrome',edge?'網址列右邊的 ⊕「安裝」圖示；或 … 選單 →「應用程式」→「將此網站安裝為應用程式」':'網址列右邊的「安裝」圖示 🖥⬇；或 ⋮ 選單 →「投放、儲存及分享」→「安裝頁面為應用程式」',edge?'Install icon at the right of the address bar, or … → Apps → Install this site as an app':'Install icon at the right of the address bar, or ⋮ → Cast, save and share → Install page as app']
+   ];
+  var box=document.createElement('div');box.id='vrtosHelp';box.setAttribute('role','dialog');box.setAttribute('aria-label','安裝 VRT OS');
+  box.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0b1d3399;display:flex;align-items:center;justify-content:center;padding:16px';
+  var card='<div style="background:#f7f9fb;color:#172c3e;max-width:430px;width:100%;border-radius:16px;box-shadow:0 14px 40px #0008;padding:18px;font:14px/1.5 system-ui,&quot;Microsoft JhengHei&quot;,sans-serif">'+
+   '<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><img src="/ac-admin/app/icons/icon-192.png" alt="" style="width:52px;height:52px;border-radius:13px"><div><b style="font-size:17px;color:#15334d">安裝 VRT OS App</b><br><small style="color:#617486">Admin OS · PSJERP · PSJHR · PSJGAS</small></div></div>'+
+   '<p style="margin:0 0 8px">這個瀏覽器沒有直接跳出安裝視窗，請照下面做一次：</p>'+
+   rows.map(function(r){return '<div style="background:#fff;border:1px solid #cfd9e2;border-radius:10px;padding:9px 11px;margin:6px 0"><b style="color:#20735c">'+r[0]+'</b><br>'+r[1]+'<br><small style="color:#617486">'+r[2]+'</small></div>'}).join('')+
+   '<p style="margin:8px 0 0;color:#617486;font-size:12.5px">已經裝過的話，直接從桌面／主畫面的太空站圖示打開。</p>'+
+   '<div style="text-align:right;margin-top:12px"><button type="button" style="font:700 14px system-ui;padding:9px 18px;border-radius:10px;border:1px solid #15334d;background:#15334d;color:#fff;cursor:pointer">知道了 OK</button></div></div>';
+  box.innerHTML=card;
+  box.addEventListener('click',function(e){if(e.target===box||e.target.tagName==='BUTTON')box.remove()});
+  document.body.appendChild(box);box.querySelector('button').focus();
+ }
+
+ var api={
+  get ready(){return !!deferred},
+  get installed(){return standalone()},
+  onChange:function(f){listeners.push(f)},
+  install:function(){
+   if(standalone()){toast(zhUI()?'你現在就在 VRT OS App 裡':'You are already in the VRT OS app');return}
+   if(deferred){var p=deferred;deferred=null;p.prompt();(p.userChoice||Promise.resolve()).then(function(c){if(c&&c.outcome==='dismissed')deferred=p;emit()});return}
+   help();
+  }
+ };
+ window.VRTOSApp=api;
+
+ /* --- ⌂ back to the app start page (installed app window only) --- */
+ function homeButton(){
+  if(!standalone())return;
+  var flag=null;try{flag=sessionStorage.getItem('vrtos_app')}catch(e){}
+  if(flag!=='1'||location.pathname.indexOf(HOME)===0||document.getElementById('vrtosHome'))return;
+  var a=document.createElement('a');a.id='vrtosHome';a.href=HOME;a.textContent='⌂';a.title='VRT OS 首頁';a.setAttribute('aria-label','VRT OS 首頁 · App home');
+  a.style.cssText='position:fixed;right:0;top:56%;z-index:2147482000;width:30px;height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none;font:700 19px/1 system-ui;color:#fff;background:#15334dd9;border:1px solid #ffffff55;border-right:0;border-radius:12px 0 0 12px;box-shadow:-2px 3px 10px #0004;-webkit-tap-highlight-color:transparent';
+  document.body.appendChild(a);
+ }
+ if(document.body)homeButton();else document.addEventListener('DOMContentLoaded',homeButton);
+})();

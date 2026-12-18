@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VRT OS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#15334d">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VRT OS">
+<style>
+/* VRT OS app start page: Admin OS palette (navy #15334d, green #20735c, bg #f0f3f6, ink #172c3e). */
+:root{--navy:#15334d;--green:#20735c;--bg:#f0f3f6;--ink:#172c3e;--muted:#617486;--line:#cfd9e2}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Microsoft JhengHei","Noto Sans Khmer",sans-serif}
+header{background:linear-gradient(160deg,#0b1d33,#15334d 60%,#1d4566);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 22px;display:flex;align-items:center;gap:14px}
+header img{width:72px;height:72px;border-radius:18px;box-shadow:0 4px 14px #0007,inset 0 0 0 1px #ffffff22;flex:none}
+header b{display:block;font-size:22px;letter-spacing:.5px}
+header small{display:block;opacity:.78;font-size:13px}
+main{max-width:920px;margin:0 auto;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+a.tile{display:flex;flex-direction:column;gap:6px;padding:16px 14px;min-height:132px;border-radius:16px;text-decoration:none;color:var(--ink);
+ background:linear-gradient(155deg,#ffffff,#e4ebf1);border:1px solid var(--line);
+ box-shadow:0 6px 14px #15334d22,0 1px 0 #fff inset,0 -2px 0 #c3d0db inset;transition:transform .15s,box-shadow .15s,background .15s;-webkit-tap-highlight-color:transparent}
+a.tile:hover{background:linear-gradient(155deg,#ffffff,#dbe7ef);box-shadow:0 9px 18px #15334d2e,0 1px 0 #fff inset,0 -2px 0 #c3d0db inset;transform:translateY(-1px)}
+a.tile:active{transform:translateY(2px);box-shadow:0 2px 5px #15334d22,inset 0 2px 4px #15334d22}
+a.tile:focus-visible{outline:3px solid #dfaa3e;outline-offset:2px}
+.ic{font-size:30px;line-height:1}
+.nm{font-weight:800;font-size:16px;color:var(--navy)}
+.ds{font-size:12.5px;color:var(--muted)}
+.tag{margin-top:auto;align-self:flex-start;font:700 11px/1 ui-monospace,monospace;color:#fff;background:var(--c,#15334d);border-radius:999px;padding:5px 8px;letter-spacing:.5px}
+.last{outline:2px solid #20735c88;outline-offset:-2px}
+.note{margin:14px 2px 0;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header><img src="icons/icon-192.png" alt=""><div><b>VRT OS</b><small>行政中心 · 生產與財務 · 人事 · 總務</small></div></header>
+<main>
+ <nav class="grid" aria-label="平台">
+  <a class="tile" data-go="admin" href="../" style="--c:#475569"><span class="ic">🏛</span><span class="nm">Admin OS</span><span class="ds">行政中心 · Admin Center</span><span class="tag">ADMIN</span></a>
+  <a class="tile" data-go="erp" href="/PSJERP/" style="--c:#20735c"><span class="ic">🗂️</span><span class="nm">PSJERP</span><span class="ds">生產與財務 · ERP</span><span class="tag">ERP</span></a>
+  <a class="tile" data-go="hr" href="/psjhr/#dashboard" style="--c:#7a4b9a"><span class="ic">🧑‍💼</span><span class="nm">PSJHR</span><span class="ds">人事系統 · HR</span><span class="tag">HR</span></a>
+  <a class="tile" data-go="ga" href="/PSJGAS/" style="--c:#97610c"><span class="ic">🧹</span><span class="nm">PSJGAS</span><span class="ds">總務系統 · GA</span><span class="tag">GA</span></a>
+ </nav>
+ <p class="note">在任何平台裡，點畫面右側的 ⌂ 就回到這一頁。Tap ⌂ on the right edge of any platform to come back here.</p>
+</main>
+<script>
+/* Each platform keeps its own sign-in. This page only remembers (for this app window) that it was opened as the app,
+   so the platforms can show the small ⌂ back button. Nothing is stored online. */
+(function(){
+ try{sessionStorage.setItem('vrtos_app','1')}catch(e){}
+ var K='vrtos_last_platform',tiles=document.querySelectorAll('a.tile');
+ var last;try{last=localStorage.getItem(K)}catch(e){}
+ tiles.forEach(function(a){
+  if(a.dataset.go===last)a.classList.add('last');
+  a.addEventListener('click',function(){try{localStorage.setItem(K,a.dataset.go)}catch(e){}});
+ });
+ /* App shortcuts (long-press the icon) open this page with ?go=erp etc. */
+ var go=new URLSearchParams(location.search).get('go');
+ if(go){var t=document.querySelector('a.tile[data-go="'+go.replace(/[^a-z]/g,'')+'"]');if(t){try{localStorage.setItem(K,go)}catch(e){}location.replace(t.href)}}
+})();
+</script>
+<script src="vrtos-app.js?v=20261218.1" defer></script>
+</body>
+</html>
