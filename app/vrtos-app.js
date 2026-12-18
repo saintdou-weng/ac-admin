@@ -1,7 +1,7 @@
 /* VRT OS app helper (2026-12-18, Paul: Admin OS + PSJERP + PSJHR + PSJGAS in one installable app).
    - On Admin OS pages: registers the app service worker and keeps the install prompt for 設定 → 📲 安裝 App.
-   - On any platform opened from the VRT OS app window: shows a small ⌂ on the right edge back to the app start page.
-     Outside the installed app (normal browser tab) nothing is shown, so the HR team never sees it.
+   - On any platform opened from a VRT OS app tile (marked ?vrtos=1, kept for that tab only): shows a small ⌂ on the right edge back to the app start page.
+     Opened any other way (e.g. HR staff opening PSJHR) nothing is shown.
    No data is read, stored online, cached or deleted. */
 (function(){
  'use strict';
@@ -75,8 +75,11 @@
  window.VRTOSApp=api;
 
  /* --- ⌂ back to the app start page (installed app window only) --- */
+ /* App 裡點進 PSJERP／PSJHR／PSJGAS 時，Android 會用 App 內的小瀏覽器開（不在 App 範圍內），
+    所以改由入口頁帶 ?vrtos=1 標記這個分頁；PSJHR 等平台自己打開時沒有這個標記，就不會出現 ⌂（Paul 2026-12-19）。 */
+ try{var u=new URL(location.href);if(u.searchParams.get('vrtos')==='1'){try{sessionStorage.setItem('vrtos_app','1')}catch(e){}
+  u.searchParams.delete('vrtos');history.replaceState(history.state,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
  function homeButton(){
-  if(!standalone())return;
   var flag=null;try{flag=sessionStorage.getItem('vrtos_app')}catch(e){}
   if(flag!=='1'||location.pathname.indexOf(HOME)===0||document.getElementById('vrtosHome'))return;
   var a=document.createElement('a');a.id='vrtosHome';a.href=HOME;a.textContent='⌂';a.title='VRT OS 首頁';a.setAttribute('aria-label','VRT OS 首頁 · App home');
