@@ -9,8 +9,8 @@ const APPS={
  'ac-gascheck':{name:'GASCheck',lang:'gc_lang',menu:'fiber'},
  'ac-gas-sec':{name:'SEC',lang:'sec_lang',menu:'fiber'},
  'ac-hra-pay':{name:'HRA-PAY',lang:'hrpay_lang',menu:'fiber'},
- 'ac-ga-exp':{name:'GA-EXP',lang:'',menu:'look'},
- 'vrt-prod':{name:'PROD',lang:'',menu:'look'}
+ 'ac-ga-exp':{name:'GA-EXP',lang:'',menu:'fiber'},
+ 'vrt-prod':{name:'PROD',lang:'',menu:'fiber'}
 };
 const seg=location.pathname.split('/')[1],app=APPS[seg];
 if(!app)return;
@@ -58,8 +58,8 @@ function section(){
  s.append(i,t,b);return s
 }
 function place(){
- if(app.menu==='fiber'){
-  const x=d.getElementById('vfh-dialog');
+ const x=d.getElementById('vfh-dialog');
+ if(x||d.querySelector('[data-fiber-home]')){
   if(x&&!x.querySelector('.vrt-app-inst')){const row=x.querySelector('.vfh-actions');if(row)row.before(section())}
  }else{
   const p=d.getElementById('vpPanel');
@@ -73,5 +73,5 @@ let queued=false;
 const mo=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;place()})});
 function start(){mo.observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});place()}
 d.body?start():d.addEventListener('DOMContentLoaded',start);
-w.VRTAppInstall={version:'20261218.1',install,get ready(){return !!deferred}};
+w.VRTAppInstall={version:'20261218.2',install,get ready(){return !!deferred}};
 })();
