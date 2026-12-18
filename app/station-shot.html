@@ -8,8 +8,7 @@ const p=new URLSearchParams(location.search);
 try{localStorage.setItem('vrt_os_orbital_options_1',JSON.stringify({rotate:'0',speed:'1',ships:p.get('ships')||'2',layout:'bottom',markers:'off',sky:p.get('sky')||'earth',pause:p.get('pause')==='1'}))}catch(e){}
 const t=(zh,en)=>zh;
 const sys=['ERP','HR','GA','AUD','ADM','FAV'].map(x=>({id:x.toLowerCase(),name:x,pages:[]}));
-window.VRTOrbital(document.getElementById('st'),{t,lang:'zh',directory:()=>sys,open:()=>{}});
-const root=document.getElementById('st').shadowRoot;
-const s=document.createElement('style');s.textContent='header,.dock,.row,.pins{display:none!important}:host{border-radius:0!important;box-shadow:none!important}';root.append(s);
-dispatchEvent(new Event('resize'));
+try{window.VRTOrbital(document.getElementById('st'),{t,lang:'zh',directory:()=>sys,open:()=>{}})}catch(e){document.title='ERR '+e.message}
+function hide(){const root=document.getElementById('st').shadowRoot;if(!root)return;if(!root.getElementById('shotcss')){const s=document.createElement('style');s.id='shotcss';s.textContent='header,.dock,.row,.pins{display:none!important}';root.append(s)}}
+hide();setTimeout(hide,300);setTimeout(()=>{hide();dispatchEvent(new Event('resize'))},800);
 </script></body></html>
