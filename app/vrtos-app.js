@@ -15,6 +15,15 @@
  function zhUI(){var l='';try{l=localStorage.getItem('ac_admin_lang')||''}catch(e){}return l!=='en'}
 
  /* --- service worker + install prompt (Admin OS only) --- */
+ /* 只有通過 Admin OS 門鎖的裝置才掛上安裝檔：別人打開網址也裝不了 VRT OS（Paul 2026-12-18：Admin OS、PSJERP、PSJGAS 只有他能進）。 */
+ var GATE_KEY='vrt_admin_os_open',GATE_H='f065b43108b2d9766e5aff7f77a79f99575d34f6c2cb001b368686098ed75433';
+ function gateOpen(){try{return localStorage.getItem(GATE_KEY)===GATE_H}catch(e){return false}}
+ function linkManifest(){
+  if(!onAdmin||!gateOpen()||document.querySelector('link[rel="manifest"]'))return;
+  var m=document.createElement('link');m.rel='manifest';m.href='/ac-admin/app/manifest.webmanifest';document.head.appendChild(m);
+  var a=document.createElement('link');a.rel='apple-touch-icon';a.href='/ac-admin/app/icons/apple-touch-icon.png';document.head.appendChild(a);
+ }
+ linkManifest();if(onAdmin){addEventListener('resize',linkManifest);addEventListener('storage',linkManifest)}
  if(onAdmin){
   addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;emit()});
   addEventListener('appinstalled',function(){deferred=null;toast(zhUI()?'✓ VRT OS 已安裝，可從桌面／主畫面打開':'✓ VRT OS installed');emit()});
