@@ -32,7 +32,7 @@ function psj(kw){return {mode:'car', /* 2026-11-22 13:33 Paul：PSJERP 跟其他
 if(P.indexOf('/psjhr/')===0)A=psj(KW_HR);
 else if(P.indexOf('/psjerp/')===0)A=psj(KW_ERP);
 else if(P.indexOf('/psjgas/')===0)A={mode:'car',stableSwipe:true,
-  home:function(){var h=(location.hash||'').slice(1);return !h||h==='overview';},
+  home:function(){var h=(location.hash||'').slice(1);var compact=document.documentElement.hasAttribute('data-psjgas-compact-home');return !h||h===(compact?'home':'overview');},
   host:function(){var s=document.querySelector('.stats');return s&&s.parentElement;},
   src:function(){return document.querySelector('.stats');},
   kpis:function(src){return [].slice.call(src.querySelectorAll('.stat')).map(function(k){return {l:(k.querySelector('.stat-head span')||{textContent:''}).textContent.trim(),v:(k.querySelector('.stat-value')||{textContent:''}).textContent.trim(),d:(k.querySelector('.stat-bottom')||{textContent:''}).textContent.trim(),act:k.dataset.action||'',go:null};});},
