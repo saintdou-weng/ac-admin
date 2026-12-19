@@ -31,7 +31,7 @@ function psj(kw){return {mode:'car', /* 2026-11-22 13:33 Paul：PSJERP 跟其他
 };}
 if(P.indexOf('/psjhr/')===0)A=psj(KW_HR);
 else if(P.indexOf('/psjerp/')===0)A=psj(KW_ERP);
-else if(P.indexOf('/psjgas/')===0)A={mode:'car',
+else if(P.indexOf('/psjgas/')===0)A={mode:'car',stableSwipe:true,
   home:function(){var h=(location.hash||'').slice(1);return !h||h==='overview';},
   host:function(){var s=document.querySelector('.stats');return s&&s.parentElement;},
   src:function(){return document.querySelector('.stats');},
@@ -117,15 +117,21 @@ function tint(){if(!W)return;var rs=getComputedStyle(document.documentElement),v
 new MutationObserver(function(){tint();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-tint','data-theme','data-dark','style','class']});
 /* 同步執行（在 MutationObserver 回呼裡，畫面還沒畫出來之前）→ 不會先閃出原本那排數字 */
 /* 2026-12-19：區塊收合鈕（vrt-section-fold）夾在中間不算位置錯，免得兩邊互相搬動造成一直閃 */
-function nextReal(w){var n=w.nextElementSibling;while(n&&n.matches&&n.matches('[data-vrt-fold-toggle]'))n=n.nextElementSibling;return n;}
+function nextReal(w){var n=w.nextElementSibling;var selector=A.stableSwipe?'[data-vrt-fold-toggle],.vrt-fold-toggle,.vrt-gf-head':'[data-vrt-fold-toggle]';while(n&&n.matches&&n.matches(selector))n=n.nextElementSibling;return n;}
 function build(){
  if(!A.home()){if(W&&W.parentNode)W.remove();return;}
  var host=A.host(),src=A.src();if(!host)return;var anc=A.anchor?A.anchor():src; /* 卡片放在頁面標題正下方，總覽重點數字收進第一張卡 */if(!src&&!A.anchor)return;if(!src&&!host.children.length)return;
  var s=sig();
  if(W&&s===last){ /* 內容沒變：平台重畫把卡片拿掉了 → 原封不動放回去（滑動位置也保留） */
-  if(W.parentNode!==host||(anc&&nextReal(W)!==anc))host.insertBefore(W,anc);
+  var reattach=W.parentNode!==host||(anc&&nextReal(W)!==anc);
+  if(reattach)host.insertBefore(W,anc);
   if(src&&!src.classList.contains('hd-src-hidden'))src.classList.add('hd-src-hidden');
-  var c0=W.querySelector('.hd-car');if(c0&&Math.abs(c0.scrollLeft-IDX*c0.clientWidth)>4)c0.scrollLeft=IDX*c0.clientWidth;
+  var c0=W.querySelector('.hd-car');
+  if(c0){var width=c0.clientWidth;
+   // In PSJGAS, external UI mutations must never interrupt a native swipe.
+   if((!A.stableSwipe||reattach||(width>0&&width!==c0.__hdStableWidth))&&Math.abs(c0.scrollLeft-IDX*width)>4)c0.scrollLeft=IDX*width;
+   if(A.stableSwipe&&width>0)c0.__hdStableWidth=width;
+  }
   return;}
  last=s;
  K=src?A.kpis(src):[];var gs=A.groups(),extra=[];
@@ -136,7 +142,7 @@ function build(){
  if(W.parentNode!==host||(anc&&nextReal(W)!==anc))host.insertBefore(W,anc);
  if(src)src.classList.add('hd-src-hidden');
  var car=W.querySelector('.hd-car');
- if(car){if(IDX>=SL.length)IDX=0;car.scrollLeft=IDX*car.clientWidth;mark(IDX);
+ if(car){if(IDX>=SL.length)IDX=0;car.scrollLeft=IDX*car.clientWidth;if(A.stableSwipe)car.__hdStableWidth=car.clientWidth;mark(IDX);
   /* 2026-11-23 Paul：左右滑到底不要停 → 循環。在最後一張再往左滑＝回第一張；在第一張再往右滑＝跳到最後一張（◀ ▶ 本來就會循環）。 */
   (function(){var s0=null;car.addEventListener('touchstart',function(e){s0=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,l:car.scrollLeft}:null;},{passive:true});
    car.addEventListener('touchend',function(e){var s=s0;s0=null;if(!s||SL.length<2)return;var p=e.changedTouches[0],dx=p.clientX-s.x,dy=p.clientY-s.y;if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.6)return;
@@ -148,6 +154,7 @@ function mark(i){if(!W)return;[].forEach.call(W.querySelectorAll('.hd-tab'),func
 /* 2026-11-23 Paul：換頁要順，不要「到底後一張張倒退回最前面」。相鄰的照舊平滑滑過去；繞一圈（最後→第一）或跳很多張時，
    改成：目前這張淡出 → 直接換到目標那張 → 從滑動的方向輕輕滑進來。 */
 function go(i){var car=W&&W.querySelector('.hd-car');if(!car)return;var n=SL.length,raw=i,from=IDX;i=(i+n)%n;if(i===from)return;var dir=raw>from?1:-1;IDX=i;mark(i);
+ if(A.stableSwipe){car.scrollLeft=i*car.clientWidth;return;} // Keep PSJGAS visible when changing categories or wrapping.
  if(Math.abs(i-from)===1&&raw===i||!car.animate){car.scrollTo({left:i*car.clientWidth,behavior:'smooth'});return;}
  var a=car.animate([{opacity:1},{opacity:0}],{duration:130,easing:'ease-out'});
  a.onfinish=function(){try{car.scrollTo({left:i*car.clientWidth,behavior:'instant'});}catch(e){car.scrollLeft=i*car.clientWidth;}car.animate([{opacity:0,transform:'translateX('+(dir*42)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:340,easing:'cubic-bezier(.22,.61,.36,1)'});};}
