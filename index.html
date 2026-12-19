@@ -188,11 +188,32 @@ footer{margin-top:26px;color:var(--mut);font-size:12px;display:flex;gap:14px;fle
 @media(max-width:600px){#home{padding:6px 8px 55px!important}#osGraphHome{padding:5px!important}#osGraphHome .osGraphCanvas svg{max-height:77svh!important}#osGraphHome .osNode text{font-size:15px}#osGraphHome .osHub text{font-size:17px}}
 #osGraphHome .osGraphHeader{display:flex!important;justify-content:space-between}#osGraphHome .osGraphOpts{position:relative;z-index:2}#osGraphHome .osEdge{stroke-linecap:round}#osGraphHome .osTravel{pointer-events:none}#osGraphHome[data-motion="off"] .osTravel{display:none}#osGraphHome .osGraphCanvas svg{max-height:76svh!important}#osGraphHome .osGraphLinks{max-height:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#osGraphHome .osGraphLinks button{min-height:36px}#osGraphHome .osNodeHit{r:30}#osGraphHome .osHub .osNodeHit{r:44}.osModeBar{overflow-x:auto;flex-wrap:nowrap!important}.osModeBar button{flex:none}#osGraphHome .osGraphFoot{white-space:normal}.osGraphCanvas{min-width:0;max-width:100%}
 </style>
+<style id="osNavPrefsStyle">
+#osNavPreferences{box-sizing:border-box;width:min(580px,calc(100vw - 24px));max-height:86dvh;padding:16px;border:1px solid #8fa6bb;border-radius:15px;background:#f8fbff;color:#172e43;overflow:auto;font:inherit}
+#osNavPreferences::backdrop{background:#0b1b2bad}
+#osNavPreferences h2{margin:0 0 5px;font-size:19px}
+#osNavPreferences p{margin:0 0 9px;color:#466178;font-size:13px}
+#osNavPreferences select{max-width:100%;min-height:40px;font:inherit;color:inherit}
+#osNavRows{display:grid;gap:3px;margin:8px 0}
+.osNavRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,40px);gap:4px;align-items:center;padding:4px 1px;border-bottom:1px solid #d9e5ee}
+.osNavRow span{overflow-wrap:anywhere;font-size:13px}
+.osNavRow :is(button,input){width:40px;height:40px;color:#18344f;background:#f0f6fd;border:1px solid #9db4c8;border-radius:8px}
+.osNavRow button:disabled{opacity:.35}
+#osNavFooter{display:flex;justify-content:flex-end;gap:7px}
+#osSideNavPrefs{display:block;align-self:flex-start;margin:0 10px 4px;min-height:34px;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+#osModeBar{flex-wrap:wrap}
+#menu .it[style*="--vrt-menu-tint"],#osClassicHome .chip[style*="--vrt-menu-tint"]{box-shadow:inset 4px 0 var(--vrt-menu-tint);background:color-mix(in srgb,var(--vrt-menu-tint) 17%,#fff);color:#203047}
+#menu .it.on[style*="--vrt-menu-tint"]{background:color-mix(in srgb,var(--vrt-menu-tint) 27%,#fff);outline:1px solid var(--vrt-menu-tint);outline-offset:-1px}
+#osClassicHome .tile[style*="--vrt-menu-tint"]{border-color:var(--vrt-menu-tint);background:color-mix(in srgb,var(--vrt-menu-tint) 38%,#202e45);color:white}
+#osClassicHome .ctab[data-os-colored].on{background:color-mix(in srgb,var(--c) 52%,#253349)}
+#osClassicHome .sbox[data-os-colored]{background:linear-gradient(140deg,color-mix(in srgb,var(--c) 57%,#182638),color-mix(in srgb,var(--c) 32%,#142135))}
+</style>
 </head>
 <body class="athome">
 <aside id="side" aria-label="VRT OS">
   <button class="brand" id="brand"><div class="mark">VRT</div><div><b>OS</b><span id="brandsub"></span></div></button>
   <label class="sfind"><span>🔎</span><input id="find" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+  <button type="button" class="btn" id="osSideNavPrefs" aria-haspopup="dialog"></button>
   <nav id="menu"></nav>
   <div id="mjump" role="group" aria-label="選單捲動 · Scroll menu" hidden><button type="button" data-d="up" title="回選單最上面" aria-label="回選單最上面">↑</button><button type="button" data-d="down" title="到選單最下面" aria-label="到選單最下面">↓</button></div>
   <div class="sfoot"><button class="btn pri" id="upd"></button><select class="btn" id="lang" aria-label="Language" style="flex:none"><option value="zh">繁中</option><option value="en">EN</option><option value="km">ខ្មែរ</option></select></div>
@@ -201,6 +222,7 @@ footer{margin-top:26px;color:var(--mut);font-size:12px;display:flex;gap:14px;fle
 <div id="stage"><main id="home"></main><div id="loading"></div></div>
 <button id="fab" aria-label="Menu">VRT<i></i></button>
 <div id="toast" role="status"></div>
+<dialog id="osNavPreferences" aria-labelledby="osNavTitle"><h2 id="osNavTitle"></h2><p id="osNavNote"></p><select id="osNavScope"></select><div id="osNavRows"></div><div id="osNavFooter"><button type="button" class="btn" id="osNavReset"></button><button type="button" class="btn pri" id="osNavDone"></button></div></dialog>
 <script>
 /* VRT OS shell v2.2 — one ERP-style workspace over the four live systems.
    Menu order follows a garment factory's flow: order → materials → production → shipping → cost,
@@ -239,7 +261,79 @@ const ADMIN=[
 ];
 const ADMINSYS={id:'admin',icon:'🏛',color:'#475569',zh:'行政',en:'Administration',km:'រដ្ឋបាល',tag:'ADMIN',mode:'file',url:new URL('./',location.href).href,pages:[]};
 /* 2026-11-24 Paul：首頁卡片也要有「行政」一張 */
-const CAR=()=>[...SYS,ADMINSYS];
+const CAR=()=>menuRank('home:platform',[...SYS,ADMINSYS],s=>s.id);
+const MENU_PREF_KEY='vrt_admin_menu_cards_v1';
+let menuPref=get(MENU_PREF_KEY,{});
+if(!menuPref||typeof menuPref!=='object'||Array.isArray(menuPref))menuPref={};
+const safeMenuColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'';
+function menuRank(scope,items,key){
+ const saved=Array.isArray(menuPref[scope]?.order)?menuPref[scope].order:[];
+ const remaining=new Map(items.map(x=>[key(x),x])), out=[];
+ for(const id of saved)if(remaining.has(id)){out.push(remaining.get(id));remaining.delete(id)}
+ return out.concat([...remaining.values()]);
+}
+function menuColor(scope,id){const xs=menuPref[scope]?.colors;return xs&&Object.hasOwn(xs,id)?safeMenuColor(xs[id]):''}
+const homeCardColor=s=>menuColor('home:platform',s.id)||s.color;
+function tintStyle(scope,id){const c=menuColor(scope,id);return c?' style="--vrt-menu-tint:'+c+'"':''}
+function pageScope(s,G){return s.id==='admin'?'side:pages:admin':'side:pages:'+s.id+':'+(G.items[0]?.g||G.items[0]?.ge||G.g||'')}
+function menuEditor(kind,from){
+ const d=$('osNavPreferences'), picker=$('osNavScope'), list=$('osNavRows');
+ const layouts=kind==='home'?
+ [{scope:'home:platform',label:t('平台卡片','Platform cards','កាតវេទិកា'),rows:[...SYS,ADMINSYS],key:x=>x.id,color:x=>x.color},
+ {scope:'home:admin',label:t('行政工具卡片','Administration cards','កាតរដ្ឋបាល'),rows:ADMIN,key:x=>x.k,color:()=>ADMINSYS.color}]:
+ [{scope:'side:platform',label:t('平台順序','Platform order','លំដាប់វេទិកា'),rows:[...SYS,ADMINSYS],key:x=>x.id,color:x=>x.color},
+ ...[...SYS,ADMINSYS].flatMap(s=>(s.id==='admin'?[{g:'',items:ADMIN}]:groupsOf(s)).map(G=>({scope:pageScope(s,G),label:nm(s)+(G.g?' · '+G.g:''),rows:G.items.filter(p=>!HIDE.test(p.k)),key:x=>x.k,color:()=>s.color})).filter(x=>x.rows.length))];
+ $('osNavTitle').textContent=kind==='home'?t('首頁卡片色與順序','Home card colours and order','ពណ៌ និងលំដាប់កាត'):t('左側選單色與順序','Sidebar colours and order','ពណ៌ និងលំដាប់ម៉ឺនុយ');
+ $('osNavNote').textContent=t('只記在目前瀏覽器。首頁和左側選單分開設定。','Saved in this browser. Home and sidebar are independent.','រក្សាទុកក្នុងកម្មវិធីរុករកនេះ។');
+ $('osNavDone').textContent=t('完成','Done','រួចរាល់');
+ $('osNavReset').textContent=t('還原此組','Reset this group','ស្ដារក្រុមនេះ');
+ picker.replaceChildren(...layouts.map((x,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=x.label;return o}));
+ picker.setAttribute('aria-label',t('選擇要調整的區域','Choose area to adjust','ជ្រើសតំបន់'));
+ const changed=active=>{
+  put(MENU_PREF_KEY,menuPref);
+  if(kind==='home'){
+   const id=active||CAR()[slideIdx]?.id;
+   const pos=CAR().findIndex(s=>s.id===id);
+   if(pos>=0)slideIdx=pos;
+   const y=$('home').scrollTop;drawHome(true);$('home').scrollTop=y;
+  }else{
+   const y=$('menu').scrollTop;drawMenu();$('menu').scrollTop=y;
+  }
+ };
+ const cfg=()=>layouts[+picker.value||0];
+ const model=s=>{
+  if(!Object.hasOwn(menuPref,s)||!menuPref[s]||typeof menuPref[s]!=='object'||Array.isArray(menuPref[s]))menuPref[s]={};
+  const p=menuPref[s];if(!p.colors||typeof p.colors!=='object'||Array.isArray(p.colors))p.colors={};
+  return p;
+ };
+ const paint=(key,sel)=>{
+  const x=cfg(),ordered=menuRank(x.scope,x.rows,x.key);
+  list.replaceChildren(...ordered.map((it,i)=>{
+   const id=x.key(it),row=document.createElement('div');row.className='osNavRow';
+   const name=document.createElement('span');name.textContent=nm(it);row.append(name);
+   const color=document.createElement('input');color.type='color';color.value=menuColor(x.scope,id)||safeMenuColor(x.color(it))||'#475569';color.title=t('顏色','Colour','ពណ៌');color.setAttribute('aria-label',color.title+' '+nm(it));
+   color.onchange=()=>{const c=safeMenuColor(color.value);if(!c)return;model(x.scope).colors[id]=c;changed()};
+   row.append(color);
+   const button=(glyph,label,f,disabled=false)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=glyph;b.title=label;b.setAttribute('aria-label',label+' '+nm(it));b.disabled=disabled;b.onclick=f;row.append(b);return b;
+   };
+   for(const delta of [-1,1]){
+    const b=button(delta<0?'↑':'↓',delta<0?t('往前','Move earlier','ទៅមុខ'):t('往後','Move later','ទៅក្រោយ'),()=>{
+     const active=CAR()[slideIdx]?.id,next=ordered.map(x.key),j=i+delta;
+     if(j<0||j>=next.length)return;[next[i],next[j]]=[next[j],next[i]];
+     model(x.scope).order=next;changed(active);paint(id,delta);
+    },i+delta<0||i+delta>=ordered.length);
+    if(id===key&&sel===delta)requestAnimationFrame(()=>(b.disabled?row.querySelector('button:not(:disabled)')||color:b).focus({preventScroll:true}));
+   }
+   button('↺',t('恢復預設色','Default colour','ពណ៌ដើម'),()=>{delete model(x.scope).colors[id];changed();paint()},!menuColor(x.scope,id));
+   return row;
+  }));
+ };
+ picker.onchange=()=>paint();$('osNavReset').onclick=()=>{const active=CAR()[slideIdx]?.id;delete menuPref[cfg().scope];changed(active);paint()};
+ $('osNavDone').onclick=()=>d.close();d.onclose=()=>{const b=from?.isConnected?from:$('osHomeNavPrefs');b?.focus({preventScroll:true})};
+ paint();if(!d.open&&typeof d.showModal==='function')d.showModal();
+}
+
 const byId=id=>id==='admin'?ADMINSYS:SYS.find(s=>s.id===id);
 /* per system: hide its own side menu inside the workspace (ours replaces it) and send its ☰ button to our menu */
 const FUSE={
@@ -375,7 +469,8 @@ async function wakeAll(){if(loadingAll)return;loadingAll=true;const si=Math.min(
  loadingAll=false}
 setInterval(()=>{if(cur==='home')SYS.forEach(readSum)},2500);
 function slideHTML(s){
- if(s.id==='admin')return `<div class="sbox" style="--c:${s.color}" data-ic="${s.icon}"><div class="shead"><h2>${s.icon} ${E(nm(s))}</h2><span class="pl">${E(t('工具','Tools','ឧបករណ៍'))}</span></div><div class="tiles">${ADMIN.map(a=>`<button class="tile" data-open="admin" data-k="${E(a.k)}"><span class="l">${E(a.bd||'')}</span><span class="v" style="font-size:26px">${a.ic}</span><span class="d" style="white-space:normal">${E(nm(a))}</span></button>`).join('')}</div><div class="sfootr"><span>${E(t('只有你能進的行政工具','Admin tools (owner only)','ឧបករណ៍រដ្ឋបាល'))}</span></div></div>`;
+ const custom=menuColor('home:platform',s.id), cstyle='style="--c:'+homeCardColor(s)+'"'+(custom?' data-os-colored':'');
+ if(s.id==='admin')return `<div class="sbox" ${cstyle} data-ic="${s.icon}"><div class="shead"><h2>${s.icon} ${E(nm(s))}</h2><span class="pl">${E(t('工具','Tools','ឧបករណ៍'))}</span></div><div class="tiles">${menuRank('home:admin',ADMIN,a=>a.k).map(a=>`<button class="tile"${tintStyle('home:admin',a.k)} data-open="admin" data-k="${E(a.k)}"><span class="l">${E(a.bd||'')}</span><span class="v" style="font-size:26px">${a.ic}</span><span class="d" style="white-space:normal">${E(nm(a))}</span></button>`).join('')}</div><div class="sfootr"><span>${E(t('只有你能進的行政工具','Admin tools (owner only)','ឧបករណ៍រដ្ឋបាល'))}</span></div></div>`;
  const c=SUM[s.id]||{},key=sumKey(s),data=(sums[s.id]||{})[key],f=frames[s.id],live=onOverview(s),busy=f&&f.dataset.loaded!=='1';
  const hot=x=>/待|異常|關注|缺勤|逾期|未結|pending|attention|exception|absent|overdue/i.test(x.l)&&parseFloat(String(x.v).replace(/,/g,''))>0;
  const real=data&&data.cards.some(x=>/\d/.test(x.v));
@@ -383,7 +478,7 @@ function slideHTML(s){
   :`<div class="sempty">${busy||!f?`<span class="spin"></span> ${E(t('正在讀取這套系統的數字…','Reading this system’s figures…','កំពុងអាន…'))}`:E(t('這套系統目前沒有可顯示的數字。通常是這台裝置還沒連上它的雲端，點「進入」連線一次，之後這裡就會自動顯示。','No figures to show yet. Usually this device has not connected to this system’s cloud — press Open once and they will appear here.','មិនទាន់មានតួលេខ'))}</div>`;
  const when=data?new Date(data.at).toLocaleTimeString(lang==='zh'?'zh-TW':'en-GB',{hour:'2-digit',minute:'2-digit'}):'';
  const note=!data?'':live?t('即時 · ','Live · ','')+when:f&&!busy?t('你正在這套系統的其他頁面，顯示 ','Showing figures saved at ','')+when+t(' 的數字',' (system is on another page)',''):t('上次 ','Last ','')+when;
- return `<div class="sbox" style="--c:${s.color}" data-ic="${s.icon}"><div class="shead"><h2>${s.icon} ${E(nm(s))}</h2><span class="pl">${E(c.fixed?t('累計','Total','សរុប'):PN()[period])}</span><button class="enter" data-open="${s.id}" data-k="">${E(t('進入 →','Open →','បើក →'))}</button></div>${body}
+ return `<div class="sbox" ${cstyle} data-ic="${s.icon}"><div class="shead"><h2>${s.icon} ${E(nm(s))}</h2><span class="pl">${E(c.fixed?t('累計','Total','សរុប'):PN()[period])}</span><button class="enter" data-open="${s.id}" data-k="">${E(t('進入 →','Open →','បើក →'))}</button></div>${body}
  <div class="sfootr"><span class="dot ${(status[s.id]||{}).state||''}" data-dot="${s.id}"></span><span data-st="${s.id}">${E(stText(s))}</span>${note?`<span>· ${busy?'<span class="spin"></span> ':''}${E(note)}</span>`:''}</div></div>`}
 function paintSlide(s){document.querySelectorAll('.slide[data-s="'+s.id+'"]').forEach(el=>{el.innerHTML=slideHTML(s);el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open,b.dataset.k))})}
 function carGo(i,smooth){const car=$('car');if(!car)return;const w=car.clientWidth;car.scrollTo({left:(i+1)*w,behavior:smooth?'smooth':'instant'})}
@@ -402,15 +497,16 @@ function carInit(){const car=$('car');if(!car)return;const n=CAR().length;reques
 const HIDE=/^(telegram|settings|architecture|sources)$/; /* housekeeping pages stay inside each system's own 設定 */
 function groupsOf(s){const out=[];pages(s).forEach(p=>{const g=(lang==='zh'?p.g:lang==='km'?(p.gk||p.ge||p.g):(p.ge||p.g))||'';let x=out[out.length-1];if(!x||x.g!==g){x={g,items:[]};out.push(x)}x.items.push(p)});return out}
 function drawMenu(){
+ $('osSideNavPrefs').textContent=t('⚙ 選單外觀與順序','⚙ Menu appearance and order','⚙ ពណ៌ និងលំដាប់ម៉ឺនុយ');
  const q=$('find').value.trim().toLowerCase(),ws=q?q.split(/\s+/):[];
  const hit=(s,p)=>!ws.length||ws.every(w=>(p.zh+' '+p.en+' '+p.k+' '+(p.g||'')+' '+(p.ge||'')+' '+s.zh+' '+s.en+' '+(s.tag||'')).toLowerCase().includes(w));
  let h=ws.length?'':`<button class="it${cur==='home'?' on':''}" data-home="1"><span class="ic">🏠</span><span class="lb">${E(t('首頁・流程總圖','Home · process map','ទំព័រដើម'))}</span></button>`,n=0;
- [...SYS,ADMINSYS].forEach(s=>{
+ menuRank('side:platform',[...SYS,ADMINSYS],s=>s.id).forEach(s=>{
   const closed=!ws.length&&shut.has(s.id);let body='';
-  if(s.id==='admin'){const it=ADMIN.filter(p=>hit(s,p));n+=it.length;if(ws.length&&!it.length)return;body=closed?'':it.map(p=>item(s,p)).join('')}
-  else{const gs=groupsOf(s).map(G=>({g:G.g,items:G.items.filter(p=>hit(s,p)&&(ws.length||!HIDE.test(p.k)))})).filter(G=>G.items.length);if(ws.length&&!gs.length)return;gs.forEach(G=>n+=G.items.length);
-   body=closed?'':gs.map(G=>(G.g?`<div class="g">${E(G.g)}</div>`:'')+G.items.map(p=>item(s,p)).join('')).join('')}
-  h+=`<button class="sysh${closed?' shut':''}${cur===s.id?' cur':''}" style="--c:${s.color}" data-sys="${s.id}"><span class="ic">${s.icon}</span><span class="lb">${E(nm(s))}</span><span class="tg">${E(s.tag||'')}</span>${s.gas?`<span class="dot ${(status[s.id]||{}).state||''}" data-dot="${s.id}"></span>`:''}<span class="ch">▼</span></button>${body}`;
+  if(s.id==='admin'){const it=menuRank('side:pages:admin',ADMIN,p=>p.k).filter(p=>hit(s,p));n+=it.length;if(ws.length&&!it.length)return;body=closed?'':it.map(p=>item(s,p,'side:pages:admin')).join('')}
+  else{const gs=groupsOf(s).map(G=>({g:G.g,scope:pageScope(s,G),items:menuRank(pageScope(s,G),G.items,p=>p.k).filter(p=>hit(s,p)&&(ws.length||!HIDE.test(p.k)))})).filter(G=>G.items.length);if(ws.length&&!gs.length)return;gs.forEach(G=>n+=G.items.length);
+   body=closed?'':gs.map(G=>(G.g?`<div class="g">${E(G.g)}</div>`:'')+G.items.map(p=>item(s,p,G.scope)).join('')).join('')}
+  h+=`<button class="sysh${closed?' shut':''}${cur===s.id?' cur':''}" style="--c:${menuColor('side:platform',s.id)||s.color}" data-sys="${s.id}" aria-expanded="${!closed}"><span class="ic">${s.icon}</span><span class="lb">${E(nm(s))}</span><span class="tg">${E(s.tag||'')}</span>${s.gas?`<span class="dot ${(status[s.id]||{}).state||''}" data-dot="${s.id}"></span>`:''}<span class="ch">▼</span></button>${body}`;
  });
  if(ws.length&&!n)h+=`<div class="g" style="padding:16px 20px;font-weight:500;letter-spacing:0">${E(t('找不到。試試：薪資、訂單、宿舍、DCC、出勤。','No match. Try: payroll, orders, dormitory, DCC.','រកមិនឃើញ'))}</div>`;
  $('menu').innerHTML=h;
@@ -425,7 +521,7 @@ function jumpUpd(){const m=$('menu'),b=$('mjump');if(!m||!b)return;const long=m.
 function jumpInit(){const m=$('menu'),b=$('mjump');if(!m||!b||b.dataset.on)return;b.dataset.on='1';m.addEventListener('scroll',jumpUpd,{passive:true});addEventListener('resize',jumpUpd);
  b.querySelectorAll('button').forEach(x=>x.onclick=e=>{e.stopPropagation();m.scrollTo({top:x.dataset.d==='up'?0:m.scrollHeight,behavior:'smooth'})});
  let t=0;const later=()=>{clearTimeout(t);t=setTimeout(jumpUpd,60)};try{new MutationObserver(later).observe(m,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','open','style']});if(window.ResizeObserver)new ResizeObserver(later).observe(m)}catch(_){}}
-function item(s,p){const num=/^[\d,]+$/.test(p.bd||'');return `<button class="it" data-open="${s.id}" data-k="${E(p.k)}"><span class="ic">${E(p.ic||'•')}</span><span class="lb">${E(nm(p))}</span>${p.bd?`<span class="bd${num&&p.bd.length>2?' n':''}">${E(p.bd)}</span>`:''}</button>`}
+function item(s,p,scope){const num=/^[\d,]+$/.test(p.bd||'');return `<button class="it"${tintStyle(scope,p.k)} data-open="${s.id}" data-k="${E(p.k)}"><span class="ic">${E(p.ic||'•')}</span><span class="lb">${E(nm(p))}</span>${p.bd?`<span class="bd${num&&p.bd.length>2?' n':''}">${E(p.bd)}</span>`:''}</button>`}
 function markActive(scroll){let on=null;$('menu').querySelectorAll('.it[data-open]').forEach(b=>{const a=b.dataset.open===cur&&b.dataset.k===curKey;b.classList.toggle('on',a);if(a)on=b});if(on&&scroll)on.scrollIntoView({block:'nearest'})}
 function openMenu(){document.body.classList.add('menu')}function closeMenu(){document.body.classList.remove('menu')}
 
@@ -535,7 +631,7 @@ function osGraphInit(){
  if(osGraphObserver)osGraphObserver.disconnect();if('IntersectionObserver'in window){osGraphObserver=new IntersectionObserver(a=>{graph.classList.toggle('osPaused',!a[0].isIntersecting);const v=graph.querySelector('svg');if(v){if(a[0].isIntersecting&&osPrefs.speed!=='off'&&!document.hidden)v.unpauseAnimations?.();else v.pauseAnimations?.()}});osGraphObserver.observe(graph)}
  setCards(osCardsOpen&&!stationOn,stationOn);
 }
-function drawHome(){
+function drawHome(skipWake=false){
  releaseStation();
  const d=new Date(),day=d.toLocaleDateString(lang==='zh'?'zh-TW':lang==='km'?'km-KH':'en-GB',{timeZone:'Asia/Phnom_Penh',weekday:'long',year:'numeric',month:'long',day:'numeric'});
  drawLanes.lane=s=>{const gs=groupsOf(s).map(G=>({g:G.g,items:G.items.filter(p=>!HIDE.test(p.k))})).filter(G=>G.items.length);
@@ -544,20 +640,20 @@ function drawHome(){
  const lane=drawLanes.lane;
  $('home').innerHTML=`<div id="mtop"><button id="mmenu" aria-label="Menu">☰</button><b>VRT OS</b></div>
  <div class="top"><div><h1>VRT OS</h1><p>${E(day)} · ${E(t('四套系統，一個工作台','Four systems, one workspace','ប្រព័ន្ធបួន កន្លែងធ្វើការមួយ'))}</p></div></div>
- <div class="osModeBar" id="osModeBar"><button type="button" data-mode="cards" aria-pressed="${osCardsOpen}">▦ ${E(t("卡片選單","Card menu","កាត"))}</button><button type="button" data-mode="graph" aria-pressed="${!osCardsOpen}">◈ ${E(t("動態選單","Dynamic menu","បណ្តាញ"))}</button></div><section id="osGraphHome" ${osCardsOpen?'hidden':''}></section><div id="osClassicHome" ${osCardsOpen?'':'hidden'}>\n <div class="seg" id="pseg">${Object.entries(PN()).map(([k,l])=>`<button class="${k===period?'on':''}" data-p="${k}">${E(l)}</button>`).join('')}</div>
- <div class="ctabs">${CAR().map(s=>`<button class="ctab" style="--c:${s.color}">${s.icon} ${E(nm(s))}${s.id==='admin'?'':`<span class="dot ${(status[s.id]||{}).state||''}" data-dot="${s.id}"></span>`}</button>`).join('')}</div>
+ <div class="osModeBar" id="osModeBar"><button type="button" data-mode="cards" aria-pressed="${osCardsOpen}">▦ ${E(t("卡片選單","Card menu","កាត"))}</button><button type="button" data-mode="graph" aria-pressed="${!osCardsOpen}">◈ ${E(t("動態選單","Dynamic menu","បណ្តាញ"))}</button><button type="button" id="osHomeNavPrefs" aria-haspopup="dialog">${E(t('⚙ 卡片色與順序','⚙ Card colours and order','⚙ ពណ៌ និងលំដាប់កាត'))}</button></div><section id="osGraphHome" ${osCardsOpen?'hidden':''}></section><div id="osClassicHome" ${osCardsOpen?'':'hidden'}>\n <div class="seg" id="pseg">${Object.entries(PN()).map(([k,l])=>`<button class="${k===period?'on':''}" data-p="${k}">${E(l)}</button>`).join('')}</div>
+ <div class="ctabs">${CAR().map(s=>`<button class="ctab" style="--c:${homeCardColor(s)}"${menuColor('home:platform',s.id)?' data-os-colored':''}>${s.icon} ${E(nm(s))}${s.id==='admin'?'':`<span class="dot ${(status[s.id]||{}).state||''}" data-dot="${s.id}"></span>`}</button>`).join('')}</div>
  <div class="carw"><button class="cnav l" id="cprev" aria-label="Previous">‹</button><div id="car">${(C=>[C[C.length-1],...C,C[0]])(CAR()).map(s=>`<div class="slide" data-s="${s.id}">${slideHTML(s)}</div>`).join('')}</div><button class="cnav r" id="cnext" aria-label="Next">›</button></div>
  <div class="dots">${CAR().map(()=>'<i></i>').join('')}</div>
  ${recents.length?`<div class="sec">${E(t('最近開過','RECENT','ថ្មីៗ'))}</div><div class="row">${recents.map(r=>{const s=byId(r.s);return s?`<button class="chip" data-open="${r.s}" data-k="${E(r.k)}">${E(r.ic||'')} ${E(lang==='zh'?r.zh:r.en)} <span class="tag" style="--c:${s.color}">${E(s.tag||nm(s))}</span></button>`:''}).join('')}</div>`:''}
  <div class="sec">${E(t('流程總圖　由上到下：接單生產 → 人 → 廠區 → 合規　｜　由左到右：每套系統的作業順序','PROCESS MAP — top to bottom: order & production → people → site → compliance | left to right: the working order inside each','ផែនទីដំណើរការ'))}</div>
  <div id="lanes"></div>
- <div class="sec">${E(t('行政工具','ADMIN TOOLS','ឧបករណ៍រដ្ឋបាល'))}</div><div class="row">${ADMIN.map(a=>`<button class="chip" data-open="admin" data-k="${E(a.k)}">${a.ic} ${E(nm(a))}</button>`).join('')}</div>
+ <div class="sec">${E(t('行政工具','ADMIN TOOLS','ឧបករណ៍រដ្ឋបាល'))}</div><div class="row">${menuRank('home:admin',ADMIN,a=>a.k).map(a=>`<button class="chip"${tintStyle('home:admin',a.k)} data-open="admin" data-k="${E(a.k)}">${a.ic} ${E(nm(a))}</button>`).join('')}</div>
  <footer><span>VRT OS v${E(CFG.version||'2.1.0')} · Vantage River Textiles</span><a href="/vrt-acc-flow-cost/index.html">${E(t('學習／個人 → ACC Flow','Learning / personal → ACC Flow','ការសិក្សា → ACC Flow'))}</a></footer></div>`;
  drawLanes();
  $('home').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open,b.dataset.k));
- $('mmenu').onclick=openMenu;paintStatus();
+ $('mmenu').onclick=openMenu;$('osHomeNavPrefs').onclick=e=>menuEditor('home',e.currentTarget);paintStatus();
  $('pseg').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{period=b.dataset.p;put('vrt_os_period',period);$('pseg').querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',x===b));SYS.forEach(s=>{paintSlide(s);readSum(s)})});
- carInit();osGraphInit();wakeAll();
+ carInit();osGraphInit();if(!skipWake)wakeAll();
 }
 function drawLanes(){const el=$('lanes');if(!el||!drawLanes.lane)return;el.innerHTML=SYS.map(drawLanes.lane).join('');el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open,b.dataset.k))}
 function chrome(){ $('brandsub').textContent=t('行政中心 · Vantage River Textiles','Admin Center · Vantage River Textiles','Vantage River Textiles');$('find').placeholder=t('找頁面：薪資、訂單、宿舍…','Find a page…','ស្វែងរកទំព័រ…');$('upd').innerHTML='↻ '+E(t('全部更新','Update all','ធ្វើបច្ចុប្បន្នភាព'));$('lang').value=lang;document.documentElement.lang=lang==='zh'?'zh-Hant':lang}
@@ -571,10 +667,10 @@ function pushLang(id){const f=frames[id];if(!f||f.dataset.loaded!=='1')return;le
  }catch(e){}
  const s=byId(id);if(s)[500,1500].forEach(ms=>setTimeout(()=>harvest(s),ms));}
 $('lang').onchange=()=>{lang=$('lang').value;put('ac_admin_lang',lang);document.documentElement.lang=lang==='zh'?'zh-Hant':lang;chrome();drawMenu();if(cur==='home')drawHome();Object.keys(frames).forEach(pushLang)};
-$('upd').onclick=updateAll;$('brand').onclick=goHome;$('shade').onclick=closeMenu;
+$('osSideNavPrefs').onclick=e=>menuEditor('side',e.currentTarget);$('upd').onclick=updateAll;$('brand').onclick=goHome;$('shade').onclick=closeMenu;
 $('find').oninput=drawMenu;
 $('find').onkeydown=e=>{if(e.key==='Enter'){const b=$('menu').querySelector('.it[data-open]');if(b)b.click()}else if(e.key==='Escape'){$('find').value='';drawMenu();$('find').blur()}};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();else if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){e.preventDefault();openMenu();$('find').focus();$('find').select()}});
+document.addEventListener('keydown',e=>{if($('osNavPreferences').open)return;if(e.key==='Escape')closeMenu();else if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){e.preventDefault();openMenu();$('find').focus();$('find').select()}});
 /* phone: one small round button (drag it up or down) opens the same left menu, so the page keeps the whole screen */
 (function(){const f=$('fab');let y0=null,moved=false,top=get('vrt_os_fab_top',null);if(top!==null)f.style.top=top+'px';
  let t0=0;f.title=t('點一下回首頁；按住開選單','Tap: home · Hold: menu','ចុច៖ ទំព័រដើម · សង្កត់៖ ម៉ឺនុយ');f.addEventListener('pointerdown',e=>{y0=e.clientY-f.getBoundingClientRect().top;moved=false;t0=Date.now();f.setPointerCapture(e.pointerId)});
