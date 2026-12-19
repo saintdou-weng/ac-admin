@@ -90,14 +90,22 @@ function refresh(c,focus){
  }
 }
 
-const originalOrder=new WeakMap();
+const originalOrder=new WeakMap(), wiredLegacyTabs=new WeakSet();
 function menu(host){
  if(host.closest('form,dialog,[role="dialog"],[data-vrt-no-menu-order]'))return;
  const scope=host.dataset.vrtMenuOrder;
  if(!scope||scope.length>100)return;
- const all=[...host.children].filter(e=>e.matches('button[data-vrt-menu-key],a[data-vrt-menu-key]'));
+ const all=[...host.children].filter(e=>e.matches('button[data-vrt-menu-key],a[data-vrt-menu-key],[role="tab"][tabindex][data-vrt-menu-key]'));
  const unique=new Set(all.map(e=>e.dataset.vrtMenuKey));
  if(unique.size!==all.length||unique.has(''))return;
+ for(const tab of all){
+   if(tab.matches('button,a')||wiredLegacyTabs.has(tab))continue;
+   wiredLegacyTabs.add(tab);
+   tab.addEventListener('keydown',e=>{
+     if(e.defaultPrevented||e.target!==tab||e.repeat||![' ','Enter'].includes(e.key)||tab.getAttribute('aria-disabled')==='true')return;
+     e.preventDefault();tab.click();
+   });
+ }
  if(!originalOrder.has(host))originalOrder.set(host,[...unique]);
  const rank=new Map(originalOrder.get(host).map((k,i)=>[k,i]));
  const base=all.map(el=>({el,id:el.dataset.vrtMenuKey,label:((el.querySelector('[data-vrt-menu-label]')||el).textContent||el.getAttribute('aria-label')||'').trim(),fixed:el.hasAttribute('data-vrt-menu-fixed')}))
