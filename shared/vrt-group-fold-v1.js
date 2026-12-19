@@ -23,7 +23,7 @@ const LABEL={
 };
 const STYLE='.vrt-gf-collapsed{display:none!important}.vrt-gf-filter .vrt-ff-bar,button.vrt-fold-toggle:has(+[data-vrt-gf-owned]),button.vrt-fold-toggle:has(+.vrt-gf-head+[data-vrt-gf-owned]){display:none!important}.vrt-gf-global,.vrt-gf-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:5px 0 8px;padding:5px 8px;border:1px solid #648197;border-radius:9px;background:#1d3649;color:#edf8ff;box-sizing:border-box;grid-column:1/-1;min-width:0}.vrt-gf-head{justify-content:space-between}.vrt-gf-head>span{font:700 13px system-ui;overflow-wrap:anywhere;flex:1;min-width:0}.vrt-gf-global button,.vrt-gf-head button,.sec-local-field-fold{border:1px solid #a2b4c4;border-radius:7px;background:#eaf0f7;color:#173044;font:700 12px system-ui;min-height:34px;padding:4px 9px;cursor:pointer;white-space:nowrap;max-width:100%}.sec-local-field-fold{min-height:29px;padding:3px 6px;margin:0 0 4px}.vrt-gf-global button:focus-visible,.vrt-gf-head button:focus-visible,.sec-local-field-fold:focus-visible{outline:2px solid #58b2f1;outline-offset:1px}.vrt-gf-global button:disabled{opacity:.55;cursor:default}.sec-fold-field-hidden>:not(label):not(.sec-local-field-fold){display:none!important}.sec-fold-field-hidden{align-self:start}@media print{.vrt-gf-global,.vrt-gf-head,.sec-local-field-fold{display:none!important}}';
 const dictionary=k=>LABEL[k][/^en/i.test(H.lang)?1:/^(km|kh)/i.test(H.lang)?2:0];
-const mem=new Map(), cache=new WeakMap(), inheritedOld=new WeakSet(), tracked=new Set(), legacy=new WeakMap();
+const mem=new Map(), cache=new WeakMap(), tracked=new Set(), legacy=new WeakMap();
 let seq=0, pending=false,booted=false;
 function key(root){
  const route=location.hash.replace(/^#\/?/,'').split(/[?&]/)[0].slice(0,140);
@@ -107,8 +107,6 @@ function paint(root){
    b.setAttribute('aria-label',action+' '+label);b.setAttribute('aria-expanded',String(!hidden));b.dataset.vrtGfButton=n;b.onclick=()=>change(root,n);
    const ids=[];
    for(const el of els){
-     const prevButton=el.previousElementSibling;
-     if(prevButton?.matches('[data-vrt-fold-toggle]')&&!inheritedOld.has(el)){inheritedOld.add(el);el.classList.remove('vrt-fold-hidden');}
      if(!legacy.has(el))legacy.set(el,el.classList.contains('vrt-fold-hidden'));
      el.setAttribute('data-vrt-gf-owned','');el.classList.remove('vrt-fold-hidden');el.classList.toggle('vrt-gf-collapsed',hidden);
      if(n==='filter'){
