@@ -116,12 +116,14 @@ function tint(){if(!W)return;var rs=getComputedStyle(document.documentElement),v
  var c=hsl(v);if(c&&c.s>14&&c.l>55&&c.l<97){W.style.setProperty('--hd-acc','hsl('+Math.round(c.h)+','+Math.round(Math.min(72,c.s+28))+'%,40%)');W.style.setProperty('--hd-mix','50%');}else{W.style.removeProperty('--hd-acc');W.style.removeProperty('--hd-mix');}}
 new MutationObserver(function(){tint();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-tint','data-theme','data-dark','style','class']});
 /* 同步執行（在 MutationObserver 回呼裡，畫面還沒畫出來之前）→ 不會先閃出原本那排數字 */
+/* 2026-12-19：區塊收合鈕（vrt-section-fold）夾在中間不算位置錯，免得兩邊互相搬動造成一直閃 */
+function nextReal(w){var n=w.nextElementSibling;while(n&&n.matches&&n.matches('[data-vrt-fold-toggle]'))n=n.nextElementSibling;return n;}
 function build(){
  if(!A.home()){if(W&&W.parentNode)W.remove();return;}
  var host=A.host(),src=A.src();if(!host)return;var anc=A.anchor?A.anchor():src; /* 卡片放在頁面標題正下方，總覽重點數字收進第一張卡 */if(!src&&!A.anchor)return;if(!src&&!host.children.length)return;
  var s=sig();
  if(W&&s===last){ /* 內容沒變：平台重畫把卡片拿掉了 → 原封不動放回去（滑動位置也保留） */
-  if(W.parentNode!==host||(anc&&W.nextElementSibling!==anc))host.insertBefore(W,anc);
+  if(W.parentNode!==host||(anc&&nextReal(W)!==anc))host.insertBefore(W,anc);
   if(src&&!src.classList.contains('hd-src-hidden'))src.classList.add('hd-src-hidden');
   var c0=W.querySelector('.hd-car');if(c0&&Math.abs(c0.scrollLeft-IDX*c0.clientWidth)>4)c0.scrollLeft=IDX*c0.clientWidth;
   return;}
@@ -131,7 +133,7 @@ function build(){
  if(!W){W=document.createElement('div');W.id='hdWrap';W.className='hd-wrap';}
  W.className='hd-wrap '+(A.mode==='grid'?'hd-gridm':'hd-carm');
  W.innerHTML=html(K,gs,extra);tint();
- if(W.parentNode!==host||(anc&&W.nextElementSibling!==anc))host.insertBefore(W,anc);
+ if(W.parentNode!==host||(anc&&nextReal(W)!==anc))host.insertBefore(W,anc);
  if(src)src.classList.add('hd-src-hidden');
  var car=W.querySelector('.hd-car');
  if(car){if(IDX>=SL.length)IDX=0;car.scrollLeft=IDX*car.clientWidth;mark(IDX);
