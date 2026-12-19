@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-vrt-local-menu-order>
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>管理部年度計劃 · Admin OS</title>
@@ -32,10 +32,11 @@
 #pop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;place-items:center;z-index:20}#pop.on{display:grid}#pop .box{background:var(--card);border-radius:14px;padding:16px;width:min(520px,92vw)}
 @media(max-width:640px){.pl{grid-template-columns:1fr 30px}.pl>div:last-child{grid-column:1/-1}}
 </style>
+<script src="https://saintdou-weng.github.io/ac-admin/shared/vrt-local-menu-order-v1.js?v=20261219.1" defer></script>
 </head>
 <body>
 <div class="bar"><h1>🎯 管理部年度計劃 · 2020–2027</h1><span class="mut" id="cnt"></span></div>
-<div class="tabs" id="tabs"></div>
+<div data-vrt-menu-dock="admin-plan-views"></div><div class="tabs" id="tabs" data-vrt-menu-order="admin-plan-views"></div>
 <div class="wrap" id="app"></div>
 <div id="pop" onclick="this.classList.remove('on')"><div class="box" id="popb"></div></div>
 <script>
@@ -51,7 +52,7 @@ function lock(err){$('tabs').innerHTML='';$('app').innerHTML=`<form class="lock"
  $('lf').onsubmit=async e=>{e.preventDefault();try{const k=await keyFrom($('pw').value.trim());await open(k);try{localStorage.setItem('psj_vault_k',btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',k)))))}catch(_){}render()}catch(_){lock('密碼不對，請再試一次')}}}
 function render(){
  $('cnt').textContent=D.years.length+' 個年度 · '+D.log.length+' 筆進度';
- $('tabs').innerHTML=[['year','📅 各年度'],['cmp','🔍 年度比對'],['log','📈 進度時間軸']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" data-t="${k}">${t}</button>`).join('');
+ $('tabs').innerHTML=[['year','📅 各年度'],['cmp','🔍 年度比對'],['log','📈 進度時間軸']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" data-t="${k}" data-vrt-menu-key="${k}">${t}</button>`).join('');
  let h='';
  if(tab==='year'){const y=D.years.find(x=>x.y===yr)||D.years[0];
   h+=`<div class="yrs">${D.years.map(x=>`<button class="yb ${x.y===y.y?'on':''}" data-y="${x.y}">${x.y}</button>`).join('')}</div>`;
