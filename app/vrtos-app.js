@@ -1,6 +1,6 @@
-/* VRT OS app helper (2026-12-18, Paul: Admin OS + PSJERP + PSJHR + PSJGAS in one installable app).
+/* PSJ OS app helper (2026-12-18, Paul: Admin OS + PSJERP + PSJHR + PSJGAS in one installable app).
    - On Admin OS pages: registers the app service worker and keeps the install prompt for 設定 → 📲 安裝 App.
-   - On any platform opened from a VRT OS app tile (marked ?vrtos=1, kept for that tab only): shows a small ⌂ on the right edge back to the app start page.
+   - On any platform opened from a PSJ OS app tile (marked ?vrtos=1, kept for that tab only): shows a small ⌂ on the right edge back to the app start page.
      Opened any other way (e.g. HR staff opening PSJHR) nothing is shown.
    No data is read, stored online, cached or deleted. */
 (function(){
@@ -15,7 +15,7 @@
  function zhUI(){var l='';try{l=localStorage.getItem('ac_admin_lang')||''}catch(e){}return l!=='en'}
 
  /* --- service worker + install prompt (Admin OS only) --- */
- /* 只有通過 Admin OS 門鎖的裝置才掛上安裝檔：別人打開網址也裝不了 VRT OS（Paul 2026-12-18：Admin OS、PSJERP、PSJGAS 只有他能進）。 */
+ /* 只有通過 Admin OS 門鎖的裝置才掛上安裝檔：別人打開網址也裝不了 PSJ OS（Paul 2026-12-18：Admin OS、PSJERP、PSJGAS 只有他能進）。 */
  var GATE_KEY='vrt_admin_os_open',GATE_H='f065b43108b2d9766e5aff7f77a79f99575d34f6c2cb001b368686098ed75433';
  function gateOpen(){try{return localStorage.getItem(GATE_KEY)===GATE_H}catch(e){return false}}
  function linkManifest(){
@@ -26,7 +26,7 @@
  linkManifest();if(onAdmin){addEventListener('resize',linkManifest);addEventListener('storage',linkManifest)}
  if(onAdmin){
   addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;emit()});
-  addEventListener('appinstalled',function(){deferred=null;toast(zhUI()?'✓ VRT OS 已安裝，可從桌面／主畫面打開':'✓ VRT OS installed');emit()});
+  addEventListener('appinstalled',function(){deferred=null;toast(zhUI()?'✓ PSJ OS 已安裝，可從桌面／主畫面打開':'✓ PSJ OS installed');emit()});
   if('serviceWorker' in navigator&&!/[?&]nosw=1/.test(location.search)){
    var reg=function(){navigator.serviceWorker.register('/ac-admin/app-sw.js',{scope:'/ac-admin/'}).catch(function(){})};
    if(document.readyState==='complete')reg();else addEventListener('load',reg);
@@ -49,10 +49,10 @@
    ]:[
     [edge?'電腦 Edge':'電腦 Chrome',edge?'網址列右邊的 ⊕「安裝」圖示；或 … 選單 →「應用程式」→「將此網站安裝為應用程式」':'網址列右邊的「安裝」圖示 🖥⬇；或 ⋮ 選單 →「投放、儲存及分享」→「安裝頁面為應用程式」',edge?'Install icon at the right of the address bar, or … → Apps → Install this site as an app':'Install icon at the right of the address bar, or ⋮ → Cast, save and share → Install page as app']
    ];
-  var box=document.createElement('div');box.id='vrtosHelp';box.setAttribute('role','dialog');box.setAttribute('aria-label','安裝 VRT OS');
+  var box=document.createElement('div');box.id='vrtosHelp';box.setAttribute('role','dialog');box.setAttribute('aria-label','安裝 PSJ OS');
   box.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0b1d3399;display:flex;align-items:center;justify-content:center;padding:16px';
   var card='<div style="background:#f7f9fb;color:#172c3e;max-width:430px;width:100%;border-radius:16px;box-shadow:0 14px 40px #0008;padding:18px;font:14px/1.5 system-ui,&quot;Microsoft JhengHei&quot;,sans-serif">'+
-   '<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><img src="/ac-admin/app/icons/icon-192.png" alt="" style="width:52px;height:52px;border-radius:13px"><div><b style="font-size:17px;color:#15334d">安裝 VRT OS App</b><br><small style="color:#617486">Admin OS · PSJERP · PSJHR · PSJGAS</small></div></div>'+
+   '<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><img src="/ac-admin/app/icons/icon-192.png" alt="" style="width:52px;height:52px;border-radius:13px"><div><b style="font-size:17px;color:#15334d">安裝 PSJ OS App</b><br><small style="color:#617486">Admin OS · PSJERP · PSJHR · PSJGAS</small></div></div>'+
    '<p style="margin:0 0 8px">這個瀏覽器沒有直接跳出安裝視窗，請照下面做一次：</p>'+
    rows.map(function(r){return '<div style="background:#fff;border:1px solid #cfd9e2;border-radius:10px;padding:9px 11px;margin:6px 0"><b style="color:#20735c">'+r[0]+'</b><br>'+r[1]+'<br><small style="color:#617486">'+r[2]+'</small></div>'}).join('')+
    '<p style="margin:8px 0 0;color:#617486;font-size:12.5px">已經裝過的話，直接從桌面／主畫面的太空站圖示打開。</p>'+
@@ -67,7 +67,7 @@
   get installed(){return standalone()},
   onChange:function(f){listeners.push(f)},
   install:function(){
-   if(standalone()){toast(zhUI()?'你現在就在 VRT OS App 裡':'You are already in the VRT OS app');return}
+   if(standalone()){toast(zhUI()?'你現在就在 PSJ OS App 裡':'You are already in the PSJ OS app');return}
    if(deferred){var p=deferred;deferred=null;p.prompt();(p.userChoice||Promise.resolve()).then(function(c){if(c&&c.outcome==='dismissed')deferred=p;emit()});return}
    help();
   }
@@ -82,7 +82,7 @@
  function homeButton(){
   var flag=null;try{flag=sessionStorage.getItem('vrtos_app')}catch(e){}
   if(flag!=='1'||location.pathname.indexOf(HOME)===0||document.getElementById('vrtosHome'))return;
-  var a=document.createElement('a');a.id='vrtosHome';a.href=HOME;a.textContent='⌂';a.title='VRT OS 首頁';a.setAttribute('aria-label','VRT OS 首頁 · App home');
+  var a=document.createElement('a');a.id='vrtosHome';a.href=HOME;a.textContent='⌂';a.title='PSJ OS 首頁';a.setAttribute('aria-label','PSJ OS 首頁 · App home');
   a.style.cssText='position:fixed;right:0;top:56%;z-index:2147482000;width:30px;height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none;font:700 19px/1 system-ui;color:#fff;background:#15334dd9;border:1px solid #ffffff55;border-right:0;border-radius:12px 0 0 12px;box-shadow:-2px 3px 10px #0004;-webkit-tap-highlight-color:transparent';
   document.body.appendChild(a);
  }
