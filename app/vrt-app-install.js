@@ -1,4 +1,4 @@
-/* VRT platform apps v20261218.3 — adds the app manifest and one "📲 安裝 App" entry
+/* VRT platform apps v20261219.1 — adds the app manifest and one "📲 安裝 App" entry
    inside each platform's own 3D menu. No business data access, no service worker,
    no caching: the platform keeps working exactly as before. Remove the script line to undo. */
 (()=>{'use strict';
@@ -9,7 +9,10 @@ const APPS={
  'ac-gascheck':{name:'GASCheck',lang:'gc_lang',menu:'fiber'},
  'ac-gas-sec':{name:'SEC',lang:'sec_lang',menu:'fiber'},
  'ac-hra-pay':{name:'HRA-PAY',lang:'hrpay_lang',menu:'fiber'},
- 'ac-ga-exp':{name:'GA-EXP',lang:'',menu:'fiber'},
+ 'ac-ga-exp':{name:'GA-EXP',lang:'',menu:'fiber',push:{
+   gas:()=>{try{return (w.GA&&GA.gasUrl&&GA.gasUrl())||''}catch(_){return ''}},
+   session:()=>{try{return (w.GA&&GA.cfg&&GA.cfg().session)||''}catch(_){return ''}},
+   login:'procurement.html'}},
  'vrt-prod':{name:'PROD',lang:'',menu:'fiber'},
  'ac-audit':{name:'Audit',lang:'ac_audit_lang',menu:'fiber'}
 };
@@ -58,10 +61,67 @@ function section(){
  b.onclick=e=>{e.preventDefault();e.stopPropagation();install()};
  s.append(i,t,b);return s
 }
+/* ---- App notifications (Web Push). Only for apps with a push config. ---- */
+const PKEY='vrt_push_'+seg, KINDS=[['pending',T('待我核','Waiting for me')],['done',T('已核／退回','Approved / returned')],['summary',T('摘要','Summaries')]];
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in w&&'Notification' in w;
+if(app.push&&w.VRTAppPush===undefined)w.VRTAppPush={state:()=>pState()};
+function pState(){try{return JSON.parse(localStorage.getItem(PKEY)||'null')}catch(_){return null}}
+function pSave(v){try{v?localStorage.setItem(PKEY,JSON.stringify(v)):localStorage.removeItem(PKEY)}catch(_){}}
+async function pGet(params){const g=app.push.gas();if(!g)throw new Error('NO_GAS');const u=g+'?'+new URLSearchParams(params);return (await fetch(u,{cache:'no-store'})).json()}
+async function pReg(){return navigator.serviceWorker.register(base+'push-sw.js',{scope:base})}
+async function pCfg(st){try{const c=await caches.open('vrt-push-v1');
+  await c.put(new Request(base+'cfg'),new Response(JSON.stringify({gas:app.push.gas(),id:st.id,secret:st.secret,name:app.name,home:location.origin+'/'+seg+'/index.html',since:Date.now()-60000})))}catch(_){}}
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+async function pOn(msg){
+ if(!pushOk()){msg(T('這個瀏覽器不支援通知，請從安裝好的 App 打開','Notifications are not supported here; open the installed app'));return false}
+ const ses=app.push.session();
+ if(!ses){msg(T('請先到採購中心登入一次，之後不用再登','Log in once in Procurement first'),app.push.login);return false}
+ const perm=await Notification.requestPermission();
+ if(perm!=='granted'){msg(T('通知權限沒開，要在瀏覽器設定裡允許','Notification permission is off in browser settings'));return false}
+ msg(T('設定中…','Setting up…'));
+ const reg=await pReg();await navigator.serviceWorker.ready;
+ const k=await pGet({action:'push_key'});if(!k.ok)throw new Error(k.error||'KEY');
+ let sub=await reg.pushManager.getSubscription();
+ if(sub){const cur=sub.options&&sub.options.applicationServerKey;const want=b64u(k.key);
+  if(cur&&new Uint8Array(cur).join()!==want.join()){await sub.unsubscribe();sub=null}}
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});
+ const r=await pGet({action:'push_sub',session:ses,ep:sub.endpoint,kinds:KINDS.map(x=>x[0]).join(',')});
+ if(!r.ok){if(r.error==='NO_LOGIN'){msg(T('登入已過期，請到採購中心再登入一次','Login expired; log in again in Procurement'),app.push.login);return false}throw new Error(r.error)}
+ const st={id:r.id,secret:r.secret,kinds:r.kinds,role:r.role,name:r.name};pSave(st);await pCfg(st);return true}
+async function pOff(){const st=pState();try{const reg=await navigator.serviceWorker.getRegistration(base);const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(_){}
+ if(st)try{await pGet({action:'push_unsub',id:st.id,secret:st.secret})}catch(_){}pSave(null)}
+function pushSection(){
+ const s=d.createElement('section');s.className='vrt-app-push';s.dataset.vrtSurfaceIgnore='1';
+ s.style.cssText='margin:0 0 8px;padding:10px 12px;border:1px dashed #9fb3c6;border-radius:10px;font-size:12.5px;line-height:1.5';
+ const top=d.createElement('div');top.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+ const t=d.createElement('div');t.style.cssText='flex:1;min-width:140px';
+ const h=d.createElement('b');h.style.cssText='display:block;font-size:13.5px';h.textContent='🔔 '+T('App 通知','App notifications');
+ const sub=d.createElement('span');t.append(h,sub);
+ const btn=d.createElement('button');btn.type='button';btn.style.cssText='flex:none;border:1px solid #9fb3c6;background:#eaf2fb;color:#1c2b3a;border-radius:9px;padding:7px 14px;font-weight:700;cursor:pointer';
+ top.append(t,btn);const opts=d.createElement('div');opts.style.cssText='display:flex;gap:12px;flex-wrap:wrap;margin-top:6px';
+ const note=d.createElement('div');note.style.cssText='margin-top:6px;color:#5b6b7b';
+ s.append(top,opts,note);
+ const msg=(text,link)=>{note.textContent=text||'';if(link){const a=d.createElement('a');a.href=link;a.textContent=' → '+T('前往','Go');note.append(a)}};
+ function render(){const st=pState();opts.innerHTML='';
+  sub.textContent=st?T('已開：核可、摘要會跳通知；群組對話照舊在 Telegram','On: approvals and summaries pop up here; group chat stays in Telegram'):T('核可、摘要可以在這台裝置跳通知','Get approvals and summaries as notifications on this device');
+  btn.textContent=st?T('關閉','Turn off'):T('開啟','Turn on');
+  if(!st)return;
+  KINDS.forEach(([k,label])=>{const l=d.createElement('label');l.style.cssText='display:flex;align-items:center;gap:4px;cursor:pointer';
+   const c=d.createElement('input');c.type='checkbox';c.checked=(st.kinds||[]).indexOf(k)>=0;
+   c.onchange=async()=>{const cur=pState();if(!cur)return;const ks=KINDS.map(x=>x[0]).filter(x=>x===k?c.checked:(cur.kinds||[]).indexOf(x)>=0);
+    try{const r=await pGet({action:'push_set',id:cur.id,secret:cur.secret,kinds:ks.join(',')});if(r.ok){cur.kinds=r.kinds;pSave(cur);msg(T('已更新','Saved'))}else msg(T('沒存到，請再試一次','Not saved, try again'))}catch(_){msg(T('連不上雲端','Cloud not reachable'))}};
+   l.append(c,d.createTextNode(label));opts.append(l)});
+  const tb=d.createElement('button');tb.type='button';tb.textContent=T('送一則測試','Send a test');tb.style.cssText='border:1px solid #c8d3df;background:#fff;border-radius:8px;padding:3px 10px;cursor:pointer';
+  tb.onclick=async()=>{const cur=pState();msg(T('送出中…','Sending…'));try{const r=await pGet({action:'push_test',id:cur.id,secret:cur.secret});msg(r.ok&&r.code>=200&&r.code<300?T('已送出，幾秒內會跳通知','Sent; it should pop up in a few seconds'):T('沒送成功（'+(r.code||r.error)+'）','Failed ('+(r.code||r.error)+')'))}catch(_){msg(T('連不上雲端','Cloud not reachable'))}};
+  opts.append(tb)}
+ btn.onclick=async e=>{e.preventDefault();e.stopPropagation();btn.disabled=true;
+  try{if(pState()){await pOff();msg(T('已關閉','Turned off'))}else if(await pOn(msg))msg(T('已開啟','Turned on'))}catch(err){msg(T('沒開成功：','Could not turn on: ')+(err&&err.message||err))}
+  btn.disabled=false;render()};
+ render();return s}
 function place(){
  const x=d.getElementById('vfh-dialog');
  if(x||d.querySelector('[data-fiber-home]')){
-  if(x&&!x.querySelector('.vrt-app-inst')){const row=x.querySelector('.vfh-actions');if(row)row.before(section())}
+  if(x&&!x.querySelector('.vrt-app-inst')){const row=x.querySelector('.vfh-actions');if(row){row.before(section());if(app.push)row.before(pushSection())}}
  }else{
   const p=d.getElementById('vpPanel');
   if(!p||p.hidden)return;
@@ -74,5 +134,5 @@ let queued=false;
 const mo=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;place()})});
 function start(){mo.observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});place()}
 d.body?start():d.addEventListener('DOMContentLoaded',start);
-w.VRTAppInstall={version:'20261218.3',install,get ready(){return !!deferred}};
+w.VRTAppInstall={version:'20261219.1',install,get ready(){return !!deferred}};
 })();
