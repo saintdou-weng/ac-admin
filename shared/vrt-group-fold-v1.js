@@ -98,7 +98,9 @@ function paint(root){
  for(const [n,els] of groups){
    const first=els[0];let h=[...root.querySelectorAll('.vrt-gf-head[data-vrt-gf-group]')].find(x=>x.dataset.vrtGfGroup===n);
    if(!h){h=make('div','vrt-gf-head');h.dataset.vrtGfGroup=n;h.append(make('span'));const x=make('button');x.type='button';h.append(x);}
-   if(h.nextElementSibling!==first)first.before(h);
+   const previous=first.previousElementSibling;
+   const anchor=previous?.matches('[data-vrt-fold-toggle],.vrt-fold-toggle')?previous:first;
+   if(h.nextElementSibling!==anchor)anchor.before(h);
    const label=title(root,n);if(h.firstChild.textContent!==label)h.firstChild.textContent=label;
    const b=h.lastChild, hidden=!!s[n], action=hidden?words('▼ 展開','▼ Expand','▼ បើក'):words('▲ 收起','▲ Collapse','▲ បិទ');
    if(b.textContent!==action)b.textContent=action;
