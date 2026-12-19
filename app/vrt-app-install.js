@@ -1,20 +1,20 @@
-/* VRT platform apps v20261219.1 — adds the app manifest and one "📲 安裝 App" entry
+/* VRT platform apps v20261219.2 — adds the app manifest and one "📲 安裝 App" entry
    inside each platform's own 3D menu. No business data access, no service worker,
    no caching: the platform keeps working exactly as before. Remove the script line to undo. */
 (()=>{'use strict';
 const w=window,d=document;
 if(w.VRTAppInstall)return;
 const APPS={
- 'ac-hra-portal':{name:'HRA Portal',lang:'ac_hra_lang',menu:'fiber'},
- 'ac-gascheck':{name:'GASCheck',lang:'gc_lang',menu:'fiber'},
- 'ac-gas-sec':{name:'SEC',lang:'sec_lang',menu:'fiber'},
- 'ac-hra-pay':{name:'HRA-PAY',lang:'hrpay_lang',menu:'fiber'},
+ 'ac-hra-portal':{name:'HRA Portal',lang:'ac_hra_lang',menu:'fiber',push:{gas:()=>'https://script.google.com/macros/s/AKfycbya4jZG7YixRmumt9vKA-5Cv92jP8fi_o4toiU-8J2exQCYBhBsLOtN4kX9hoKqzp12/exec',session:()=>'open',login:''}},
+ 'ac-gascheck':{name:'GASCheck',lang:'gc_lang',menu:'fiber',push:{gas:()=>'https://script.google.com/macros/s/AKfycbzRsf_DuYJu0kXxqefR8qbLWhO7uz2flCY7jkPQQ73ZMwptcHDwrtJnhBQFwxG_EM3v/exec',session:()=>'open',login:''}},
+ 'ac-gas-sec':{name:'SEC',lang:'sec_lang',menu:'fiber',push:{gas:()=>'https://script.google.com/macros/s/AKfycbyxBN_t2AfxTPQ3AYdt7Jxl3pNiJV17H1T0pub4SR8GBgDH47WnDn9JF556KSxUiIU-/exec',session:()=>'open',login:''}},
+ 'ac-hra-pay':{name:'HRA-PAY',lang:'hrpay_lang',menu:'fiber',push:{gas:()=>'https://script.google.com/macros/s/AKfycbwmmRduvOe5RdnR_iALwEIi_6lQaTq4SXH88jmoIjiHwTsTrW5qnlPTr8PSmOT7C2rdGg/exec',session:()=>'open',login:''}},
  'ac-ga-exp':{name:'GA-EXP',lang:'',menu:'fiber',push:{
    gas:()=>{try{return (w.GA&&GA.gasUrl&&GA.gasUrl())||''}catch(_){return ''}},
    session:()=>{try{return (w.GA&&GA.cfg&&GA.cfg().session)||''}catch(_){return ''}},
    login:'procurement.html'}},
- 'vrt-prod':{name:'PROD',lang:'',menu:'fiber'},
- 'ac-audit':{name:'Audit',lang:'ac_audit_lang',menu:'fiber'}
+ 'vrt-prod':{name:'PROD',lang:'',menu:'fiber',push:{gas:()=>'https://script.google.com/macros/s/AKfycbxKAEMe1Y2bYH2qQkCQclJQljA8-nxgmE-lbbpqbmByzconjC5IjcJJwS8INVytEtvv/exec',session:()=>'open',login:''}},
+ 'ac-audit':{name:'Audit',lang:'ac_audit_lang',menu:'fiber',push:{gas:()=>'https://script.google.com/macros/s/AKfycbxOXfNmyfqZI6f9Uc__hxcmuiQt-QowkULw23GggAKM6nZ1mQ8DcOx5rwxa7d0obpIf/exec',session:()=>'open',login:''}}
 };
 const seg=location.pathname.split('/')[1],app=APPS[seg];
 if(!app)return;
@@ -63,6 +63,8 @@ function section(){
 }
 /* ---- App notifications (Web Push). Only for apps with a push config. ---- */
 const PKEY='vrt_push_'+seg, KINDS=[['pending',T('待我核','Waiting for me')],['done',T('已核／退回','Approved / returned')],['summary',T('摘要','Summaries')]];
+const inApp=()=>{const u=navigator.userAgent||'';return !!(w.TelegramWebview||w.TelegramWebviewProxy||/Telegram|FBAN|FBAV|Instagram|Line\/|; wv\)/.test(u))};
+const chromeLink=()=>/Android/.test(navigator.userAgent)?'intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end':'';
 const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in w&&'Notification' in w;
 if(app.push&&w.VRTAppPush===undefined)w.VRTAppPush={state:()=>pState()};
 function pState(){try{return JSON.parse(localStorage.getItem(PKEY)||'null')}catch(_){return null}}
@@ -70,9 +72,10 @@ function pSave(v){try{v?localStorage.setItem(PKEY,JSON.stringify(v)):localStorag
 async function pGet(params){const g=app.push.gas();if(!g)throw new Error('NO_GAS');const u=g+'?'+new URLSearchParams(params);return (await fetch(u,{cache:'no-store'})).json()}
 async function pReg(){return navigator.serviceWorker.register(base+'push-sw.js',{scope:base})}
 async function pCfg(st){try{const c=await caches.open('vrt-push-v1');
-  await c.put(new Request(base+'cfg'),new Response(JSON.stringify({gas:app.push.gas(),id:st.id,secret:st.secret,name:app.name,home:location.origin+'/'+seg+'/index.html',since:Date.now()-60000})))}catch(_){}}
+  await c.put(new Request(base+'cfg'),new Response(JSON.stringify({gas:app.push.gas(),id:st.id,secret:st.secret,name:app.name,home:location.origin+location.pathname,since:Date.now()-60000})))}catch(_){}}
 function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
 async function pOn(msg){
+ if(inApp()){msg(T('Telegram 內建瀏覽器不能開通知，請用 Chrome 或安裝好的 App 打開這頁再按開啟','Telegram\'s built-in browser cannot show notifications; open this page in Chrome or the installed app'),chromeLink(),T('用 Chrome 打開','Open in Chrome'));return false}
  if(!pushOk()){msg(T('這個瀏覽器不支援通知，請從安裝好的 App 打開','Notifications are not supported here; open the installed app'));return false}
  const ses=app.push.session();
  if(!ses){msg(T('請先到採購中心登入一次，之後不用再登','Log in once in Procurement first'),app.push.login);return false}
@@ -101,7 +104,7 @@ function pushSection(){
  top.append(t,btn);const opts=d.createElement('div');opts.style.cssText='display:flex;gap:12px;flex-wrap:wrap;margin-top:6px';
  const note=d.createElement('div');note.style.cssText='margin-top:6px;color:#5b6b7b';
  s.append(top,opts,note);
- const msg=(text,link)=>{note.textContent=text||'';if(link){const a=d.createElement('a');a.href=link;a.textContent=' → '+T('前往','Go');note.append(a)}};
+ const msg=(text,link,label)=>{note.textContent=text||'';if(link){const a=d.createElement('a');a.href=link;a.textContent=' → '+(label||T('前往','Go'));a.style.fontWeight='700';note.append(a)}};
  function render(){const st=pState();opts.innerHTML='';
   sub.textContent=st?T('已開：核可、摘要會跳通知；群組對話照舊在 Telegram','On: approvals and summaries pop up here; group chat stays in Telegram'):T('核可、摘要可以在這台裝置跳通知','Get approvals and summaries as notifications on this device');
   btn.textContent=st?T('關閉','Turn off'):T('開啟','Turn on');
@@ -117,7 +120,7 @@ function pushSection(){
  btn.onclick=async e=>{e.preventDefault();e.stopPropagation();btn.disabled=true;
   try{if(pState()){await pOff();msg(T('已關閉','Turned off'))}else if(await pOn(msg))msg(T('已開啟','Turned on'))}catch(err){msg(T('沒開成功：','Could not turn on: ')+(err&&err.message||err))}
   btn.disabled=false;render()};
- render();return s}
+ render();if(inApp()&&!pState())msg(T('在 Telegram 裡打開的頁面不能開通知，請用 Chrome 或安裝好的 App','Pages opened inside Telegram cannot turn on notifications; use Chrome or the installed app'),chromeLink(),T('用 Chrome 打開','Open in Chrome'));return s}
 function place(){
  const x=d.getElementById('vfh-dialog');
  if(x||d.querySelector('[data-fiber-home]')){
