@@ -8,8 +8,8 @@ window.AC_CONFIG = {
   "platforms": [
     {
       "id": "psjhr",
-      "name": "VRT HR (PSJHR)",
-      "zh": "人事系統 VRT HR",
+      "name": "PSJ HR (PSJHR)",
+      "zh": "人事系統 PSJ HR",
       "km": "ប្រព័ន្ធ HR",
       "icon": "🧑‍💼",
       "repo": "psjhr",
@@ -26,8 +26,8 @@ window.AC_CONFIG = {
     },
     {
       "id": "psjerp",
-      "name": "VRT ERP (PSJERP)",
-      "zh": "ERP 系統 VRT ERP",
+      "name": "PSJ ERP (PSJERP)",
+      "zh": "ERP 系統 PSJ ERP",
       "km": "ប្រព័ន្ធ ERP",
       "icon": "🗂️",
       "repo": "PSJERP",
@@ -61,8 +61,8 @@ window.AC_CONFIG = {
     },
     {
       "id": "psjga",
-      "name": "VRT GA (PSJGA)",
-      "zh": "總務系統 VRT GA",
+      "name": "PSJ GA (PSJGAS)",
+      "zh": "總務系統 PSJ GA",
       "km": "ប្រព័ន្ធ GA",
       "icon": "🧹",
       "repo": "PSJGAS",
