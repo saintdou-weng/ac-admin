@@ -1,4 +1,4 @@
-/* VRT platform apps v20261219.2 — adds the app manifest and one "📲 安裝 App" entry
+/* VRT platform apps v20261219.3 — adds the app manifest and one "📲 安裝 App" entry
    inside each platform's own 3D menu. No business data access, no service worker,
    no caching: the platform keeps working exactly as before. Remove the script line to undo. */
 (()=>{'use strict';
@@ -69,8 +69,9 @@ const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in w&&'Notification
 if(app.push&&w.VRTAppPush===undefined)w.VRTAppPush={state:()=>pState()};
 function pState(){try{return JSON.parse(localStorage.getItem(PKEY)||'null')}catch(_){return null}}
 function pSave(v){try{v?localStorage.setItem(PKEY,JSON.stringify(v)):localStorage.removeItem(PKEY)}catch(_){}}
-async function pGet(params){const g=app.push.gas();if(!g)throw new Error('NO_GAS');const u=g+'?'+new URLSearchParams(params);return (await fetch(u,{cache:'no-store'})).json()}
-async function pReg(){return navigator.serviceWorker.register(base+'push-sw.js',{scope:base})}
+const tmo=(p,ms,code)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(code)),ms))]);
+async function pGet(params){const g=app.push.gas();if(!g)throw new Error('NO_GAS');const u=g+'?'+new URLSearchParams(params);return tmo(fetch(u,{cache:'no-store'}).then(r=>r.json()),25000,'CLOUD_TIMEOUT')}
+async function pReg(){const reg=await tmo(navigator.serviceWorker.register(base+'push-sw.js',{scope:base}),15000,'SW_TIMEOUT');if(reg.active)return reg;const wk=reg.installing||reg.waiting;if(!wk)return reg;await tmo(new Promise((res,rej)=>{wk.addEventListener('statechange',()=>{if(wk.state==='activated')res();if(wk.state==='redundant')rej(new Error('SW_FAIL'))});if(wk.state==='activated')res()}),15000,'SW_TIMEOUT');return reg}
 async function pCfg(st){try{const c=await caches.open('vrt-push-v1');
   await c.put(new Request(base+'cfg'),new Response(JSON.stringify({gas:app.push.gas(),id:st.id,secret:st.secret,name:app.name,home:location.origin+location.pathname,since:Date.now()-60000})))}catch(_){}}
 function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
@@ -82,12 +83,12 @@ async function pOn(msg){
  const perm=await Notification.requestPermission();
  if(perm!=='granted'){msg(T('通知權限沒開，要在瀏覽器設定裡允許','Notification permission is off in browser settings'));return false}
  msg(T('設定中…','Setting up…'));
- const reg=await pReg();await navigator.serviceWorker.ready;
+ const reg=await pReg();
  const k=await pGet({action:'push_key'});if(!k.ok)throw new Error(k.error||'KEY');
  let sub=await reg.pushManager.getSubscription();
  if(sub){const cur=sub.options&&sub.options.applicationServerKey;const want=b64u(k.key);
   if(cur&&new Uint8Array(cur).join()!==want.join()){await sub.unsubscribe();sub=null}}
- if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});
+ if(!sub)sub=await tmo(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)}),20000,'SUBSCRIBE_TIMEOUT');
  const r=await pGet({action:'push_sub',session:ses,ep:sub.endpoint,kinds:KINDS.map(x=>x[0]).join(',')});
  if(!r.ok){if(r.error==='NO_LOGIN'){msg(T('登入已過期，請到採購中心再登入一次','Login expired; log in again in Procurement'),app.push.login);return false}throw new Error(r.error)}
  const st={id:r.id,secret:r.secret,kinds:r.kinds,role:r.role,name:r.name};pSave(st);await pCfg(st);return true}
@@ -118,7 +119,7 @@ function pushSection(){
   tb.onclick=async()=>{const cur=pState();msg(T('送出中…','Sending…'));try{const r=await pGet({action:'push_test',id:cur.id,secret:cur.secret});msg(r.ok&&r.code>=200&&r.code<300?T('已送出，幾秒內會跳通知','Sent; it should pop up in a few seconds'):T('沒送成功（'+(r.code||r.error)+'）','Failed ('+(r.code||r.error)+')'))}catch(_){msg(T('連不上雲端','Cloud not reachable'))}};
   opts.append(tb)}
  btn.onclick=async e=>{e.preventDefault();e.stopPropagation();btn.disabled=true;
-  try{if(pState()){await pOff();msg(T('已關閉','Turned off'))}else if(await pOn(msg))msg(T('已開啟','Turned on'))}catch(err){msg(T('沒開成功：','Could not turn on: ')+(err&&err.message||err))}
+  try{if(pState()){await pOff();msg(T('已關閉','Turned off'))}else if(await pOn(msg))msg(T('已開啟','Turned on'))}catch(err){const c=String(err&&err.message||err);msg(T('沒開成功（','Could not turn on (')+c+T('），請再按一次；還是不行就把畫面截圖給我','). Please try again.'))}
   btn.disabled=false;render()};
  render();if(inApp()&&!pState())msg(T('在 Telegram 裡打開的頁面不能開通知，請用 Chrome 或安裝好的 App','Pages opened inside Telegram cannot turn on notifications; use Chrome or the installed app'),chromeLink(),T('用 Chrome 打開','Open in Chrome'));return s}
 function place(){
