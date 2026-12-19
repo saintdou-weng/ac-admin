@@ -1,4 +1,4 @@
-/* VRT platform apps v20261219.4 — adds the app manifest and one "📲 安裝 App" entry
+/* VRT platform apps v20261219.5 — adds the app manifest and one "📲 安裝 App" entry
    inside each platform's own 3D menu. No business data access, no service worker,
    no caching: the platform keeps working exactly as before. Remove the script line to undo. */
 (()=>{'use strict';
@@ -130,7 +130,7 @@ function pushSection(){
  btn.onclick=async e=>{e.preventDefault();e.stopPropagation();btn.disabled=true;
   try{if(pState()){await pOff();msg(T('已關閉','Turned off'))}else if(await pOn(msg))msg(T('已開啟','Turned on'))}catch(err){const c=String(err&&err.message||err);msg(T('沒開成功（','Could not turn on (')+c+T('），請再按一次；還是不行就把畫面截圖給我','). Please try again.'))}
   btn.disabled=false;render()};
- render();if(inApp()&&!pState())msg(T('在 Telegram 裡打開的頁面不能開通知，請用 Chrome 或安裝好的 App','Pages opened inside Telegram cannot turn on notifications; use Chrome or the installed app'),chromeLink(),T('用 Chrome 打開','Open in Chrome'));return s}
+ render();if(pState()&&pushOk())navigator.serviceWorker.getRegistration(base).then(r=>r&&r.update()).catch(()=>{});if(inApp()&&!pState())msg(T('在 Telegram 裡打開的頁面不能開通知，請用 Chrome 或安裝好的 App','Pages opened inside Telegram cannot turn on notifications; use Chrome or the installed app'),chromeLink(),T('用 Chrome 打開','Open in Chrome'));return s}
 function place(){
  const x=d.getElementById('vfh-dialog');
  if(x||d.querySelector('[data-fiber-home]')){
