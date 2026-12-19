@@ -1,4 +1,4 @@
-/* VRT platform apps v20261219.3 — adds the app manifest and one "📲 安裝 App" entry
+/* VRT platform apps v20261219.4 — adds the app manifest and one "📲 安裝 App" entry
    inside each platform's own 3D menu. No business data access, no service worker,
    no caching: the platform keeps working exactly as before. Remove the script line to undo. */
 (()=>{'use strict';
@@ -75,7 +75,7 @@ async function pReg(){const reg=await tmo(navigator.serviceWorker.register(base+
 async function pCfg(st){try{const c=await caches.open('vrt-push-v1');
   await c.put(new Request(base+'cfg'),new Response(JSON.stringify({gas:app.push.gas(),id:st.id,secret:st.secret,name:app.name,home:location.origin+location.pathname,since:Date.now()-60000})))}catch(_){}}
 function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
-async function pOn(msg){
+async function pOn(msg,fresh){
  if(inApp()){msg(T('Telegram 內建瀏覽器不能開通知，請用 Chrome 或安裝好的 App 打開這頁再按開啟','Telegram\'s built-in browser cannot show notifications; open this page in Chrome or the installed app'),chromeLink(),T('用 Chrome 打開','Open in Chrome'));return false}
  if(!pushOk()){msg(T('這個瀏覽器不支援通知，請從安裝好的 App 打開','Notifications are not supported here; open the installed app'));return false}
  const ses=app.push.session();
@@ -86,11 +86,13 @@ async function pOn(msg){
  const reg=await pReg();
  const k=await pGet({action:'push_key'});if(!k.ok)throw new Error(k.error||'KEY');
  let sub=await reg.pushManager.getSubscription();
+ if(sub&&fresh){try{await sub.unsubscribe()}catch(_){}sub=null}
  if(sub){const cur=sub.options&&sub.options.applicationServerKey;const want=b64u(k.key);
   if(cur&&new Uint8Array(cur).join()!==want.join()){await sub.unsubscribe();sub=null}}
  if(!sub)sub=await tmo(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)}),20000,'SUBSCRIBE_TIMEOUT');
  const r=await pGet({action:'push_sub',session:ses,ep:sub.endpoint,kinds:KINDS.map(x=>x[0]).join(',')});
  if(!r.ok){if(r.error==='NO_LOGIN'){msg(T('登入已過期，請到採購中心再登入一次','Login expired; log in again in Procurement'),app.push.login);return false}throw new Error(r.error)}
+ const old=pState();if(fresh&&old&&old.id&&old.id!==r.id)try{await pGet({action:'push_unsub',id:old.id,secret:old.secret})}catch(_){}
  const st={id:r.id,secret:r.secret,kinds:r.kinds,role:r.role,name:r.name};pSave(st);await pCfg(st);return true}
 async function pOff(){const st=pState();try{const reg=await navigator.serviceWorker.getRegistration(base);const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(_){}
  if(st)try{await pGet({action:'push_unsub',id:st.id,secret:st.secret})}catch(_){}pSave(null)}
@@ -116,7 +118,14 @@ function pushSection(){
     try{const r=await pGet({action:'push_set',id:cur.id,secret:cur.secret,kinds:ks.join(',')});if(r.ok){cur.kinds=r.kinds;pSave(cur);msg(T('已更新','Saved'))}else msg(T('沒存到，請再試一次','Not saved, try again'))}catch(_){msg(T('連不上雲端','Cloud not reachable'))}};
    l.append(c,d.createTextNode(label));opts.append(l)});
   const tb=d.createElement('button');tb.type='button';tb.textContent=T('送一則測試','Send a test');tb.style.cssText='border:1px solid #c8d3df;background:#fff;border-radius:8px;padding:3px 10px;cursor:pointer';
-  tb.onclick=async()=>{const cur=pState();msg(T('送出中…','Sending…'));try{const r=await pGet({action:'push_test',id:cur.id,secret:cur.secret});msg(r.ok&&r.code>=200&&r.code<300?T('已送出，幾秒內會跳通知','Sent; it should pop up in a few seconds'):T('沒送成功（'+(r.code||r.error)+'）','Failed ('+(r.code||r.error)+')'))}catch(_){msg(T('連不上雲端','Cloud not reachable'))}};
+  tb.onclick=async()=>{tb.disabled=true;msg(T('送出中…','Sending…'));
+   const good=r=>r&&r.ok&&r.code>=200&&r.code<300,stale=r=>r&&(r.error==='NO_SUB'||r.code===404||r.code===410||r.code===403);
+   try{let cur=pState(),r=await pGet({action:'push_test',id:cur.id,secret:cur.secret});
+    if(stale(r)){msg(T('這台裝置的通知訂閱過期了，自動重新訂閱中…','This device\'s subscription expired; renewing…'));
+     if(await pOn(msg,true)){cur=pState();r=await pGet({action:'push_test',id:cur.id,secret:cur.secret})}}
+    msg(good(r)?T('已送出，幾秒內會跳通知','Sent; it should pop up in a few seconds'):T('沒送成功（'+(r&&(r.code||r.error))+'），請按「關閉」再「開啟」一次','Failed ('+(r&&(r.code||r.error))+'); turn off and on again'))}
+   catch(err){msg(T('沒送成功（'+String(err&&err.message||err)+'）','Failed'))}
+   tb.disabled=false;render()};
   opts.append(tb)}
  btn.onclick=async e=>{e.preventDefault();e.stopPropagation();btn.disabled=true;
   try{if(pState()){await pOff();msg(T('已關閉','Turned off'))}else if(await pOn(msg))msg(T('已開啟','Turned on'))}catch(err){const c=String(err&&err.message||err);msg(T('沒開成功（','Could not turn on (')+c+T('），請再按一次；還是不行就把畫面截圖給我','). Please try again.'))}
