@@ -1,11 +1,12 @@
 /* VRT_PUSH v1 — App notifications (Web Push) for the VRT platform apps.
  *
  * Paste this file into a platform's Apps Script project unchanged, then add:
- *   1) at the top of doGet, right after `action` is read:
- *        if (String(action).indexOf('push_') === 0) return vrtPushHandle_(e, action);
- *   2) as the first line inside sendTelegramMsg and editTelegramMsg:
+ *   1) as the first line inside doGet:
+ *        try { var __pa = e && e.parameter && e.parameter.action; if (String(__pa || '').indexOf('push_') === 0) return vrtPushHandle_(e, __pa); } catch (_) {}
+ *   2) as the first line inside the platform's Telegram send / edit functions:
  *        try { vrtPushFromTelegram_(chatId, text); } catch (_) {}
- *   3) the platform settings below (VRT_PUSH_CFG_).
+ *   3) the platform settings below (VRT_PUSH_CFG_). user() returning {role:'any'}
+ *      means the platform has no personal login: every subscriber gets everything.
  *
  * Nothing else changes: Telegram keeps sending exactly as before. Pushes carry no
  * content; the phone asks this script for the newest item with its own secret.
@@ -113,13 +114,13 @@ function vrtPushSign_(d, s) { return vpSign_(d, vpUtf8_(s)); }
 /* ---------- classify a Telegram text ---------- */
 function vrtPushClassify_(text) {
   var t = String(text || '');
-  if (/Waiting\s+\S+\s+approval|待核可|等待.{0,8}核可|Pending approval/i.test(t)) return { kind: 'pending', step: 'approve' };
+  if (/Waiting\s+\S+\s+approval|待核可|待核准|待批准|待簽核|等待.{0,8}(核可|核准|批准|簽核)|Pending approval|awaiting approval/i.test(t)) return { kind: 'pending', step: 'approve' };
   if (/Waiting\s+\S+\s+review|待審查|等待.{0,8}審查|Pending review/i.test(t)) return { kind: 'pending', step: 'verify' };
-  if (/Approved by|已核可|Status:\s*Returned|Status:\s*Rejected|已退回|已拒絕|已作廢|Voided/i.test(t)) return { kind: 'done' };
+  if (/Approved by|已核可|已核准|已批准|已簽核|Status:\s*Returned|Status:\s*Rejected|已退回|已駁回|已拒絕|已作廢|Voided|\bApproved\b|\bRejected\b/i.test(t)) return { kind: 'done' };
   if (/摘要|Summary|概況|Dashboard|週報|月報|日報|Report/i.test(t)) return { kind: 'summary' };
   return null;
 }
-function vrtPushClean_(s) { return String(s || '').replace(/[*_`\[\]]/g, '').replace(/^[\s─━—\-]+$/, '').trim(); }
+function vrtPushClean_(s) { return String(s || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/[*_`\[\]]/g, '').replace(/^[\s─━—\-]+$/, '').trim(); }
 
 /* ---------- hook: called from sendTelegramMsg / editTelegramMsg ---------- */
 function vrtPushFromTelegram_(chatId, text) {
@@ -147,6 +148,7 @@ function vrtPushFromTelegram_(chatId, text) {
 function vrtPushWants_(s, item) {
   if ((s.kinds || VRT_PUSH_KINDS_).indexOf(item.kind) < 0) return false;
   if (item.kind !== 'pending') return true;
+  if (String(s.role || '') === 'any') return true;
   var roles = VRT_PUSH_CFG_.rolesFor[item.step] || [];
   return roles.indexOf(String(s.role || '').toLowerCase()) >= 0;
 }
