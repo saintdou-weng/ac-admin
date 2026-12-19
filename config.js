@@ -435,7 +435,7 @@ window.AC_CONFIG = {
         "en": "Orders · materials · production · cost",
         "km": "បញ្ជាទិញ · ផលិតកម្ម · ថ្លៃដើម"
       },
-      "name": "VRT ERP",
+      "name": "PSJ ERP",
       "mode": "hash",
       "url": "https://saintdou-weng.github.io/PSJERP/",
       "gas": "https://script.google.com/macros/s/AKfycbzyAaaKlMGdot9YtYAlBp-dktm2xRr_aHbOcQ-TNfouERMjuq4iCfRhCY0_3LsPa2mL/exec",
@@ -680,7 +680,7 @@ window.AC_CONFIG = {
         "en": "People · attendance · pay",
         "km": "បុគ្គលិក · វត្តមាន · ប្រាក់ខែ"
       },
-      "name": "VRT HR",
+      "name": "PSJ HR",
       "mode": "hash",
       "url": "https://saintdou-weng.github.io/psjhr/",
       "gas": "https://script.google.com/macros/s/AKfycbx9Pdt5vu_AcTHCrlLH4lcVONXS_VoE47SEjDUn7Iv27C2CRgoADRLpalVIJQHWBcqK/exec",
@@ -981,7 +981,7 @@ window.AC_CONFIG = {
         "en": "Security · inspections · dorms · expense",
         "km": "សន្តិសុខ · ត្រួតពិនិត្យ · ចំណាយ"
       },
-      "name": "VRT GA",
+      "name": "PSJ GA",
       "mode": "hash",
       "url": "https://saintdou-weng.github.io/PSJGAS/",
       "gas": "https://script.google.com/macros/s/AKfycbzE50qR1ZV83_ywYEXlgnHJ16reJKvrttFSV4s37yVIqIVPseXEf4w2ZVCCM2GSmM7NXw/exec",
