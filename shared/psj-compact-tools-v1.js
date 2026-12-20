@@ -216,7 +216,9 @@ function rrStuck(){
 let queued=false;
 function refresh(){
  queued=false;
- const host=cfg.host.split(',').flatMap(s=>[...d.querySelectorAll(s)]).find(el=>!el.closest('dialog,.modal,[hidden]'));
+ const hosts=cfg.host.split(',').flatMap(s=>[...d.querySelectorAll(s)]).filter(el=>!el.closest('dialog,.modal,[hidden]'));
+ /* A header inside a closed tab is not drawn; prefer one the person can see. */
+ const host=hosts.find(el=>el.getClientRects().length)||hosts[0];
  const p={pal:first(selectors.pal),fx:first(selectors.fx),find:searchNative()};
  if(site==='psjgas'&&!p.fx&&window.VRTMotionPreferences?.save){
   p.fx=d.querySelector('#gas-layout-dock button:first-child')||d.getElementById('psj-local-motion-trigger');
