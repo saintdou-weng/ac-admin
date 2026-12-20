@@ -94,6 +94,7 @@ html body header.topbar:has(>.psj-shared-tools) .psj-shared-tools{margin-inline-
 #psjSetPanel .psr>button:focus-visible,#psjSetPanel .psr>a:focus-visible,#psjSetPanel select:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
 #psjSetPanel select{flex:1;min-height:36px;font:inherit;border:1px solid #b9cadb;border-radius:8px;background:#fff;color:#172c40;padding:4px 6px}
 #psjSetPanel .psl{flex:none;font-size:12px;color:#3c5873;padding-inline:4px}
+html[data-psj-tools-on] .psj-shared-lang#vrtLangSw{position:static!important;transform:none!important;top:auto!important;left:auto!important;display:inline-flex!important;flex:none!important;margin:0 2px!important;opacity:1!important}
 html[data-psj-tools-on] body>a.vrt-badge,html[data-psj-tools-music] #vmBox,html[data-psj-tools-home] #vrtReturnDock,html[data-psj-tools-rr] #vrtRRRow{display:none!important}
 @media print{.psj-shared-tools,#psjSetPanel{display:none!important}}`;
 d.head.append(style);
@@ -244,6 +245,8 @@ function refresh(){
  if(dock.firstChild!==hb)dock.prepend(hb);
  flag('data-psj-tools-home',!!hi.href);
  flag('data-psj-tools-on',true);
+ /* PROD's floating language switch joins the same top bar instead of floating over the title. */
+ const ls=d.getElementById('vrtLangSw');if(ls&&ls.parentElement===d.body){ls.classList.add('psj-shared-lang');host.insertBefore(ls,dock);}
  flag('data-psj-tools-music',!!music());
  flag('data-psj-tools-rr',rrStuck());
  dedupe(p);
