@@ -213,7 +213,7 @@ function rrStuck(){
  if(h.hasAttribute('data-psj-tools-rr'))return true;
  const se=d.scrollingElement||h;return se.scrollHeight<=innerHeight+2&&r.getClientRects().length>0;
 }
-let queued=false;
+let queued=false,hiddenTries=0;
 function refresh(){
  queued=false;
  const hosts=cfg.host.split(',').flatMap(s=>[...d.querySelectorAll(s)]).filter(el=>!el.closest('dialog,.modal,[hidden]'));
@@ -232,6 +232,10 @@ function refresh(){
   if(pivot)host.insertBefore(dock,pivot);else if(site==='ac-ga-exp'&&host.matches('.h-actions'))host.prepend(dock);else host.append(dock);
  }
  if(dock.getAttribute('aria-label')!==text('tools'))dock.setAttribute('aria-label',text('tools'));
+ /* If a page's own styles keep the bar out of sight, leave its original floating controls alone so nothing becomes unreachable. */
+ const shown=dock.offsetWidth>0&&dock.offsetHeight>0&&getComputedStyle(dock).visibility!=='hidden';
+ if(!shown){closePanel();for(const k of ['pal','fx','find'])origin(k,null,tools.get(k));flag('data-psj-tools-on',false);flag('data-psj-tools-music',false);flag('data-psj-tools-home',false);flag('data-psj-tools-rr',false);if(!dock.childElementCount){proxy('set');proxy('fx');proxy('find');}if(hiddenTries++<5)setTimeout(schedule,1500);return;}
+ hiddenTries=0;
  for(const k of ['pal','fx'])origin(k,p[k]||null,null);
  const sb=proxy('set');if(sb.hidden===hasSet)sb.hidden=!hasSet;
  if(sb.title!==text('set')){sb.title=text('set');sb.setAttribute('aria-label',text('set'));}
