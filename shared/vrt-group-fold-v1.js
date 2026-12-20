@@ -144,3 +144,10 @@ window.VRTGroupFold={refresh};
 
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* Shared responsive controls; keep original handlers and permissions. */
+(()=>{const d=document;const src='https://saintdou-weng.github.io/ac-admin/shared/psj-inline-controls-v1.js?v=20261220.inline1';if(!d.querySelector('script[src*="/psj-inline-controls-v1.js"]')){const s=d.createElement('script');s.src=src;d.head.append(s);}})();
+if (window.top===window.self && !/^\/psjgas\//i.test(location.pathname) && !new URLSearchParams(location.search).has('qr')) {
+/* Shared responsive controls; keep original handlers and permissions. */
+(()=>{const d=document;const src='https://saintdou-weng.github.io/ac-admin/shared/psj-compact-tools-v1.js?v=20261220.inline1';if(!d.querySelector('script[src*="/psj-compact-tools-v1.js"]')){const s=d.createElement('script');s.src=src;d.head.append(s);}})();
+}

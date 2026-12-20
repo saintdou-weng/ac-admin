@@ -10,10 +10,10 @@ const routes={
  'ac-admin': {host:'#mtop',find:'admin'},
  'ac-audit': {host:'.head .head-tools,.top .head-tools,.head-tools,.header .tools,.head,.header',fx:'#vhs-local-fx,#vrt-page-motion'},
  'ac-ga-exp':{host:'header.plat .h-actions,header.plat,.topbar,.header,.hdr,header',fx:'#ga-fx-v1'},
- 'ac-gas-sec':{host:'.portal-hdr .ph-right,[data-sec-module-toolbar],[data-sec-order-dock],.portal-hdr,.topbar .tools,.header,.topbar,.hdr,header',fx:'#sv-settings'},
- 'ac-gascheck':{host:'.hdr .hdr-r,[data-gas-dock-anchor],.hdr,.header,.topbar,header',fx:'#gv-settings',pal:'#gc-theme-btn'},
- 'ac-hra-portal':{host:'.portal-hdr .ph-right,.portal-hdr,.header .tools,.header,.topbar,.hdr,header',fx:'#hv-control'},
- 'ac-hra-pay':{host:'header .hright,.header .tools,.header,.topbar,.hdr,header',fx:'#pv-settings,#hv-control,#vrt-page-motion,#vmMore'},
+ 'ac-gas-sec':{host:'.portal-hdr .ph-right,[data-sec-module-toolbar],[data-sec-order-dock],.hdr-top .hdr-right,.portal-hdr,.topbar .tools,.header,.topbar,.hdr,header',fx:'#sv-settings'},
+ 'ac-gascheck':{host:'.hdr .hdr-r,.topbar:has(.lgp),[data-gas-dock-anchor],.hdr,.header,.topbar,header',fx:'#gv-settings',pal:'#gc-theme-btn'},
+ 'ac-hra-portal':{host:'.portal-hdr .ph-right,.header-main .header-actions,.top-in .brand-row:has(.lang),.header .h-stats:has(#lbZh),.topbar .lgp+div,.portal-hdr,.header .tools,.topbar,.hdr,.header,header',fx:'#hv-control'},
+ 'ac-hra-pay':{host:'header .hright,.top-in .brand-row:has(.lang),.header .tools,.header,.topbar,.hdr,header',fx:'#pv-settings,#hv-control,#vrt-page-motion,#vmMore'},
  'psjhr':{host:'header.top',find:'personnel',fx:'#vrt-page-motion,#hv-control',pal:'#tintBtn'},
  'psjerp':{host:'header.top',find:'#searchBtn',fx:'#vrt-page-motion,#vmMore',pal:'#themeBtn'},
  'psjgas':{host:'header.topbar',find:'[data-action=command]',fx:'#vrt-page-motion',pal:'.topbar .ga-theme-trigger'},
@@ -253,7 +253,7 @@ function refresh(){
  flag('data-psj-tools-home',!!hi.href);
  flag('data-psj-tools-on',true);
  /* PROD's floating language switch joins the same top bar instead of floating over the title. */
- const ls=d.getElementById('vrtLangSw');if(ls&&ls.parentElement===d.body){ls.classList.add('psj-shared-lang');host.insertBefore(ls,dock);}
+ const ls=d.getElementById('vrtLangSw');if(ls&&(ls.parentElement===d.body||ls.classList.contains('psj-shared-lang'))&&ls.parentElement!==host){ls.classList.add('psj-shared-lang');host.insertBefore(ls,dock);}
  flag('data-psj-tools-music',!!music());
  flag('data-psj-tools-rr',rrStuck());
  dedupe(p);
@@ -273,3 +273,6 @@ function start(){
 }
 if(d.body)start();else d.addEventListener('DOMContentLoaded',start,{once:true});
 })();
+
+/* Shared responsive controls; keep original handlers and permissions. */
+(()=>{const d=document;const src='https://saintdou-weng.github.io/ac-admin/shared/psj-inline-controls-v1.js?v=20261220.inline1';if(!d.querySelector('script[src*="/psj-inline-controls-v1.js"]')){const s=d.createElement('script');s.src=src;d.head.append(s);}})();
