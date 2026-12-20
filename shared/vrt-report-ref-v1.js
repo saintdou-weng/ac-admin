@@ -1,5 +1,5 @@
-/* VRT Report Reference entry (L57), 20261220.footer1.
-   Adds one "Report Reference" button at the top of each platform home page.
+/* VRT Report Reference entry (L57), 20261220.allfoot1.
+   Places the native "Report Reference" button at the bottom of each supported home.
    It only links to report pages that already exist; it makes no reports itself. */
 (function(w,d){'use strict';
 if(w.VRTReportRef)return;
@@ -64,7 +64,7 @@ const R={
  ['參考資料庫','Reference library','បណ្ណាល័យឯកសារយោង','ac-audit/external_audit_reference.html'],
  ['損壞／遺失報告','Damage / lost property report','របាយការណ៍ខូចខាត/បាត់បង់','ac-audit/vrt_damage_report.html']]}
 };
-const HOST={'ac-admin':'#main,main','vrt-prod':'main,.main,#app'},INLINE={'psjhr':'header.top','psjerp':'header.top','psjgas':'header.topbar'};
+const HOST={'ac-admin':'main#home','ac-audit':'main','ac-ga-exp':'body>.wrap','ac-gascheck':'body>.wrap','ac-gas-sec':'body>.wrap','ac-hra-portal':'body>.wrap','psjerp':'.app>.main','psjhr':'.app>.main','psjgas':'main#main','vrt-prod':'main,.main,#app'};
 const ORDER=['vrt-prod','psjhr','ac-hra-portal','ac-admin','ac-ga-exp','ac-gas-sec','ac-gascheck','ac-audit'];
 const LK={'ac-admin':['ac_admin_lang'],'ac-hra-portal':['ac_hra_lang'],'ac-gascheck':['gc_lang'],'ac-gas-sec':['sec_lang'],'ac-ga-exp':['ac_ga_exp_lang','ga_lang'],'ac-audit':['ac_audit_lang'],'vrt-prod':['vrt_lang'],'psjhr':['psjhr_lang','lang'],'psjgas':['ga_lang','psjgas_lang','lang'],'psjerp':['vrt_lang','psjerp_lang','lang']};
 function lang(){for(const k of LK[repo]||[]){try{const v=localStorage.getItem(k);if(v)return /^en/i.test(v)?1:/^k[mh]/i.test(v)?2:0}catch(_){}}const h=d.documentElement.lang||'';return /^en/i.test(h)?1:/^km/i.test(h)?2:0}
@@ -72,7 +72,7 @@ const T=(a)=>a[lang()]||a[0];
 function isHome(){const list=HOMES[repo];if(!list)return false;const p=location.pathname.replace(/\/+$/,'/');return list.some(f=>p===('/'+repo+'/'+f).replace(/\/+$/,'/')||p.toLowerCase()===('/'+repo+'/'+f).toLowerCase())}
 function css(){if(d.getElementById('vrt-rr-css'))return;const s=d.createElement('style');s.id='vrt-rr-css';s.textContent=`
 #vrtRRRow{display:flex;justify-content:center;padding:6px 8px 2px;position:relative;z-index:5}
-html[data-psj-report-bottom] #vrtRRRow{justify-content:flex-end;padding:6px 12px max(10px,env(safe-area-inset-bottom));z-index:auto}
+#vrtRRRow{justify-content:flex-end;padding:6px 12px max(10px,env(safe-area-inset-bottom));z-index:auto}
 #vrtRRRow:empty,#vrtRRRow[hidden],#vrtRRBtn[hidden]{display:none!important}
 #vrtRRBtn{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:5px 12px;border:1px solid #8ea6bf;border-radius:999px;background:#f4f8fc;color:#172c40;font:700 12px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px #14283c2e;cursor:pointer}
 #vrtRRBtn:hover{background:#e4eef8}
@@ -97,8 +97,24 @@ function open(){let dlg=d.getElementById('vrtRRDlg');if(dlg)dlg.remove();dlg=d.c
  ORDER.filter(k=>!mine.includes(k)).forEach(k=>{const p=R[k];const h=d.createElement('h3');h.textContent=T(p.name);det.append(h);p.items.forEach(it=>det.append(link(it)))});b.append(det);
  const n=d.createElement('p');n.className='rr-note';n.textContent=T(['只列出已有資料的正式報告頁；報告內容以各頁實際資料為準。','Only existing report pages are listed; each report uses that page\'s own data.','បង្ហាញតែទំព័ររបាយការណ៍ដែលមានស្រាប់ប៉ុណ្ណោះ។']);b.append(n);
  dlg.append(hd,b);d.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal()}
-function mount(){if(!isHome()||d.getElementById('vrtRRBtn'))return;css();const btn=d.createElement('button');btn.type='button';btn.id='vrtRRBtn';btn.dataset.noswipe='1';btn.dataset.noI18n='1';btn.onclick=open;const set=()=>{btn.textContent='📑 Report Reference';btn.title=T(['報告參考','Reports','ឯកសារយោងរបាយការណ៍'])};set();const bottom=d.documentElement.hasAttribute("data-psj-report-bottom");const il=!bottom&&INLINE[repo]&&d.querySelector(INLINE[repo]);if(il){btn.style.margin='0 6px';btn.style.flex='none';const ref=il.children[1]||null;il.insertBefore(btn,ref);return}const row=d.createElement('div');row.id='vrtRRRow';row.dataset.noswipe='1';row.append(btn);const host=(bottom&&d.querySelector(repo==='psjgas'?'main#main':'.app>.main'))||(HOST[repo]&&d.querySelector(HOST[repo]))||d.querySelector('main')||[...d.body.children].find(e=>!/^(SCRIPT|STYLE|DIALOG|NOSCRIPT|TEMPLATE)$/.test(e.tagName)&&!/fixed|absolute|sticky/.test(getComputedStyle(e).position)&&e.getBoundingClientRect().width>200)||d.body;if(bottom)host.append(row);else host.prepend(row);w.addEventListener('storage',set);w.addEventListener('vrt:lang',set)}
-w.VRTReportRef={version:'20261220.footer1',open,list:R};
-function start(){mount();let n=0;const iv=setInterval(()=>{if(++n>20)clearInterval(iv);if(!d.getElementById('vrtRRBtn'))mount()},1500)}
+let row=null,rrbtn=null,bound=false;
+function mount(){
+ if(!isHome())return;
+ css();
+ if(!row){
+  rrbtn=d.createElement('button');rrbtn.type='button';rrbtn.id='vrtRRBtn';rrbtn.dataset.noswipe='1';rrbtn.dataset.noI18n='1';rrbtn.onclick=open;
+  row=d.createElement('div');row.id='vrtRRRow';row.dataset.noswipe='1';row.append(rrbtn);
+ }
+ // ERP accounting owns the native button while its embedded finance view is active.
+ if(!row.contains(rrbtn)&&rrbtn.isConnected)return;
+ if(!row.contains(rrbtn))row.append(rrbtn);
+ const host=(HOST[repo]&&d.querySelector(HOST[repo]))||d.querySelector('main')||d.body;
+ if(w.top!==w.self){if(row.parentNode!==host)host.prepend(row);}else if(row.parentNode!==host||[...host.children].slice([...host.children].indexOf(row)+1).some(el=>!['SCRIPT','STYLE','DIALOG','NOSCRIPT','TEMPLATE'].includes(el.tagName)&&!el.hidden&&getComputedStyle(el).position!=='fixed'&&!/^psjFin/i.test(el.id))) host.append(row);
+ const label='📑 Report Reference',title=T(['報告參考','Reports','ឯកសារយោងរបាយការណ៍']);
+ if(rrbtn.textContent!==label)rrbtn.textContent=label;
+ if(rrbtn.title!==title)rrbtn.title=title;
+}
+w.VRTReportRef={version:'20261220.allfoot1',open,list:R};
+function start(){if(!isHome()||bound)return;bound=true;mount();let queued=false;const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;mount()})}};new MutationObserver(schedule).observe(d.body,{childList:true,subtree:true});new MutationObserver(schedule).observe(d.documentElement,{attributes:true,attributeFilter:['lang']});w.addEventListener('storage',schedule);w.addEventListener('vrt:lang',schedule)}
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(window,document);

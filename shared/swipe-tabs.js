@@ -406,5 +406,8 @@ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:tru
 /* Shared one-time page entry; existing chart replay and platform preferences stay unchanged. */
 (function(w,d){if(w.VRTPageEntrance||d.querySelector('script[data-vrt-page-entrance]'))return;var s=d.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/vrt-page-entrance-v1.js?v=20261214.1';s.defer=true;s.setAttribute('data-vrt-page-entrance','1');(d.head||d.documentElement).appendChild(s)})(window,document);
 
-/* L57 Report Reference entry at the top of each platform home. */
-(function(w,d){if(w.VRTReportRef||d.querySelector('script[src*="vrt-report-ref-v1.js"]'))return;var s=d.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/vrt-report-ref-v1.js?v=20261214.6';s.defer=true;(d.head||d.documentElement).appendChild(s)})(window,document);
+/* L57 native Report Reference at the supported home footer. */
+(function(w,d){if(w.VRTReportRef||d.querySelector('script[src*="vrt-report-ref-v1.js"]'))return;var s=d.createElement('script');s.src='https://saintdou-weng.github.io/ac-admin/shared/vrt-report-ref-v1.js?v=20261220.allfoot1';s.defer=true;(d.head||d.documentElement).appendChild(s)})(window,document);
+
+/* Compatible native tools, using the same no-op rule inside embedded reports. */
+(function(w,d){if(w.top!==w.self||!/^\/(?:ac-admin|ac-audit|ac-ga-exp|ac-gas-sec|ac-gascheck|ac-hra-portal|ac-hra-pay|psjhr|psjerp|vrt-prod)\//i.test(location.pathname)||new URLSearchParams(location.search).has('qr')||d.querySelector('script[src*="psj-compact-tools-v1.js"]'))return;const s=d.createElement('script');s.id='psj-compact-tools-loader-v1';s.src='https://saintdou-weng.github.io/ac-admin/shared/psj-compact-tools-v1.js?v=20261220.allrow1';s.defer=true;(d.head||d.documentElement).append(s);})(window,document);
