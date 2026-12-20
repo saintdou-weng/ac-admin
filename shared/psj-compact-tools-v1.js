@@ -94,7 +94,7 @@ html body header.topbar:has(>.psj-shared-tools) .psj-shared-tools{margin-inline-
 #psjSetPanel .psr>button:focus-visible,#psjSetPanel .psr>a:focus-visible,#psjSetPanel select:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
 #psjSetPanel select{flex:1;min-height:36px;font:inherit;border:1px solid #b9cadb;border-radius:8px;background:#fff;color:#172c40;padding:4px 6px}
 #psjSetPanel .psl{flex:none;font-size:12px;color:#3c5873;padding-inline:4px}
-html[data-psj-tools-music] #vmBox,html[data-psj-tools-home] #vrtReturnDock,html[data-psj-tools-rr] #vrtRRRow{display:none!important}
+html[data-psj-tools-on] body>a.vrt-badge,html[data-psj-tools-music] #vmBox,html[data-psj-tools-home] #vrtReturnDock,html[data-psj-tools-rr] #vrtRRRow{display:none!important}
 @media print{.psj-shared-tools,#psjSetPanel{display:none!important}}`;
 d.head.append(style);
 const dock=d.createElement('div');dock.className='psj-shared-tools';dock.dataset.noswipe='';dock.dataset.fx='off';dock.dataset.vt='off';dock.setAttribute('role','group');
@@ -154,9 +154,9 @@ function musicPick(anchor){
  requestAnimationFrame(()=>{const p=d.getElementById('vmPanel');if(!p||p.hidden||d.getElementById('vrt-ui-standard-12'))return;const r=anchor.getBoundingClientRect(),w=p.offsetWidth||264;p.style.top=Math.max(8,Math.min(innerHeight-(p.offsetHeight||300)-8,r.bottom+6))+'px';p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';});
 }
 function erpLink(){
- const a=d.querySelector('#vrtReturnDock [data-vrt-erp]');if(!a)return null;
+ const a=d.querySelector('#vrtReturnDock [data-vrt-erp]'),href=a?.href||(site==='vrt-prod'?'https://saintdou-weng.github.io/PSJERP/':'');if(!href)return null;
  const visible=[...d.querySelectorAll('a[href*="/PSJERP/"]')].some(x=>x!==a&&!x.closest('#vrtReturnDock,.vrt-return-footer,#psjSetPanel')&&x.getClientRects().length&&x.getBoundingClientRect().top<160);
- return visible?null:a.href;
+ return visible?null:href;
 }
 function row(){const r=d.createElement('div');r.className='psr';panel.append(r);return r;}
 function rowBtn(r,icon,label,fn,state){const b=d.createElement('button');b.type='button';const i=d.createElement('i');i.textContent=icon;const s=d.createElement('span');s.textContent=label;b.append(i,s);if(state!==undefined){const t=d.createElement('b');t.textContent=state?text('on'):text('off');if(state)t.className='on';b.append(t);b.setAttribute('aria-pressed',String(!!state));}b.onclick=e=>{e.stopPropagation();fn(b);};r.append(b);return b;}
@@ -222,7 +222,7 @@ function refresh(){
   const state=String(window.VRTMotionPreferences.enabled());if(p.fx&&p.fx.getAttribute('aria-pressed')!==state)p.fx.setAttribute('aria-pressed',state);
  }
  const hasSet=!!(p.pal||p.fx||music()||window.vrtPalette?.open);
- if(!host||!(hasSet||p.find)){dock.remove();closePanel();for(const k of ['pal','fx','find'])origin(k,null,tools.get(k));flag('data-psj-tools-music',false);flag('data-psj-tools-home',false);flag('data-psj-tools-rr',false);return;}
+ if(!host||!(hasSet||p.find)){dock.remove();closePanel();for(const k of ['pal','fx','find'])origin(k,null,tools.get(k));flag('data-psj-tools-on',false);flag('data-psj-tools-music',false);flag('data-psj-tools-home',false);flag('data-psj-tools-rr',false);return;}
  if(dock.parentElement!==host){
   const pivot=p.find?.parentElement===host?p.find:null;
   if(pivot)host.insertBefore(dock,pivot);else if(site==='ac-ga-exp'&&host.matches('.h-actions'))host.prepend(dock);else host.append(dock);
@@ -243,6 +243,7 @@ function refresh(){
  if(hb.title!==text('home')){hb.title=text('home');hb.setAttribute('aria-label',text('home'));}
  if(dock.firstChild!==hb)dock.prepend(hb);
  flag('data-psj-tools-home',!!hi.href);
+ flag('data-psj-tools-on',true);
  flag('data-psj-tools-music',!!music());
  flag('data-psj-tools-rr',rrStuck());
  dedupe(p);
