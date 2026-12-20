@@ -46,7 +46,7 @@ const style=d.createElement('style');style.id='psjCompactToolsCss';
 style.textContent=`
 .psj-shared-tools{display:inline-flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;gap:3px!important;white-space:nowrap!important;min-width:0!important;margin-inline-start:4px!important;vertical-align:middle}
 .psj-shared-tools>button{display:inline-grid!important;place-items:center!important;box-sizing:border-box!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;flex:none!important;margin:0!important;padding:0!important;background:#eef5fc!important;color:#1f456a!important;border:1px solid #9cb1c8!important;border-radius:8px!important;cursor:pointer}
-.psj-shared-tools>button[hidden],html body .psj-compact-native:not(#psj-compact-native-sentinel){display:none!important}
+.psj-shared-tools>button[hidden],html body .psj-shared-tools>button.psj-tool-ghost,html body .psj-compact-native:not(#psj-compact-native-sentinel){display:none!important}
 .psj-shared-tools>button svg{display:block;width:18px;height:18px;pointer-events:none}
 .psj-shared-tools>button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .psj-shared-tools>button[aria-pressed=true],.psj-shared-tools>button[aria-expanded=true]{background:#dbeafe!important;border-color:#2563eb!important}
@@ -119,7 +119,9 @@ function proxy(k){
  if(tools.has(k))return tools.get(k);
  let b;
  if(k==='home'){b=d.createElement('a');b.dataset.psjCompactTool=k;b.innerHTML=svg('home');tools.set(k,b);dock.prepend(b);return b;}
- b=d.createElement('button');b.type='button';b.dataset.psjCompactTool=k;b.innerHTML=svg(k==='set'?'pal':k);
+ b=d.createElement('button');b.type='button';b.dataset.psjCompactTool=k==='set'?'pal':k;b.innerHTML=svg(k==='set'?'pal':k);
+ /* The effects proxy stays in the bar but out of sight: pages that hook its click (PROD opens its own effects sheet) keep working when the settings panel uses it. */
+ if(k==='fx')b.className='psj-tool-ghost';
  if(k==='set'){b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','psjSetPanel');}
  b.addEventListener('click',ev=>{
    ev.stopPropagation();
@@ -139,6 +141,7 @@ function lookAction(anchor){
 }
 function fxAction(){
  const n=prev.fx;if(!n?.isConnected)return;
+ const ghost=tools.get('fx');if(ghost&&n.id!=='vmMore'){ghost.click();return;}
  if(n.id==='vmMore'){const p=d.getElementById('vmPanel');if(p?.hidden)n.click();requestAnimationFrame(()=>p?.querySelector('[data-fx]')?.scrollIntoView({block:'center'}));return;}
  n.click();schedule();
 }
@@ -162,7 +165,7 @@ function drawPanel(anchor){
  if(sw){const r=row(),on=sw.getAttribute('aria-checked')==='true';
   rowBtn(r,'♪',text('music'),()=>{sw.click();setTimeout(()=>{if(!panel.hidden)drawPanel(anchor)},120);},on);
   const pk=d.createElement('button');pk.type='button';pk.className='pss';pk.textContent='▾ '+text('pick');pk.onclick=e=>{e.stopPropagation();closePanel();musicPick(anchor);};r.append(pk);}
- if(prev.fx){const st=prev.fx.getAttribute('aria-pressed');rowBtn(row(),'✦',text('fx'),()=>{closePanel();fxAction();},st===null?undefined:st==='true');}
+ if(prev.fx){const st=prev.fx.getAttribute('aria-pressed')??(prev.fx.getAttribute('role')==='switch'?prev.fx.getAttribute('aria-checked'):null),toggle=st!==null&&site!=='vrt-prod';rowBtn(row(),'✦',text('fx'),()=>{if(toggle){fxAction();setTimeout(()=>{if(!panel.hidden)drawPanel(anchor)},120);}else{closePanel();fxAction();}},toggle?st==='true':undefined);}
  const hs=site==='psjhr'&&h.hasAttribute('data-psj-compact-row')&&d.querySelector('#hdWrap [data-hd-effect]');
  if(hs){const r=row(),l=d.createElement('span');l.className='psl';l.textContent=text('motion');const sel=d.createElement('select');sel.innerHTML=hs.innerHTML;sel.value=hs.value;sel.setAttribute('aria-label',text('motion'));sel.onchange=()=>{const live=d.querySelector('#hdWrap [data-hd-effect]');if(live&&[...live.options].some(o=>o.value===sel.value)){live.value=sel.value;live.dispatchEvent(new Event('change',{bubbles:true}));}};r.append(l,sel);}
  if(window.VRTReportRef?.open)rowBtn(row(),'📑',text('rr'),()=>{closePanel();window.VRTReportRef.open();});
@@ -211,7 +214,11 @@ function refresh(){
  queued=false;
  const host=cfg.host.split(',').flatMap(s=>[...d.querySelectorAll(s)]).find(el=>!el.closest('dialog,.modal,[hidden]'));
  const p={pal:first(selectors.pal),fx:first(selectors.fx),find:searchNative()};
- if(site==='psjgas'&&!p.fx&&window.VRTMotionPreferences?.save)p.fx=d.querySelector('#gas-layout-dock button:first-child');
+ if(site==='psjgas'&&!p.fx&&window.VRTMotionPreferences?.save){
+  p.fx=d.querySelector('#gas-layout-dock button:first-child')||d.getElementById('psj-local-motion-trigger');
+  if(!p.fx&&host){p.fx=d.createElement('button');p.fx.type='button';p.fx.id='psj-local-motion-trigger';p.fx.hidden=true;p.fx.addEventListener('click',()=>window.VRTMotionPreferences.save(!window.VRTMotionPreferences.enabled()));d.body.append(p.fx);}
+  const state=String(window.VRTMotionPreferences.enabled());if(p.fx&&p.fx.getAttribute('aria-pressed')!==state)p.fx.setAttribute('aria-pressed',state);
+ }
  const hasSet=!!(p.pal||p.fx||music()||window.vrtPalette?.open);
  if(!host||!(hasSet||p.find)){dock.remove();closePanel();for(const k of ['pal','fx','find'])origin(k,null,tools.get(k));flag('data-psj-tools-music',false);flag('data-psj-tools-home',false);flag('data-psj-tools-rr',false);return;}
  if(dock.parentElement!==host){
@@ -222,6 +229,7 @@ function refresh(){
  for(const k of ['pal','fx'])origin(k,p[k]||null,null);
  const sb=proxy('set');if(sb.hidden===hasSet)sb.hidden=!hasSet;
  if(sb.title!==text('set')){sb.title=text('set');sb.setAttribute('aria-label',text('set'));}
+ const gx=proxy('fx');if(gx.hidden===!!p.fx)gx.hidden=!p.fx;if(gx.title!==text('fx')){gx.title=text('fx');gx.setAttribute('aria-label',text('fx'));}
  const fb=proxy('find');if(fb.hidden===!!p.find)fb.hidden=!p.find;
  if(fb.title!==text('find')){fb.title=text('find');fb.setAttribute('aria-label',text('find'));}
  origin('find',p.find||null,fb);
@@ -242,6 +250,7 @@ function schedule(){if(!queued){queued=true;requestAnimationFrame(refresh);}}
 function start(){
  new MutationObserver(schedule).observe(d.body,{childList:true,subtree:true});
  new MutationObserver(schedule).observe(h,{attributes:true,attributeFilter:['lang']});
+ window.addEventListener('vrt-motion-change',schedule);
  new MutationObserver(schedule).observe(d.body,{subtree:true,attributes:true,attributeFilter:['aria-pressed','aria-checked']});
  d.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!panel.hidden){e.preventDefault();closePanel();tools.get('set')?.focus({preventScroll:true});return;}
