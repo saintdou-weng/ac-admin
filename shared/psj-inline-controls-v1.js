@@ -8,7 +8,7 @@ if(!sites.includes(site)||params.has('qr')||d.getElementById('psjInlineControls'
 const chevron='.vrt-gf-head>button[data-vrt-gf-button],.sec-local-section-head>button[data-sec-fold-button],.vhs-head>button[aria-expanded],.vfh button[aria-controls="vfh-curtain-body"],button[data-gas-fold-toggle][aria-expanded],button[data-psj-inline-fold]';
 const style=d.createElement('style');style.id='psjInlineControls';
 style.textContent=`
-:is(${chevron}){font-size:0!important;gap:0!important;margin-inline-start:auto!important;width:34px!important;min-width:34px!important;min-height:32px!important;padding:0!important;flex:0 0 auto!important;display:inline-grid!important;place-items:center!important}
+html body :is(${chevron}){font-size:0!important;gap:0!important;margin-inline-start:auto!important;width:34px!important;min-width:34px!important;min-height:32px!important;padding:0!important;flex:0 0 auto!important;display:inline-grid!important;place-items:center!important}
 :is(${chevron})[hidden]{display:none!important}
 :is(${chevron})::after,.prod-fold-state::after,.vrt-fold-toggle::after{content:'';width:7px;height:7px;box-sizing:content-box;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);display:block;pointer-events:none}
 :is(${chevron})[aria-expanded=true]::after,details[open]>summary>.prod-fold-state::after,.vrt-fold-toggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
@@ -59,7 +59,7 @@ body:not(.athome) #stage:has(>#psjAdminModuleLang)>.frame{top:36px;height:calc(1
 `;
 d.head.append(style);
 const top='.portal-hdr,.header-main,.top-in,.topbar,.head,.header,.hdr,.hd-in,.tbar,header,.ac-header,#mtop';
-const grouping='#langSw,#vrtLangSw,.lang-sw,.lang-grp,.ga-lang,.langs,.lgp,.language-switch,.lang';
+const grouping='#langSw,#vrtLangSw,.lang-sw,.lang-grp,.ga-lang,.langs,.lgp,.language-switch,.lang-switch,.lang';
 const subCheck='button[data-l],button[data-lg],button[data-lang],button[data-language],button[onclick*="setLang("],button[onclick*="i18n.set("]';
 const paneMap={
  'ac-hra-portal':'.portal-hdr .ph-text,.header:has(#lbZh) .h-title,.header:has(#lbZh) .h-sub,.header-main:has(#lang-zh) .subtitle,.top-in:has(#langZh) .brand p,.top-in:has(#langZh) .brand h1',
@@ -86,7 +86,7 @@ function toolbar(){
  for(const n of d.querySelectorAll('#lbZh,#lang-zh,#langZh,button[onclick="toggleLang()"]')){
   if(n.closest(top))groups.add(n.parentElement.matches(grouping)?n.parentElement:n.id?n.parentElement:n);
  }
- for(const sel of d.querySelectorAll('#accCompactLanguage,.psj-learn-controls select#lang'))groups.add(sel);
+ for(const sel of d.querySelectorAll('#accCompactLanguage,.ac-header select#lang'))groups.add(sel);
  for(const el of groups){
   const bar=el.closest(top);if(!bar||el.closest('dialog,.modal,#side,.sidebar,.drawer')||el.hasAttribute('data-acc-lang-proxied'))continue;
   if(!el.matches('select,button,#vrtLangSw')&&(el.querySelectorAll(subCheck).length<2))continue;
