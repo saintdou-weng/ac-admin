@@ -208,10 +208,11 @@ footer{margin-top:26px;color:var(--mut);font-size:12px;display:flex;gap:14px;fle
 #osClassicHome .ctab[data-os-colored].on{background:color-mix(in srgb,var(--c) 52%,#253349)}
 #osClassicHome .sbox[data-os-colored]{background:linear-gradient(140deg,color-mix(in srgb,var(--c) 57%,#182638),color-mix(in srgb,var(--c) 32%,#142135))}
 </style>
+<link rel="icon" type="image/svg+xml" href="psj-w-brand.svg?v=20261220.1">
 </head>
 <body class="athome">
 <aside id="side" aria-label="PSJ OS">
-  <button class="brand" id="brand"><div class="mark">PSJ</div><div><b>OS</b><span id="brandsub"></span></div></button>
+  <button class="brand" id="brand"><div class="mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false" data-psj-w style="display:inline-block;vertical-align:middle;flex:none"><circle cx="32" cy="32" r="29" fill="#14385c" stroke="#78a8cb" stroke-width="2"/><path d="M14.5 22.5 23.2 43 32 28.6 40.8 43 49.5 22.5" fill="none" stroke="#fff" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><b>OS</b><span id="brandsub"></span></div></button>
   <label class="sfind"><span>🔎</span><input id="find" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
   <button type="button" class="btn" id="osSideNavPrefs" aria-haspopup="dialog"></button>
   <nav id="menu"></nav>
@@ -220,7 +221,7 @@ footer{margin-top:26px;color:var(--mut);font-size:12px;display:flex;gap:14px;fle
 </aside>
 <div id="shade"></div>
 <div id="stage"><main id="home"></main><div id="loading"></div></div>
-<button id="fab" aria-label="Menu">PSJ<i></i></button>
+<button id="fab" aria-label="Menu"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false" data-psj-w style="display:inline-block;vertical-align:middle;flex:none"><circle cx="32" cy="32" r="29" fill="#14385c" stroke="#78a8cb" stroke-width="2"/><path d="M14.5 22.5 23.2 43 32 28.6 40.8 43 49.5 22.5" fill="none" stroke="#fff" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i></button>
 <div id="toast" role="status"></div>
 <dialog id="osNavPreferences" aria-labelledby="osNavTitle"><h2 id="osNavTitle"></h2><p id="osNavNote"></p><select id="osNavScope"></select><div id="osNavRows"></div><div id="osNavFooter"><button type="button" class="btn" id="osNavReset"></button><button type="button" class="btn pri" id="osNavDone"></button></div></dialog>
 <script>
@@ -638,7 +639,7 @@ function drawHome(skipWake=false){
   return `<section class="lane" style="--c:${s.color}"><header><span>${s.icon}</span><span>${E(nm(s))}</span><span class="tg">${E(s.tag||'')}</span><button class="go" data-open="${s.id}" data-k="">${E(t('進入','Open','បើក'))}</button></header>
   <div class="steps">${gs.map((G,i)=>`<div class="step"><h3><i>${i+1}</i>${E(G.g||nm(s))}</h3>${G.items.map(p=>`<button class="pg" data-open="${s.id}" data-k="${E(p.k)}"><span class="ic">${E(p.ic||'•')}</span><span>${E(nm(p))}</span></button>`).join('')}</div>`).join('')}</div></section>`};
  const lane=drawLanes.lane;
- $('home').innerHTML=`<div id="mtop"><button id="mmenu" aria-label="Menu">☰</button><b>PSJ OS</b></div>
+ $('home').innerHTML=`<div id="mtop"><button id="mmenu" aria-label="Menu"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false" data-psj-w style="display:inline-block;vertical-align:middle;flex:none"><circle cx="32" cy="32" r="29" fill="#14385c" stroke="#78a8cb" stroke-width="2"/><path d="M14.5 22.5 23.2 43 32 28.6 40.8 43 49.5 22.5" fill="none" stroke="#fff" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>PSJ OS</b></div>
  <div class="top"><div><h1>PSJ OS</h1><p>${E(day)} · ${E(t('四套系統，一個工作台','Four systems, one workspace','ប្រព័ន្ធបួន កន្លែងធ្វើការមួយ'))}</p></div></div>
  <div class="osModeBar" id="osModeBar"><button type="button" data-mode="cards" aria-pressed="${osCardsOpen}">▦ ${E(t("卡片選單","Card menu","កាត"))}</button><button type="button" data-mode="graph" aria-pressed="${!osCardsOpen}">◈ ${E(t("動態選單","Dynamic menu","បណ្តាញ"))}</button><button type="button" id="osHomeNavPrefs" aria-haspopup="dialog">${E(t('⚙ 卡片色與順序','⚙ Card colours and order','⚙ ពណ៌ និងលំដាប់កាត'))}</button></div><section id="osGraphHome" ${osCardsOpen?'hidden':''}></section><div id="osClassicHome" ${osCardsOpen?'':'hidden'}>\n <div class="seg" id="pseg">${Object.entries(PN()).map(([k,l])=>`<button class="${k===period?'on':''}" data-p="${k}">${E(l)}</button>`).join('')}</div>
  <div class="ctabs">${CAR().map(s=>`<button class="ctab" style="--c:${homeCardColor(s)}"${menuColor('home:platform',s.id)?' data-os-colored':''}>${s.icon} ${E(nm(s))}${s.id==='admin'?'':`<span class="dot ${(status[s.id]||{}).state||''}" data-dot="${s.id}"></span>`}</button>`).join('')}</div>
@@ -648,7 +649,7 @@ function drawHome(skipWake=false){
  <div class="sec">${E(t('流程總圖　由上到下：接單生產 → 人 → 廠區 → 合規　｜　由左到右：每套系統的作業順序','PROCESS MAP — top to bottom: order & production → people → site → compliance | left to right: the working order inside each','ផែនទីដំណើរការ'))}</div>
  <div id="lanes"></div>
  <div class="sec">${E(t('行政工具','ADMIN TOOLS','ឧបករណ៍រដ្ឋបាល'))}</div><div class="row">${menuRank('home:admin',ADMIN,a=>a.k).map(a=>`<button class="chip"${tintStyle('home:admin',a.k)} data-open="admin" data-k="${E(a.k)}">${a.ic} ${E(nm(a))}</button>`).join('')}</div>
- <footer><span>PSJ OS v${E(CFG.version||'2.1.0')} · Vantage River Textiles</span><a href="/vrt-acc-flow-cost/index.html">${E(t('學習／個人 → ACC Flow','Learning / personal → ACC Flow','ការសិក្សា → ACC Flow'))}</a></footer></div>`;
+ <footer><span>PSJ OS v${E(CFG.version||'2.1.0')}</span><a href="/vrt-acc-flow-cost/index.html">${E(t('學習／個人 → ACC Flow','Learning / personal → ACC Flow','ការសិក្សា → ACC Flow'))}</a></footer></div>`;
  drawLanes();
  $('home').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open,b.dataset.k));
  $('mmenu').onclick=openMenu;$('osHomeNavPrefs').onclick=e=>menuEditor('home',e.currentTarget);paintStatus();
@@ -656,7 +657,7 @@ function drawHome(skipWake=false){
  carInit();osGraphInit();if(!skipWake)wakeAll();
 }
 function drawLanes(){const el=$('lanes');if(!el||!drawLanes.lane)return;el.innerHTML=SYS.map(drawLanes.lane).join('');el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open,b.dataset.k))}
-function chrome(){ $('brandsub').textContent=t('行政中心 · Vantage River Textiles','Admin Center · Vantage River Textiles','Vantage River Textiles');$('find').placeholder=t('找頁面：薪資、訂單、宿舍…','Find a page…','ស្វែងរកទំព័រ…');$('upd').innerHTML='↻ '+E(t('全部更新','Update all','ធ្វើបច្ចុប្បន្នភាព'));$('lang').value=lang;document.documentElement.lang=lang==='zh'?'zh-Hant':lang}
+function chrome(){ $('brandsub').textContent=t('行政中心','Admin Center','មជ្ឈមណ្ឌលរដ្ឋបាល');$('find').placeholder=t('找頁面：薪資、訂單、宿舍…','Find a page…','ស្វែងរកទំព័រ…');$('upd').innerHTML='↻ '+E(t('全部更新','Update all','ធ្វើបច្ចុប្បន្នភាព'));$('lang').value=lang;document.documentElement.lang=lang==='zh'?'zh-Hant':lang}
 /* 2026-11-21 切語言要從頭到尾：外框、選單、首頁，加上已開著的各系統頁面一起切 */
 function pushLang(id){const f=frames[id];if(!f||f.dataset.loaded!=='1')return;let w;try{w=f.contentWindow;if(!w||!w.document)return}catch(e){return}
  const n=lang==='zh'?0:lang==='en'?1:2;

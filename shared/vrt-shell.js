@@ -45,7 +45,7 @@ var st=D.createElement('style');st.id='vrt-shell-css';
 st.textContent=
  /* ☰ → VRT 標誌（只換外觀，用 CSS，平台重畫也不會掉） */
  CFG.btn+'{display:inline-grid!important;place-items:center;width:auto!important;min-width:42px;height:36px;padding:0 9px!important;border-radius:9px!important;border:0!important;background:linear-gradient(135deg,#2563EB,#1D4ED8)!important;color:#fff!important;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,.28)}'+
- CFG.btn+'>svg,'+CFG.btn+'>*{display:none!important}'+CFG.btn+'::before{content:"VRT";font:800 13.5px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.04em}'+
+ CFG.btn+'>svg,'+CFG.btn+'>*{display:none!important}'+CFG.btn+'::before{content:"";display:block;width:26px;height:26px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2229%22%20fill%3D%22%2314385c%22%20stroke%3D%22%2378a8cb%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M14.5%2022.5%2023.2%2043%2032%2028.6%2040.8%2043%2049.5%2022.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%224.3%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E")}'+
  CFG.btn+':active{transform:scale(.94)}'+
  'html.vs-off '+CFG.btn+'{box-shadow:0 0 0 3px rgba(37,99,235,.25),0 2px 8px rgba(37,99,235,.28)}'+
  /* 手機：選單外面的半透明遮罩，點了就關 */
