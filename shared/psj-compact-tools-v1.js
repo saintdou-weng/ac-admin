@@ -20,6 +20,8 @@ const routes={
  'vrt-prod':{host:'.hdr-links,.hdr .tools,.hdr,.topbar,.header,header',fx:'[data-vrt-effects-switch],#vrt-page-motion',pal:'#tintBtn'}
 };
 const cfg=routes[site];if(!cfg)return;
+/* Module pages whose own top bar uses another class still get the tools in that bar, not floating. */
+if(!/^(?:ac-admin|psjhr|psjerp|psjgas)$/.test(site))cfg.host+=',.tbar,.hd .hd-in,.top .top-in,.ph .hdr';
 const loc={
  pal:['調色盤','Color palette','ក្ដារពណ៌'],fx:['特效','Effects','បែបផែន'],find:['搜尋','Search','ស្វែងរក'],
  tools:['頁面工具','Page tools','ឧបករណ៍ទំព័រ'],
