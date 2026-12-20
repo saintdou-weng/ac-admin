@@ -1,4 +1,4 @@
-/* VRT Report Reference entry (L57), 20261214.1.
+/* VRT Report Reference entry (L57), 20261220.footer1.
    Adds one "Report Reference" button at the top of each platform home page.
    It only links to report pages that already exist; it makes no reports itself. */
 (function(w,d){'use strict';
@@ -72,6 +72,8 @@ const T=(a)=>a[lang()]||a[0];
 function isHome(){const list=HOMES[repo];if(!list)return false;const p=location.pathname.replace(/\/+$/,'/');return list.some(f=>p===('/'+repo+'/'+f).replace(/\/+$/,'/')||p.toLowerCase()===('/'+repo+'/'+f).toLowerCase())}
 function css(){if(d.getElementById('vrt-rr-css'))return;const s=d.createElement('style');s.id='vrt-rr-css';s.textContent=`
 #vrtRRRow{display:flex;justify-content:center;padding:6px 8px 2px;position:relative;z-index:5}
+html[data-psj-report-bottom] #vrtRRRow{justify-content:flex-end;padding:6px 12px max(10px,env(safe-area-inset-bottom));z-index:auto}
+#vrtRRRow:empty,#vrtRRRow[hidden],#vrtRRBtn[hidden]{display:none!important}
 #vrtRRBtn{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:5px 12px;border:1px solid #8ea6bf;border-radius:999px;background:#f4f8fc;color:#172c40;font:700 12px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px #14283c2e;cursor:pointer}
 #vrtRRBtn:hover{background:#e4eef8}
 #vrtRRDlg{position:fixed!important;inset:0!important;margin:auto!important;height:fit-content;border:1px solid #9fb3c8;border-radius:14px;padding:0;width:min(560px,94vw);max-height:84dvh;color:#172c40;background:#f8fbfe;box-shadow:0 18px 50px #0b1a2a55}
@@ -95,8 +97,8 @@ function open(){let dlg=d.getElementById('vrtRRDlg');if(dlg)dlg.remove();dlg=d.c
  ORDER.filter(k=>!mine.includes(k)).forEach(k=>{const p=R[k];const h=d.createElement('h3');h.textContent=T(p.name);det.append(h);p.items.forEach(it=>det.append(link(it)))});b.append(det);
  const n=d.createElement('p');n.className='rr-note';n.textContent=T(['只列出已有資料的正式報告頁；報告內容以各頁實際資料為準。','Only existing report pages are listed; each report uses that page\'s own data.','បង្ហាញតែទំព័ររបាយការណ៍ដែលមានស្រាប់ប៉ុណ្ណោះ។']);b.append(n);
  dlg.append(hd,b);d.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal()}
-function mount(){if(!isHome()||d.getElementById('vrtRRBtn'))return;css();const btn=d.createElement('button');btn.type='button';btn.id='vrtRRBtn';btn.dataset.noswipe='1';btn.dataset.noI18n='1';btn.onclick=open;const set=()=>{btn.textContent='📑 Report Reference';btn.title=T(['報告參考','Reports','ឯកសារយោងរបាយការណ៍'])};set();const il=INLINE[repo]&&d.querySelector(INLINE[repo]);if(il){btn.style.margin='0 6px';btn.style.flex='none';const ref=il.children[1]||null;il.insertBefore(btn,ref);return}const row=d.createElement('div');row.id='vrtRRRow';row.dataset.noswipe='1';row.append(btn);const host=(HOST[repo]&&d.querySelector(HOST[repo]))||d.querySelector('main')||[...d.body.children].find(e=>!/^(SCRIPT|STYLE|DIALOG|NOSCRIPT|TEMPLATE)$/.test(e.tagName)&&!/fixed|absolute|sticky/.test(getComputedStyle(e).position)&&e.getBoundingClientRect().width>200)||d.body;host.prepend(row);w.addEventListener('storage',set);w.addEventListener('vrt:lang',set)}
-w.VRTReportRef={version:'20261214.6',open,list:R};
+function mount(){if(!isHome()||d.getElementById('vrtRRBtn'))return;css();const btn=d.createElement('button');btn.type='button';btn.id='vrtRRBtn';btn.dataset.noswipe='1';btn.dataset.noI18n='1';btn.onclick=open;const set=()=>{btn.textContent='📑 Report Reference';btn.title=T(['報告參考','Reports','ឯកសារយោងរបាយការណ៍'])};set();const bottom=d.documentElement.hasAttribute("data-psj-report-bottom");const il=!bottom&&INLINE[repo]&&d.querySelector(INLINE[repo]);if(il){btn.style.margin='0 6px';btn.style.flex='none';const ref=il.children[1]||null;il.insertBefore(btn,ref);return}const row=d.createElement('div');row.id='vrtRRRow';row.dataset.noswipe='1';row.append(btn);const host=(bottom&&d.querySelector(repo==='psjgas'?'main#main':'.app>.main'))||(HOST[repo]&&d.querySelector(HOST[repo]))||d.querySelector('main')||[...d.body.children].find(e=>!/^(SCRIPT|STYLE|DIALOG|NOSCRIPT|TEMPLATE)$/.test(e.tagName)&&!/fixed|absolute|sticky/.test(getComputedStyle(e).position)&&e.getBoundingClientRect().width>200)||d.body;if(bottom)host.append(row);else host.prepend(row);w.addEventListener('storage',set);w.addEventListener('vrt:lang',set)}
+w.VRTReportRef={version:'20261220.footer1',open,list:R};
 function start(){mount();let n=0;const iv=setInterval(()=>{if(++n>20)clearInterval(iv);if(!d.getElementById('vrtRRBtn'))mount()},1500)}
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(window,document);
