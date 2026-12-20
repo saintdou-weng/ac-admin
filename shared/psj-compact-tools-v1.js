@@ -17,11 +17,12 @@ const routes={
  'psjhr':{host:'header.top',find:'personnel',fx:'#vrt-page-motion,#hv-control',pal:'#tintBtn'},
  'psjerp':{host:'header.top',find:'#searchBtn',fx:'#vrt-page-motion,#vmMore',pal:'#themeBtn'},
  'psjgas':{host:'header.topbar',find:'[data-action=command]',fx:'#vrt-page-motion',pal:'.topbar .ga-theme-trigger'},
+ 'vrt-acc-flow-cost':{host:'[data-acc-top-tools]',find:'[data-acc-tool=search]',fx:'[data-acc-tool=fx]',pal:'[data-acc-tool=palette]'},
  'vrt-prod':{host:'.hdr-links,.hdr .tools,.hdr,.topbar,.header,header',fx:'[data-vrt-effects-switch],#vrt-page-motion',pal:'#tintBtn'}
 };
 const cfg=routes[site];if(!cfg)return;
 /* Module pages whose own top bar uses another class still get the tools in that bar, not floating. */
-if(!/^(?:ac-admin|psjhr|psjerp|psjgas)$/.test(site))cfg.host+=',.tbar,.hd .hd-in,.top .top-in,.ph .hdr';
+if(!/^(?:ac-admin|psjhr|psjerp|psjgas|vrt-acc-flow-cost)$/.test(site))cfg.host+=',.tbar,.hd .hd-in,.top .top-in,.ph .hdr';
 const loc={
  pal:['調色盤','Color palette','ក្ដារពណ៌'],fx:['特效','Effects','បែបផែន'],find:['搜尋','Search','ស្វែងរក'],
  tools:['頁面工具','Page tools','ឧបករណ៍ទំព័រ'],
@@ -40,7 +41,7 @@ const selectors = {
  pal:cfg.pal ? cfg.pal.split(',') : [],
  fx:cfg.fx ? cfg.fx.split(',') : []
 };
-if(site!=='ac-admin'&&site!=='psjgas'&&site!=='ac-gascheck')selectors.pal.unshift('#vpBtn');
+if(!/^(?:ac-admin|psjgas|ac-gascheck|vrt-acc-flow-cost)$/.test(site))selectors.pal.unshift('#vpBtn');
 const exists=(s)=>s&&d.querySelector(s);
 const first=list=>list.map(exists).find(Boolean);
 const text=k=>loc[k][/^en/i.test(h.lang)?1:/^(km|kh)/i.test(h.lang)?2:0];
