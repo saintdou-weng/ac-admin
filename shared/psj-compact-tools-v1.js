@@ -10,7 +10,7 @@ const routes={
  'ac-gas-sec':{host:'.portal-hdr,[data-sec-module-toolbar],[data-sec-order-dock],.header,.topbar,.hdr,header',fx:'#sv-settings'},
  'ac-gascheck':{host:'.hdr .hdr-r,[data-gas-dock-anchor],.hdr,.header,.topbar,header',fx:'#gv-settings',pal:'#gc-theme-btn'},
  'ac-hra-portal':{host:'.portal-hdr,.header,.topbar,.hdr,header',fx:'#hv-control'},
- 'ac-hra-pay':{host:'.header,.topbar,.hdr,header',fx:'#hv-control'},
+ 'ac-hra-pay':{host:'.header,.topbar,.hdr,header',fx:'#hv-control,#vrt-page-motion,#vmMore'},
  'psjhr':{host:'header.top',find:'personnel',fx:'#vrt-page-motion,#hv-control',pal:'#tintBtn'},
  'psjerp':{host:'header.top',find:'#searchBtn',fx:'#vrt-page-motion,#vmMore',pal:'#themeBtn'},
  'psjgas':{host:'header.topbar',find:'[data-action=command]',fx:'#vrt-page-motion',pal:'.topbar .ga-theme-trigger'},
@@ -105,6 +105,7 @@ function refresh(){
  queued=false;
  const host=cfg.host.split(',').flatMap(s=>[...d.querySelectorAll(s)]).find(el=>!el.closest('dialog,.modal,[hidden]'));
  const p={pal:first(selectors.pal),fx:first(selectors.fx),find:searchNative()};
+ if(site==='psjgas'&&!p.fx&&window.VRTMotionPreferences?.save)p.fx=d.querySelector('#gas-layout-dock button:first-child');
  const paired=Object.values(p).some(Boolean);
  if(!host||!paired){dock.remove();for(const k of Object.keys(prev))origin(k,null,tools.get(k));return;}
  if(dock.parentElement!==host){
