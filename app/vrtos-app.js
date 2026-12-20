@@ -10,7 +10,7 @@
  var mq=function(m){try{return matchMedia('(display-mode: '+m+')').matches}catch(e){return false}};
  var standalone=function(){return mq('standalone')||mq('fullscreen')||mq('minimal-ui')||mq('window-controls-overlay')||navigator.standalone===true};
  var onAdmin=location.pathname.indexOf('/ac-admin/')===0;
- var deferred=null,listeners=[];
+ var deferred=null,listeners=[],installing=false;
  function emit(){listeners.forEach(function(f){try{f(api)}catch(e){}})}
  function zhUI(){var l='';try{l=localStorage.getItem('ac_admin_lang')||''}catch(e){}return l!=='en'}
 
@@ -63,13 +63,29 @@
  }
 
  var api={
-  get ready(){return !!deferred},
+  get ready(){return gateOpen()&&(!!deferred||typeof navigator.install==='function')},
   get installed(){return standalone()},
   onChange:function(f){listeners.push(f)},
-  install:function(){
+  install:async function(){
+   if(!gateOpen()){toast(zhUI()?'請先解鎖 Admin OS':'Unlock Admin OS before installing');return}
    if(standalone()){toast(zhUI()?'你現在就在 PSJ OS App 裡':'You are already in the PSJ OS app');return}
-   if(deferred){var p=deferred;deferred=null;p.prompt();(p.userChoice||Promise.resolve()).then(function(c){if(c&&c.outcome==='dismissed')deferred=p;emit()});return}
-   help();
+   if(installing)return;
+   linkManifest();
+   var e=deferred;
+   if(!e&&typeof navigator.install!=='function'){
+    if(!/Android/i.test(navigator.userAgent))return help();
+    toast(zhUI()?'Chrome 目前沒有提供 PSJ OS 安裝提示':'Chrome has not offered the PSJ OS install prompt');return;
+   }
+   installing=true;
+   if(e)deferred=null;
+   try{
+    if(e){
+     var shown=await e.prompt();
+     await (shown&&shown.outcome?shown:e.userChoice);
+    }else{await navigator.install()}
+   }catch(err){
+    if(!err||err.name!=='AbortError')toast(zhUI()?'瀏覽器沒有完成安裝':'The browser did not complete installation');
+   }finally{installing=false;emit()}
   }
  };
  window.VRTOSApp=api;

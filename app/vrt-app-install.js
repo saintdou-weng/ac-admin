@@ -1,4 +1,4 @@
-/* VRT platform apps v20261219.5 — adds the app manifest and one "📲 安裝 App" entry
+/* VRT platform apps v20261220.direct1 — adds the app manifest and one "📲 安裝 App" entry
    inside each platform's own 3D menu. No business data access, no service worker,
    no caching: the platform keeps working exactly as before. Remove the script line to undo. */
 (()=>{'use strict';
@@ -44,10 +44,29 @@ function help(){
  x.addEventListener('close',()=>x.remove());
  d.body.append(x);try{x.showModal()}catch(_){x.setAttribute('open','')}
 }
+let installing=false;
 async function install(){
- if(standalone()){toast(T('你現在就在 '+app.name+' App 裡','You are already in the '+app.name+' app'));return}
- if(deferred){const e=deferred;deferred=null;try{await e.prompt();await e.userChoice}catch(_){help()}return}
- help();
+ if(standalone()){toast(T('這個 App 已安裝','This app is already installed'));return}
+ if(installing)return;
+ const e=deferred;
+ const native=typeof navigator.install==='function';
+ if(!e&&!native){
+  if(!/Android/i.test(navigator.userAgent))return help();
+  toast(inApp()?T('Telegram 內這個視窗未提供 App 安裝','This Telegram window cannot install apps'):T('Chrome 目前沒有提供安裝提示','Chrome has not offered an install prompt.'));
+  return;
+ }
+ installing=true;
+ if(e)deferred=null; // Chrome's captured event is single use.
+ try{
+  if(e){
+   const shown=await e.prompt(); // Call before awaiting anything else, while the tap is active.
+   await (shown&&shown.outcome?shown:e.userChoice);
+  }else{
+   await navigator.install(); // Native Web Install, only where the browser exposes it.
+  }
+ }catch(err){
+  if(err?.name!=='AbortError')toast(T('瀏覽器沒有完成安裝','The browser did not complete installation'));
+ }finally{installing=false}
 }
 function section(){
  const s=d.createElement('section');s.className='vrt-app-inst';s.dataset.vrtSurfaceIgnore='1';
@@ -147,5 +166,5 @@ let queued=false;
 const mo=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;place()})});
 function start(){mo.observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});place()}
 d.body?start():d.addEventListener('DOMContentLoaded',start);
-w.VRTAppInstall={version:'20261219.1',install,get ready(){return !!deferred}};
+w.VRTAppInstall={version:'20261220.direct1',install,get ready(){return !!deferred}};
 })();
