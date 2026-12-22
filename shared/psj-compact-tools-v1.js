@@ -13,7 +13,7 @@ const routes={
  'ac-gas-sec':{host:'.portal-hdr .ph-right,[data-sec-module-toolbar],[data-sec-order-dock],.hdr-top .hdr-right,.portal-hdr,.topbar .tools,.header,.topbar,.hdr,header',fx:'#sv-settings'},
  'ac-gascheck':{host:'.hdr .hdr-r,.topbar:has(.lgp),[data-gas-dock-anchor],.hdr,.header,.topbar,header',fx:'#gv-settings',pal:'#gc-theme-btn'},
  'ac-hra-portal':{host:'.portal-hdr .ph-right,.header-main .header-actions,.top-in .brand-row:has(.lang),.header .h-stats:has(#lbZh),.topbar .lgp+div,.portal-hdr,.header .tools,.topbar,.hdr,.header,header',fx:'#hv-control'},
- 'ac-hra-pay':{host:'header .hright,.top-in .brand-row:has(.lang),.header .tools,.header,.topbar,.hdr,header',fx:'#pv-settings,#hv-control,#vrt-page-motion,#vmMore'},
+ 'ac-hra-pay':{host:'[data-hrpay-toolbar],header .hright,.top-in .brand-row:has(.lang),.header .tools,.header,.topbar,.hdr,header',fx:'#pv-settings,#hv-control,#vrt-page-motion,#vmMore'},
  'psjhr':{host:'header.top',find:'personnel',fx:'#vrt-page-motion,#hv-control',pal:'#tintBtn'},
  'psjerp':{host:'header.top',find:'#searchBtn',fx:'#vrt-page-motion,#vmMore',pal:'#themeBtn'},
  'psjgas':{host:'header.topbar',find:'[data-action=command]',fx:'#vrt-page-motion',pal:'.topbar .ga-theme-trigger'},
