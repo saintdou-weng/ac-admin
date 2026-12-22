@@ -213,12 +213,36 @@ function rrStuck(){
  if(h.hasAttribute('data-psj-tools-rr'))return true;
  const se=d.scrollingElement||h;return se.scrollHeight<=innerHeight+2&&r.getClientRects().length>0;
 }
+/* 20261222: compact tab rows never compress labels; sticky offsets follow the actual header. */
+const fitCss=d.createElement('style');fitCss.id='psjAdaptiveTabs20261222';
+fitCss.textContent=`
+@media(max-width:760px){
+[data-psj-fit-tab-row]{display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;scrollbar-width:thin;gap:4px!important}
+[data-psj-fit-tab-row]>:is(button,a)[data-vrt-menu-key]{flex:0 0 auto!important;width:auto!important;min-width:max-content!important;max-width:none!important;white-space:nowrap!important;line-height:1.25!important;height:auto!important;padding:6px 10px!important;letter-spacing:normal!important}
+[data-psj-fit-sticky]{top:var(--psj-header-height,57px)!important;max-width:100%!important}
+[data-psj-fit-tools]{max-width:100%!important;min-width:0!important;flex-wrap:wrap!important;gap:3px!important}
+[data-psj-fit-tools] .psj-shared-tools{margin-inline-start:0!important;gap:3px!important}
+[data-psj-fit-tools] .psj-shared-tools>button,[data-psj-fit-tools] .psj-shared-tools>a{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;flex:none!important}
+}
+`;d.head.append(fitCss);
+let fitHeader=null,fitObserver=null;
+function fitMeasure(){if(!fitHeader)return;const height=Math.ceil(fitHeader.getBoundingClientRect().height)+'px';if(h.style.getPropertyValue('--psj-header-height')!==height)h.style.setProperty('--psj-header-height',height)}
+function fitLayout(host){if(!host)return;const header=host.closest('header,.header,.hdr,.portal-hdr,.topbar,.hra-lite-header,.head')||d.querySelector('header,.topbar,.hdr,.header');
+if(host!==header&&getComputedStyle(host).display.includes('flex')&&!host.hasAttribute('data-psj-fit-tools'))host.setAttribute('data-psj-fit-tools','');
+if(header&&header!==fitHeader){fitObserver?.disconnect();fitHeader=header;fitObserver=typeof ResizeObserver==='function'?new ResizeObserver(fitMeasure):null;fitObserver?.observe(header)}fitMeasure();
+const fixed=header&&['sticky','fixed'].includes(getComputedStyle(header).position);
+for(const row of d.querySelectorAll('[data-vrt-menu-order]')){const tabs=[...row.children].filter(x=>x.matches('button[data-vrt-menu-key],a[data-vrt-menu-key]'));if(tabs.length<2||!tabs.every(x=>x.matches('.tab,.tab-active,.tab-inactive,.tab-btn,[role=tab],[id^="tab-"],[id^="tb-"]')))continue;
+if(getComputedStyle(row).display.includes('grid')||getComputedStyle(row).flexDirection==='column')continue;if(!row.hasAttribute('data-psj-fit-tab-row'))row.setAttribute('data-psj-fit-tab-row','');
+if(fixed&&!header.contains(row)){for(const p of [row,row.parentElement])if(p&&p!==header&&getComputedStyle(p).position==='sticky'&&parseFloat(getComputedStyle(p).top)>0)p.setAttribute('data-psj-fit-sticky','')}}
+if(fixed&&site==='ac-ga-exp')for(const p of d.querySelectorAll('.recv-v3912-actions'))if(getComputedStyle(p).position==='sticky')p.setAttribute('data-psj-fit-sticky','');
+}
+window.addEventListener('resize',fitMeasure,{passive:true});
 let queued=false,hiddenTries=0;
 function refresh(){
  queued=false;
  const hosts=cfg.host.split(',').flatMap(s=>[...d.querySelectorAll(s)]).filter(el=>!el.closest('dialog,.modal,[hidden]'));
  /* A header inside a closed tab is not drawn; prefer one the person can see. */
- const host=hosts.find(el=>el.getClientRects().length)||hosts[0];
+ const host=hosts.find(el=>el.getClientRects().length)||hosts[0];fitLayout(host);
  const p={pal:first(selectors.pal),fx:first(selectors.fx),find:searchNative()};
  if(site==='psjgas'&&!p.fx&&window.VRTMotionPreferences?.save){
   p.fx=d.querySelector('#gas-layout-dock button:first-child')||d.getElementById('psj-local-motion-trigger');
