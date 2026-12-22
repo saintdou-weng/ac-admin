@@ -20571,21 +20571,32 @@ for(let i=0;i<9;i++){const a=i*2.4,x=48+Math.cos(a)*(i%4)*4.2,y=48+Math.sin(a)*(
 </script><script id="fourth-island-world">// World circuit, edition IV · metric graph and five cultural landscapes
 (()=>{'use strict';
 const T=window.THREE,R=window.SeasonsRail,S=window.SeasonsIsland3,A=window.SeasonsIsland2,TAU=2*Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),wrap=(x,n=1)=>(x%n+n)%n,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=T.MathUtils.lerp;
-const CX=1410,CZ=1860,RX=790,RZ=638,y0=16,sea=A.sea,AT=[.085,.28,.46,.895,.65],days=[8.3,14.2,17.3,16.8,18.1],list=[
+const CX=1410,CZ=1860,RX=854,RZ=765,y0=16,sea=A.sea,AT=[.075,.275,.475,.875,.675],days=[8.3,14.2,17.3,16.8,18.1],list=[
  ['rio','里約熱內盧','基督山站','沿坡屋頂一路望上科爾科瓦多山，張開雙臂的基督像俯望海灣。'],
  ['cape','開普敦','桌山海灣站','平頂桌山與獅頭山下滿布海景別墅洋房、渡假酒店與濱海渡假村，近海可見企鵝島、客運渡輪與彩色漁船。'],
  ['paris','巴黎','塞納河岸站','從塞納河畔看艾菲爾鐵塔、凱旋門、羅浮宮與美術館，沿花園前往法式別墅和葡萄園。'],
  ['istanbul','伊斯坦堡','博斯普魯斯站','鄂圖曼城牆、層疊圓頂與宣禮塔臨水而立，渡船從海峽駛過。'],
  ['disney','夢幻環球城堡樂園','環球城堡樂園站','離岸樂園島，城堡區及四大新園區。可由巴黎碼頭搭船，也可從城堡樂園站進入。']
 ].map(([id,title,name,desc],j)=>({id,title,name,desc,t:AT[j],style:j})),zone=t=>{const u=wrap(t);let best=0,bd=9;for(let i=0;i<5;i++){const d=Math.min(Math.abs(u-AT[i]),1-Math.abs(u-AT[i]));if(d<bd){bd=d;best=i;}}return best;};
-/* v5.4 · the shoreline keeps its outline; the railway is that outline moved inland by inD(t) metres and raised by upH(t).
-   Knots are [t, value] joined by smoothsteps, so every knot is a level, straight-running point. */
-function shore(t){let a=t*TAU,q=1+.039*Math.sin(3*a+.5)+.02*Math.cos(5*a-.2);return V(CX-RX*q*Math.sin(a),y0,CZ-RZ*q*Math.cos(a));}
+// Five equal angular sectors. Keep the station IDs in menu order.
+const ring=[0,1,2,4,3];
+function shore(t){
+ const a=t*TAU,h=ring.length*(a-TAU*AT[0]);
+ // Smooth radial approximation of a rounded pentagon. No piecewise corners.
+ const q=1+.061*Math.cos(h)+.008*Math.cos(2*h)+.001*Math.cos(3*h);
+ return V(CX-RX*q*Math.sin(a),y0,CZ-RZ*q*Math.cos(a));
+}
+function lightAt(api,t){
+ const u=wrap(t-AT[0])*ring.length,i=Math.min(4,Math.floor(u));
+ const a=api.climate(ring[i]),b=api.climate(ring[(i+1)%5]);
+ const w=T.MathUtils.smootherstep(u-i,.26,.74);
+ a.hour=mix(a.hour,b.hour,w);return a;
+}
 function shoreF(t){t=wrap(t);let p=shore(t),v=shore(t+.00005).sub(shore(t-.00005)).normalize();return {p,v,r:V(v.z,0,-v.x),t,island:4};}
-const knot=K=>t=>{t=wrap(t);let i=t<K[0][0]?K.length-1:0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[(i+1)%K.length],u=wrap(t-a[0])/(wrap(b[0]-a[0])||1);return a[1]+(b[1]-a[1])*u*u*(3-2*u);};
-const inD=knot([[.125,0],[.245,58],[.330,58],[.425,106],[.495,106],[.585,6],[.690,6],[.825,74],[.920,74],[.958,0]]),
- upH=knot([[.125,0],[.2,6.5],[.272,0],[.515,0],[.548,2.3],[.582,0]]),
- roadM=knot([[.14,0],[.19,1],[.55,1],[.60,0],[.69,0],[.785,1],[.920,1],[.958,0]]),
+const knot=K=>t=>{t=wrap(t);let i=t<K[0][0]?K.length-1:0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[(i+1)%K.length],u=wrap(t-a[0])/(wrap(b[0]-a[0])||1);return mix(a[1],b[1],T.MathUtils.smootherstep(u,0,1));};
+const inD=knot([[.125,0],[.245,58],[.330,58],[.425,106],[.495,106],[.585,6],[.690,6],[.825,74],[.905,74],[.966,0]]),
+ upH=knot([[.125,0],[.2,6.5],[.272,0],[.505,0],[.548,2.3],[.591,0]]),
+ roadM=knot([[.14,0],[.19,1],[.55,1],[.60,0],[.69,0],[.785,1],[.905,1],[.966,0]]),
  roadOff=t=>mix(31+10*Math.cos(t*5*TAU)+6*Math.sin(t*3*TAU),12,roadM(t));
 function coast(t){const f=shoreF(t);return f.p.addScaledVector(f.r,inD(t)).setY(y0+upH(t));}
 function frame(t){t=wrap(t);let p=coast(t),v=coast(t+.00005).sub(coast(t-.00005)).normalize();return {p,v,r:V(v.z,0,-v.x).normalize(),t,island:4};}
@@ -20593,12 +20604,24 @@ function metric(points){let sum=[0];for(let i=1;i<points.length;i++)sum.push(sum
  function get(d){d=cl(d,0,length);let a=0,b=sum.length-1;while(b-a>1){let k=(a+b)>>1;if(sum[k]<=d)a=k;else b=k;}return [a,(d-sum[a])/(sum[b]-sum[a]||1)];}
  return {points,length,at:t=>{let q=cl(t,0,1)*(sum.length-1),i=Math.min(sum.length-2,Math.floor(q));return mix(sum[i],sum[i+1],q-i);},tAt:d=>{let [j,u]=get(d);return(j+u)/(points.length-1);},sample(d,lane=0){let [i,u]=get(d),v=points[i+1].clone().sub(points[i]).normalize(),r=V(v.z,0,-v.x).normalize(),p=points[i].clone().lerp(points[i+1],u).addScaledVector(r,lane);return {p,v,r,t:(i+u)/(points.length-1)};}};}
 const loop=metric(Array.from({length:1441},(_,i)=>coast(i/1440))),length=loop.length,at=t=>loop.at(wrap(t)),tAt=d=>loop.tAt(wrap(d,length));
-function spline(pts){let cv=new T.CatmullRomCurve3(pts);cv.arcLengthDivisions=1200;return metric(cv.getSpacedPoints(Math.max(50,Math.ceil(cv.getLength()/2))));}
-const border={a1:.119,a3:.947,in4:.022,out4:.968};
-function crossing(f,e,via){return spline([f.p,f.p.clone().addScaledVector(f.v,67),...via.map(p=>V(...p)),e.p.clone().addScaledVector(e.v,-67),e.p]);}
-const L34=crossing(S.frame(border.a3),frame(border.in4),[[2250,26,190],[2225,28,415],[2060,30,810],[1830,31,1230],[1590,23,1460]]),
- L41=crossing(frame(border.out4),R.frame(border.a1),[[1400,23,1410],[1190,29,1190],[966,30,933],[720,26,662],[524,22,420],[449,21,259]]);
-function section(kind,startT,endT,len,at,sample){const start=at(startT),length=wrap(at(endT)-start,len);return {kind,start,length,sample:d=>sample(wrap(start+d,len))};}
+const border={a1:.119,a3:.947,in4:.993,out4:.993};
+// Tangent-matched approaches. Use a common junction and one complete island lap.
+function crossing(f,e,lift){
+ const reach=f.p.distanceTo(e.p)*.4;
+ const curve=new T.CubicBezierCurve3(f.p,f.p.clone().addScaledVector(f.v,reach),
+   e.p.clone().addScaledVector(e.v,-reach),e.p);
+ const pts=Array.from({length:1001},(_,i)=>{
+   const u=i/1000,p=curve.getPoint(u);
+   const ramp=0.045,down=1-u;
+   p.y=mix(f.p.y,e.p.y,T.MathUtils.smootherstep(u,0,1))+lift*Math.sin(Math.PI*u)**2
+     +3*reach*(f.v.y*u*Math.exp(-u/ramp)-e.v.y*down*Math.exp(-down/ramp));
+   return p;
+ });
+ return metric(pts);
+}
+const L34=crossing(S.frame(border.a3),frame(border.in4),17),
+ L41=crossing(frame(border.out4),R.frame(border.a1),4);
+function section(kind,startT,endT,len,at,sample){const start=at(startT),length=startT===endT?len:wrap(at(endT)-start,len);return {kind,start,length,sample:d=>sample(wrap(start+d,len))};}
 const land=(id,a,b)=>{let [len,d,fr]=id===1?[R.LENGTH,R.distanceAtT,x=>({...R.frame(R.tAtDistance(x)),t:R.tAtDistance(x)})]:id===2?[A.length,A.distanceAtT,x=>({...A.frame(A.tAtDistance(x)),t:A.tAtDistance(x)})]:id===3?[S.length,S.distanceAtT,x=>S.frame(S.tAtDistance(x))]:[length,at,x=>frame(tAt(x))];return section('island'+id,a,b,len,d,fr);};
 const line=(kind,l)=>({kind,start:0,length:l.length,sample:d=>l.sample(d)}),parts=[land(1,border.a1,A.J.depart1),line('bridge',A.links.bridge),land(2,A.J.arrive2,S.J.depart2),line('bridge23',S.links.bridge23),land(3,S.J.arrive3,border.a3),line('bridge34',L34),land(4,border.in4,border.out4),line('bridge41',L41)];
 let total=0;for(const p of parts){p.offset=total;total+=p.length;}
@@ -20607,7 +20630,7 @@ const globalAt=(id,t)=>{let l=[0,R.LENGTH,A.length,S.length,length][id],d=[null,
 const hop=(a,b)=>a===b?a:wrap(b-a,4)<=2?a%4+1:(a+2)%4+1;
 const bearing=(x,z)=>wrap(Math.atan2(-(x-CX)/RX,-(z-CZ)/RZ)/TAU);
 // Inlets separate the scenic headlands. The railway and road cross on their existing alignments.
-const inlets=[{t:.007,width:.021,depth:.42},{t:.393,width:.020,depth:.49}];
+const inlets=[{t:.022,width:.017,depth:.42},{t:.375,width:.019,depth:.49}];
 function inletAt(t,radius){
  const sm=T.MathUtils.smoothstep;
  return Math.max(...inlets.map(bay=>{
@@ -20776,7 +20799,7 @@ function make(w){
  const stations=window.RailwayStops.create(sw,{...R.worldHelpers,frame,distanceAtT:at,tAtDistance:tAt,length,bearing:(x,z)=>nearRail(x,z)?.t??bearing(x,z),specs:list.map(d=>({...d,side:1,scenic:true})),platformStyle:'island3'});
  const water=new T.Mesh(new T.PlaneGeometry(6500,5200),surface(0x327c8f,.29,.2,{side:T.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(CX,sea+.21,CZ);root.add(water);
  const tide={value:0};for(const mat of [water.material,m.lake]){mat.onBeforeCompile=shader=>{shader.uniforms.oceanT=tide;shader.vertexShader='varying vec3 vCoastWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vec4 coast=vec4(transformed,1.);\n #ifdef USE_INSTANCING\n coast=instanceMatrix*coast;\n #endif\n vCoastWorld=(modelMatrix*coast).xyz;');shader.fragmentShader='varying vec3 vCoastWorld;uniform float oceanT;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n vec2 uvWave=vCoastWorld.xz;vec2 chop=vec2(.095*sin(dot(uvWave,vec2(.34,.19))+oceanT*1.08)+.046*cos(uvWave.y*.75+oceanT*1.6),.09*cos(dot(uvWave,vec2(-.18,.34))-oceanT*.88));normal=normalize(normal+mat3(viewMatrix)*vec3(chop.x,0.,chop.y));');};}animations.push(t=>tide.value=t);
- const api={root,road,scenes,stations,joins,park,walks,settings:()=>({season,hour:skyHour,weather}),setClimate(s,h,wt){season=s;skyHour=h;weather=wt;},climate(j){return {season:season==='auto'?'summer':season,hour:({morning:8,noon:12,dusk:17.6,night:21})[skyHour]??days[j],weather:weather==='auto'?'clear':weather};},show(kind,tt,time,overview){
+ const api={root,road,scenes,stations,joins,park,walks,settings:()=>({season,hour:skyHour,weather}),setClimate(s,h,wt){season=s;skyHour=h;weather=wt;},travelClimate(t){return lightAt(api,t);},climate(j){return {season:season==='auto'?'summer':season,hour:({morning:8,noon:12,dusk:17.6,night:21})[skyHour]??days[j],weather:weather==='auto'?'clear':weather};},show(kind,tt,time,overview){
    const on=kind==='island4',cross=/^bridge(34|43|41|14)$/.test(kind);
    root.visible=on||cross||overview;bridges.visible=root.visible||kind==='island1'||kind==='island3';
    // Let the camera frustum and atmosphere handle distance. Districts cannot switch off at route boundaries.
@@ -31181,7 +31204,7 @@ function railState(){
  opts.rail={ctx:x,distance:tripD,stations:first?world.stations:second?A.stations:third?B.stations:null,stationD,
     hour:first?undefined:third?B.climate(I3.byZone(x.t3)).hour:second?(climate?.hour??scene.time):x.kind==='bridge'?11.8:10,season:third?B.climate(I3.byZone(x.t3)).season:second?(climate?.season??'summer'):'summer',
     sample:routeMode==='all'?I3.sample:routeMode==='three'?d=>I3.frame(I3.tAtDistance(d)):routeMode==='both'?I2.sample:d=>I2.frame(I2.tAtDistance(d))};
- if(routeMode==='globe'||routeMode==='four'){opts.rail.sample=routeMode==='globe'?I4.sample:d=>I4.frame(I4.tAt(d));if(x.kind==='island4'){let c=i4().climate(I4.zone(x.t4));Object.assign(opts.rail,{stationD:I4.at(x.t4),stations:i4().stations,season:c.season,hour:c.hour});}}return x;
+ if(routeMode==='globe'||routeMode==='four'){opts.rail.sample=routeMode==='globe'?I4.sample:d=>I4.frame(I4.tAt(d));if(x.kind==='island4'){let c=i4().travelClimate(x.t4);Object.assign(opts.rail,{stationD:I4.at(x.t4),stations:i4().stations,season:c.season,hour:c.hour});}}return x;
 }
 let ride=null;
 function makeMotorcycle(){
@@ -31468,13 +31491,13 @@ function renderJourney(dt=0){
  opts.displayClimate=null;const rvState=rv?.state.active?rv.state:null;
  const rf=ride?.active?ride.f:rvState?.f,kind=rf?(rf.island===4?'island4':rf.island===1?'island1':rf.island===2?'island2':rf.island===3?'island3':rf.crossFrom?'bridge'+rf.crossFrom+rf.crossTo:'bridge'):ctx.kind;
  if(rf&&opts.rail){
-   if(rf.island===4){const z=i4().climate(I4.zone(rf.t));Object.assign(opts.rail,{hour:z.hour,season:z.season});opts.displayClimate={...z,key:z.season,period:z.hour>18?'night':'noon'};}else if(rf.island===3){const z=i3().climate(I3.byZone(rf.t));opts.rail.hour=z.hour;opts.rail.season=z.season;opts.displayClimate={hour:z.hour,key:z.season,season:z.season,period:z.hour>=19?'night':'noon',moment:null};}
+   if(rf.island===4){const z=i4().travelClimate(rf.t);Object.assign(opts.rail,{hour:z.hour,season:z.season});opts.displayClimate={...z,key:z.season,period:z.hour>18?'night':'noon'};}else if(rf.island===3){const z=i3().climate(I3.byZone(rf.t));opts.rail.hour=z.hour;opts.rail.season=z.season;opts.displayClimate={hour:z.hour,key:z.season,season:z.season,period:z.hour>=19?'night':'noon',moment:null};}
    else if(rf.island===2){const z=world.island2?.studio?.climate(I2.byZone(rf.t));if(z){opts.rail.hour=z.hour;opts.rail.season=z.season;opts.displayClimate={hour:z.hour,key:z.season,season:z.season,period:z.hour>=19?'night':'noon',moment:null};}}
    else if(rf.island===1){const z=C.preset(Math.min(5,Math.floor(rf.t*6)),opts.scenes[Math.min(5,Math.floor(rf.t*6))]);opts.rail.hour=z.hour??10;opts.rail.season=z.key;opts.rail.weatherT=rf.t;opts.displayClimate=z;}
    else {opts.rail.hour=11.8;opts.rail.season='summer';}
  }
  const scenery=!rf?ctx:{...ctx,p:rf.p,v:rf.v,kind,t4:rf.island===4?rf.t:ctx.t4,t1:rf.island===1?rf.t:ctx.t1,t2:rf.island===2?rf.t:.035,t3:rf.island===3?rf.t:ctx.t3,bridgeDistance:rf.bridgeDistance};
- opts.secondWeather=kind==='island4'?i4().climate(I4.zone(scenery.t4)).weather:kind==='island3'?i3().climate(I3.byZone(scenery.t3)).weather:kind==='island2'?world.island2?.studio?.climate(I2.byZone(scenery.t2)).weather:null;opts.thirdCamper=rf?.island===3;
+ opts.secondWeather=kind==='island4'?i4().travelClimate(scenery.t4).weather:kind==='island3'?i3().climate(I3.byZone(scenery.t3)).weather:kind==='island2'?world.island2?.studio?.climate(I2.byZone(scenery.t2)).weather:null;opts.thirdCamper=rf?.island===3;
  if(view==='parkWalk'&&opts.rail){let c=i4().climate(4);Object.assign(opts.rail,{hour:c.hour,season:c.season});opts.displayClimate={...c,key:c.season,period:c.hour>=19?'night':'noon',moment:null};opts.secondWeather=c.weather;}if(world.island2)world.island2.show({...scenery,kind:scenery.kind==='island4'||/^bridge(34|43|41|14)$/.test(scenery.kind)?'island1':scenery.kind==='island3'?'island1':scenery.kind==='bridge23'||scenery.kind==='bridge32'?'bridge':scenery.kind,ferry:transfer?.type==='ferry'?transfer:null,roadRide:transfer?.type==='road'?transfer:null},elapsed,opts);
  if(!world.island2)world.dualLiving?.update(elapsed,scenery);
  if(world.island3)world.island3.show(/^bridge(34|43)$/.test(kind)?{...scenery,kind:'bridge32'}:scenery,elapsed,opts);
