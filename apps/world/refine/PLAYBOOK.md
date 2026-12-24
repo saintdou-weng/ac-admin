@@ -47,7 +47,7 @@
 ## 景區配置（2026-12-22）
 | 島 | 景區配置 | 狀態 |
 |---|---|---|
-| 第四島 | 圓角五邊形 | c3b60d3 配置通過（12/23 Claude 驗收），匯流點 C3B-1 待修 |
+| 第四島 | 圓角五邊形 | c3b60d3 配置通過（12/23 Claude 驗收），匯流點 C3B-1 已改道岔（12/24 LS72），待複核 |
 | 第三島 | 圓角五邊形 | 待做 |
 | 第二島 | 圓角五邊形 | 待做 |
 | 第一島 | 圓角六邊形 | 待做 |
@@ -68,6 +68,7 @@
 目前在第 **1** 期（2026-11-27 Paul 直接要求先把 4、3、2 區的參觀模型做一輪，見 log 的 V70；每晚小步仍從第四島清單接著做）。各期共用區塊：
 - 第四島：`island4-five-regions-rebuild`、`island4-town-realism-v67`、`island4-landmarks-cutaway-v67`、`fourth-island-world`（只限地形／地面，**不動鐵路線形與車站**）。
 - 四島共用：`world-building-kit-v70`（單棟建築模型組；island2／3／4 與合集各一份，改了要四個檔一起換：`python3 /路徑/setblock.py` 或 `sync_blocks.py --from`）。
+- 五檔共用：`world-landscape-v72`（海、地面、植被、天空；含第一島）。只改 `tools/src/landscape72.js`，再跑 `python3 refine/tools/landscape_sync.py`（自動寫進五檔、更新 manifest）。
 - 第三島：`island3-landmarks-cutaway-v65`（已確認與合集相同）。第二島：`island2-landmarks-cutaway-v64`（已確認與合集相同）。其餘開期時填入。
 - 注意：v6.8 的 `WorldSurface68.enrich` 會把第三、四島景區材質換成複本，景區材質上的 onBeforeCompile 掛鉤要等它換完再掛（參考 `island4-five-regions-rebuild` 的 `snowy()`）。
 
