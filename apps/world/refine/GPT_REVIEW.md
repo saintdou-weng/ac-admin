@@ -3,7 +3,7 @@
 分工（2026-12-22 起）：ChatGPT 主責開發與部署，Claude 負責獨立驗收與 3D 建模、必要時接手；詳見下方與 PLAYBOOK「分工」。（舊規定「Claude 唯一改檔、GPT 只複核」已作廢。）
 
 ## 目前誰在改什麼（開工先寫一行，做完清掉；同一時間只一方改同一個檔）
-- （空）
+- **2026-12-24 19:30（柬埔寨時間）起　Claude 佔用**：island1–4.html、seasons_express.html、world-manifest.json。Paul 在 Claude 對話直接要求「全力優化世界鐵道各處景觀」（四島都做，不受每天 1 項與單島順序限制）。ChatGPT 今晚請不要改這幾個檔，做完會清掉本行。
 
 ### 2026-12-23 C3B-1｜ChatGPT/Codex｜第四島北岸匯流點
 - 基準 `c3b60d33e4907e2ec62c718edbcce16ff97c663c`，主責 ChatGPT/Codex，Claude 提供獨立驗收。狀態：已排除單改接點座標，第四島總驗收待修。認領已釋出。
