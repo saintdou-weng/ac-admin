@@ -69,6 +69,7 @@
 - 第四島：`island4-five-regions-rebuild`、`island4-town-realism-v67`、`island4-landmarks-cutaway-v67`、`fourth-island-world`（只限地形／地面，**不動鐵路線形與車站**）。
 - 四島共用：`world-building-kit-v70`（單棟建築模型組；island2／3／4 與合集各一份，改了要四個檔一起換：`python3 /路徑/setblock.py` 或 `sync_blocks.py --from`）。
 - 五檔共用：`world-landscape-v72`（海、地面、植被、天空；含第一島）。只改 `tools/src/landscape72.js`，再跑 `python3 refine/tools/landscape_sync.py`（自動寫進五檔、更新 manifest）。
+- 五檔共用：車身 `cars73`（`tools/src/cars73.js`）與匝道／隧道／會車規則 `world-link-roads-v73`（`tools/src/links73.js`），同樣用 `landscape_sync.py` 寫入。
 - 第三島：`island3-landmarks-cutaway-v65`（已確認與合集相同）。第二島：`island2-landmarks-cutaway-v64`（已確認與合集相同）。其餘開期時填入。
 - 注意：v6.8 的 `WorldSurface68.enrich` 會把第三、四島景區材質換成複本，景區材質上的 onBeforeCompile 掛鉤要等它換完再掛（參考 `island4-five-regions-rebuild` 的 `snowy()`）。
 
@@ -84,7 +85,7 @@
    - `check.py` 跑本期島的單檔和 `seasons_express.html?route=<該島路線>`：**零錯誤**
    - 三角形數：單步增加 ≤ 3%；第四島總量 ≤ 1,450,000（基準 2026-11-25：1,099,065）；其他島開期時記基準，上限 = 基準 × 1.3
    - 兩個檔各自單步變大 ≤ 120 KB
-   - 人車數不變（第四島基準 行人 204／車 46），鐵路、車站、步行網不受影響
+   - 行人數不變（第四島基準 420）；**車輛寧可少，不湊數**（Paul 2026-12-25）：任何車不可穿過道路、匝道、鐵路、房屋、樹或別的車，車身不可像積木。動到車或路要跑 `tools/traffic_check.py`，動到匝道再跑 `junction_check.py`，四項都要 0。鐵路、車站、步行網不受影響
    - 改前改後並排看：**明顯更像真實**，沒有穿模、浮空、泡水、擋住鐵路
    - 截圖前凍結動態物件（纜車、船、人車、動畫時間），否則不能稱為同時刻比較
    - 跳轉按鈕「看得到」和「實際搭乘並返回」分開記；沒實搭就寫未測
