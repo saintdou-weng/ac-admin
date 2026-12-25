@@ -50,7 +50,9 @@ function defaults(){return {
  meals:{b:0,l:1,d:0},                       /* 只吃午餐 */
  holidays:HOLIDAYS.map(function(h){return {d:h.d,en:h.en,km:h.km,zh:h.zh};}),
  swaps:[{d:'2026-12-29',type:'work',zh:'和平日調成上班（與 2027/1/2 對調）',en:'Peace Day worked (swapped with Jan 2, 2027)',km:'ធ្វើការថ្ងៃសន្តិភាព (ប្តូរជាមួយ ២ មករា ២០២៧)'},
-        {d:'2027-01-02',type:'off',zh:'公司調休放假（與 2026/12/29 對調）',en:'Company day off (swapped with Dec 29, 2026)',km:'ថ្ងៃឈប់ក្រុមហ៊ុន (ប្តូរជាមួយ ២៩ ធ្នូ ២០២៦)'}],
+        {d:'2027-01-02',type:'off',zh:'公司調休放假（與 2026/12/29 對調）',en:'Company day off (swapped with Dec 29, 2026)',km:'ថ្ងៃឈប់ក្រុមហ៊ុន (ប្តូរជាមួយ ២៩ ធ្នូ ២០២៦)'},
+        {d:'2027-01-07',type:'work',zh:'勝利日調成上班（與 2027/1/9 對調）',en:'Victory Day worked (swapped with Jan 9, 2027)',km:'ធ្វើការថ្ងៃជ័យជម្នះ (ប្តូរជាមួយ ៩ មករា ២០២៧)'},
+        {d:'2027-01-09',type:'off',zh:'公司調休放假（與 2027/1/7 對調）',en:'Company day off (swapped with Jan 7, 2027)',km:'ថ្ងៃឈប់ក្រុមហ៊ុន (ប្តូរជាមួយ ៧ មករា ២០២៧)'}],
  leaves:[{from:'2027-01-31',to:'2027-02-12',zh:'返馬來西亞亞庇（MH755／MH2640 去、MH2621／MH762 回）',en:'Trip to Kota Kinabalu (out Jan 31, back Feb 12 evening)',km:'ធ្វើដំណើរទៅកូតាគីណាបាលូ'}],
  shutdown:[],skip:[],extra:{},
  autoSend:{day:25,at:'09:00'}
