@@ -269,3 +269,4 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - vrt-report-style-v1.js 1.2.0：新類型 capacityFortnight、loadingConsolidation，9 條新情境、12/17 寫法規則；managementPromptWithRefs 會帶最新範本的標題／前言／章節。PROD_REPORT_STANDARD.md 第五節同步。
 - 已匯入：12/17 縮組方案、12/1–15 產能效率報告（雲端 3 份）。
 - 未完成：4 份 Excel（排單 12/17 版、客戶統計 20、月出貨 18、年接單 15）上傳時 Chrome 沒回應，未匯入；平台現有 prodplan 12/10、custstats 12/3、monthship (17)，比這批舊，下次直接用智慧匯入補（檔在 Paul 上傳的附件）。
+- 12/25 補匯：月出貨 18（3 筆更新，雲端已更新）、排單 7月–1月版（有效 1095、略過 29，雲端已更新，排單變更頁有 1 月 +18,110）、年接單 15（本機來源頁保存）、客戶統計 20（本機已換成 12/17 snapshot 3,616 列，但雲端被「少覆多」保護擋下：雲端多 3 筆 2026-12 舊列；授權以本機為準被自動模式擋，等 Paul 同意）。報告參考 12/09 舊檔已補分析。
