@@ -276,3 +276,9 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 ## 2026-12-25 HRA 證書頁：公司證書 5 筆（Claude，已完成，別再建）
 - 專利稅、工廠營運證、開業申報、公司註冊證、設廠許可已建檔並上雲端；前 4 筆附 PDF，設廠許可不放附件（含個人證件號碼，Paul 同意）。
 - 兩個對話同時建過，最新月快照蓋掉先建的 5 筆；最後保留後建的 5 筆並接上附件，頁面無重複。注意：此頁以最新 monthlySnapshot 為準，兩台同時改，後存的會整批蓋掉先存的。
+
+## 2026-12-26 款式照片與正式 SMV 總表（vrt-prod）
+- 款式底下的輔料標籤照 190 張 → 用 `VRTPhotos.photoToAccessory` 移到輔料（D???#### 料號）；新增 121、輔料原本已有 69；款式端只標 retired+movedTo，原圖保留、沒有刪除。
+- 款式清單 `styleMasterFresh` 多讀正式 SMV 總表（近 12 個月 Garment／Apron）；只在總表、近期沒做的款標 `masterOnly`，不算進「缺照片」。
+- SMV 管理可讀新版「SMV.」分頁（Base／Applied）；檔名含「Garment/Apron … IE Highlight」智慧匯入 → SMV 管理。12/24 版 1,018 款已進雲端。SMV=0 的列不匯入。
+- 顏色款沒有自己的照片時，清單縮圖用母款的衣服照。
