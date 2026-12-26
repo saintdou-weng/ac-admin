@@ -282,3 +282,11 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 款式清單 `styleMasterFresh` 多讀正式 SMV 總表（近 12 個月 Garment／Apron）；只在總表、近期沒做的款標 `masterOnly`，不算進「缺照片」。
 - SMV 管理可讀新版「SMV.」分頁（Base／Applied）；檔名含「Garment/Apron … IE Highlight」智慧匯入 → SMV 管理。12/24 版 1,018 款已進雲端。SMV=0 的列不匯入。
 - 顏色款沒有自己的照片時，清單縮圖用母款的衣服照。
+
+## 2026-12-26 PROD 自動匯入不漏、不卡（Claude）
+- 後台（scripts/prod-inbox-import.mjs）：裁剪計畫、樣品檔可自動寫入（policy `approvedPlans`）；新檔更新、舊檔標被取代、少覆多防護、回讀驗證。解析共用 `shared/cuttingplan-parsers.js`（網頁與後台同一份）。
+- 公司電腦：`scripts/collector-maintenance.mjs` 每次匯入前補收檔規則（樣品兩種檔名）、重傳上傳失敗的附件、GitHub 備援由好變壞時私訊 Paul 一次。**下次公司電腦開機（12/28）才第一次實跑，要看結果。**
+- 智慧匯入 v1.5.0：各頁確認由 `AUTO_RULES` 代按；分到別頁的檔由 `runAway`（隱藏框架 `?siauto=1`）逐頁存入、排同步並等上傳；有疑問才 `hold` 並寫原因；網路問題 10 分鐘後自動再試（最多 5 次）；超過 3 天的檔不自動存。客戶 PO PDF、ERP 對照、供應商對帳單、照片仍要人核對。
+- 修正漏數：排單同組同 PO 同款同日期分列以前只留一列（少 894 件）；裁剪計畫分列相加、分頁日期抄錯改用分頁日、改期的列搬日期不重複。
+- 雲端回讀：裁剪計畫 12 月 281 筆 152,093、11 月 337 筆 215,654；排單合計 1,104,966（＝原表扣 Line 12）。
+- 未做：GitHub 備援的 Secret 與 GAS 金鑰不一致（Claude 不處理金鑰值）；待匯入清單仍有未開放自動匯入的種類（胚布庫存、換針日報、裝箱日報等）。
