@@ -8,7 +8,7 @@ const reduce=()=>w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').
 const off=()=>reduce()||new URLSearchParams(w.location.search).get('fx')==='off';
 const primary='.kpi,.kpi-card,.stat-card,.summary-card,.metric-card,.dash-card,.module-card,.cal-month-card,.stat-tile,svg.chart,.chart-wrap,.chart-container,canvas';
 const candidates=primary+',.panel,.card';
-const exclude='[data-fx="off"],.no-vrt-anim,[role="dialog"],.modal,.drawer,.kn-overlay,#vmPanel,#vpPanel,header,nav,.pnav,.seg,.tabbar,.tabs,.vfh-shell,.vrt-utility-fold,table';
+const exclude='[data-fx="off"],.no-vrt-anim,[role="dialog"],.modal,.drawer,.kn-overlay,#kn-mask,.pkn-mask,.gip-ov,.modal-overlay,.modal-backdrop,[aria-modal="true"],#vmPanel,#vpPanel,header,nav,.pnav,.seg,.tabbar,.tabs,.vfh-shell,.vrt-utility-fold,table';
 let gen=0,until=0,slots=new Set(),nodes=new WeakSet(),pending=0,lastRoute='',observer=null,stopTimer=0;
 const isVisible=e=>{
  if(!e.isConnected||!e.getClientRects().length||e.closest(exclude))return false;
@@ -47,7 +47,7 @@ function open(){
  if(off())return;
  gen++;slots=new Set();nodes=new WeakSet();until=Date.now()+6500;lastRoute=signature();
  if(observer)observer.disconnect();
- if(w.MutationObserver){observer=new MutationObserver(rs=>{if(rs.some(r=>r.addedNodes.length))queue()});observer.observe(d.body,{childList:true,subtree:true})}
+ if(w.MutationObserver){observer=new MutationObserver(rs=>{if(rs.some(r=>r.addedNodes.length&&!r.target.closest?.('#kn-mask,.pkn-mask,.gip-ov,.modal-overlay,.modal-backdrop,[aria-modal="true"]')))queue()});observer.observe(d.body,{childList:true,subtree:true})}
  clearTimeout(stopTimer);const g=gen;stopTimer=w.setTimeout(()=>{if(g===gen)observer?.disconnect()},6600);
  queue();
 }
