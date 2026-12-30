@@ -7,6 +7,7 @@
 <title>PSJ OS · 行政中心</title>
 <script>if(/[?&]view=(learning|personal)\b/.test(location.search))location.replace("/vrt-acc-flow-cost/learn/index.html"+location.search+location.hash)</script>
 <script src="config.js?v=20261220.brand2"></script>
+<script src="shared/admin-elevator-v1.js?v=20261230.1"></script>
 <style>
 :root{--bg:#f3f6fa;--surface:#eef3fb;--card:#fff;--ink:#1b2738;--ink2:#33445a;--mut:#6b7a8d;--line:#d5deea;--accent:#2563eb;--on:#e9f7ef;--onink:#1c6b4a;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--side:272px}
 *{box-sizing:border-box}html,body{height:100%}
@@ -399,7 +400,7 @@ function open(id,k,opts){
  if(shut.has(id)){shut.delete(id);put('vrt_os_shut_v1',[...shut])}
  document.title=nm(s)+' · PSJ OS';closeMenu();drawMenu();
 }
-function goHome(){osCardsOpen=true;osGraphFocus='';osSettingsOpen=false;cur='home';curKey='';Object.values(frames).forEach(x=>x.classList.remove('on'));$('loading').classList.remove('on');$('home').style.display='';document.body.classList.add('athome');if(location.hash&&location.hash!=='#home')history.pushState(null,'','#home');document.title='PSJ OS · '+t('行政中心','Admin Center','មជ្ឈមណ្ឌលរដ្ឋបាល');closeMenu();drawMenu();drawHome()}
+function goHome(){osCardsOpen=get('vrt_admin_elevator_cards',false);osGraphFocus='';osSettingsOpen=false;cur='home';curKey='';Object.values(frames).forEach(x=>x.classList.remove('on'));$('loading').classList.remove('on');$('home').style.display='';document.body.classList.add('athome');if(location.hash&&location.hash!=='#home')history.pushState(null,'','#home');document.title='PSJ OS · '+t('行政中心','Admin Center','មជ្ឈមណ្ឌលរដ្ឋបាល');closeMenu();drawMenu();drawHome()}
 function route(){const h=decodeURIComponent(location.hash.slice(1));if(!h||h==='home')return goHome();const i=h.indexOf('/'),id=i<0?h:h.slice(0,i),k=i<0?'':h.slice(i+1);if(!byId(id))return goHome();if(cur===id&&(!k||k===curKey))return;open(id,k)}
 /* follow where the person goes inside the system: address bar and the highlighted menu line stay right */
 setInterval(()=>{if(cur==='home'||cur==='admin')return;const s=byId(cur),f=frames[cur];if(!s||!f||f.dataset.loaded!=='1')return;try{const w=f.contentWindow.location;let k=s.mode==='hash'?decodeURIComponent(w.hash.slice(1)).split('?')[0]:w.pathname.split('/').pop();
@@ -529,11 +530,12 @@ function openMenu(){document.body.classList.add('menu')}function closeMenu(){doc
 /* ---------- home: status on top, then the process map (top→bottom = systems, left→right = steps) ---------- */
 
 /* Graph home: real navigation only; original carousel and routes remain intact. */
-let osSettingsOpen=false,osGraphFocus='',osGraphObserver=null,osCardsOpen=true;let osPrefs={speed:'slow',palette:'ruby',dir:'random',scale:'up',shape:'diamond',network:'mixed',density:'normal',lights:'normal',lightSize:'mixed',tentacle:'mixed',breath:'normal',drift:'normal',...get('vrt_os_nebula_20261205',{})};
+let osSettingsOpen=false,osGraphFocus='',osGraphObserver=null,osCardsOpen=get('vrt_admin_elevator_cards',false);let osPrefs={speed:'slow',palette:'ruby',dir:'random',scale:'up',shape:'diamond',network:'mixed',density:'normal',lights:'normal',lightSize:'mixed',tentacle:'mixed',breath:'normal',drift:'normal',...get('vrt_os_nebula_20261205',{})};
 function osToggleSettings(force){const host=$('osGraphHome'),c=host?.querySelector('.osGraphOpts');osSettingsOpen=typeof force==='boolean'?force:!osSettingsOpen;if(c){c.hidden=!osSettingsOpen;c.style.setProperty('display',osSettingsOpen?'flex':'none','important');c.setAttribute('aria-hidden',String(!osSettingsOpen))}host?.querySelectorAll('[data-os-action="settings"]').forEach(b=>{b.setAttribute('aria-expanded',String(osSettingsOpen));b.textContent=osSettingsOpen?'✕ '+t('收合','Close','បិទ'):'⚙ '+t('設定','FX','កំណត់')});}
 function osReturnMain(){osGraphFocus='';osToggleSettings(false);osGraphRender();}
 function osGraphRender(){
  const host=$('osGraphHome');if(!host||host.hidden)return;
+ if(window.VRTAdminElevator){window.VRTAdminElevator(host,{t,lang,systems:SYS,admin:ADMIN,pages,open});return;}
  const all=CAR(),pick=all.find(x=>x.id===osGraphFocus),shown=pick?[pick]:all;host.dataset.osFocused=pick?'1':'0';
  const available=s=>pages(s).filter(p=>!HIDE.test(p.k));
  const count=all.reduce((n,s)=>n+available(s).length,0),ok=SYS.filter(s=>(status[s.id]||{}).state==='ok').length;
@@ -617,9 +619,9 @@ function osGraphInit(){
   stationOn=space;station.hidden=!space;stationBtn.setAttribute('aria-pressed',String(space));
   if(!space)releaseStation();
   window.VRTMenuFullscreen?.exit();
-  osCardsOpen=on;classic.hidden=!on;graph.hidden=on||space;
+  osCardsOpen=on;if(!space)put('vrt_admin_elevator_cards',on);classic.hidden=!on;graph.hidden=on||space;
   cardsBtn.setAttribute('aria-pressed',String(on));graphBtn.setAttribute('aria-pressed',String(!on&&!space));
-  allBtn.hidden=fx.hidden=on||space;
+  allBtn.hidden=fx.hidden=on||space||!!window.VRTAdminElevator;
   if(space){$('home').scrollTop=0;if(!stationView)showStation();return}
   if(on)requestAnimationFrame(()=>{carGo(slideIdx,false);carMark()});
   else if(!graph.firstElementChild)osGraphRender();
@@ -641,7 +643,7 @@ function drawHome(skipWake=false){
  const lane=drawLanes.lane;
  $('home').innerHTML=`<div id="mtop"><button id="mmenu" aria-label="Menu"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false" data-psj-w style="display:inline-block;vertical-align:middle;flex:none"><circle cx="32" cy="32" r="29" fill="#14385c" stroke="#78a8cb" stroke-width="2"/><path d="M14.5 22.5 23.2 43 32 28.6 40.8 43 49.5 22.5" fill="none" stroke="#fff" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>PSJ OS</b></div>
  <div class="top"><div><h1>PSJ OS</h1><p>${E(day)} · ${E(t('四套系統，一個工作台','Four systems, one workspace','ប្រព័ន្ធបួន កន្លែងធ្វើការមួយ'))}</p></div></div>
- <div class="osModeBar" id="osModeBar"><button type="button" data-mode="cards" aria-pressed="${osCardsOpen}">▦ ${E(t("卡片選單","Card menu","កាត"))}</button><button type="button" data-mode="graph" aria-pressed="${!osCardsOpen}">◈ ${E(t("動態選單","Dynamic menu","បណ្តាញ"))}</button><button type="button" id="osHomeNavPrefs" aria-haspopup="dialog">${E(t('⚙ 卡片色與順序','⚙ Card colours and order','⚙ ពណ៌ និងលំដាប់កាត'))}</button></div><section id="osGraphHome" ${osCardsOpen?'hidden':''}></section><div id="osClassicHome" ${osCardsOpen?'':'hidden'}>\n <div class="seg" id="pseg">${Object.entries(PN()).map(([k,l])=>`<button class="${k===period?'on':''}" data-p="${k}">${E(l)}</button>`).join('')}</div>
+ <div class="osModeBar" id="osModeBar"><button type="button" data-mode="cards" aria-pressed="${osCardsOpen}">▦ ${E(t("卡片選單","Card menu","កាត"))}</button><button type="button" data-mode="graph" aria-pressed="${!osCardsOpen}">◈ ${E(t("AI 電梯大樓","AI elevator","អគារ AI"))}</button><button type="button" id="osHomeNavPrefs" aria-haspopup="dialog">${E(t('⚙ 卡片色與順序','⚙ Card colours and order','⚙ ពណ៌ និងលំដាប់កាត'))}</button></div><section id="osGraphHome" ${osCardsOpen?'hidden':''}></section><div id="osClassicHome" ${osCardsOpen?'':'hidden'}>\n <div class="seg" id="pseg">${Object.entries(PN()).map(([k,l])=>`<button class="${k===period?'on':''}" data-p="${k}">${E(l)}</button>`).join('')}</div>
  <div class="ctabs">${CAR().map(s=>`<button class="ctab" style="--c:${homeCardColor(s)}"${menuColor('home:platform',s.id)?' data-os-colored':''}>${s.icon} ${E(nm(s))}${s.id==='admin'?'':`<span class="dot ${(status[s.id]||{}).state||''}" data-dot="${s.id}"></span>`}</button>`).join('')}</div>
  <div class="carw"><button class="cnav l" id="cprev" aria-label="Previous">‹</button><div id="car">${(C=>[C[C.length-1],...C,C[0]])(CAR()).map(s=>`<div class="slide" data-s="${s.id}">${slideHTML(s)}</div>`).join('')}</div><button class="cnav r" id="cnext" aria-label="Next">›</button></div>
  <div class="dots">${CAR().map(()=>'<i></i>').join('')}</div>
