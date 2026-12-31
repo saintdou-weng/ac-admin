@@ -313,3 +313,11 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - PROD 布料交期（只有月/日）取最近年份；車縫資料覆蓋年份自動長。HRA 行事曆 2028 起農曆用 Intl，2030 正月修正一天（天文新月核對 2028–2036）。
 - 未補：2028 以後的法定假日、最低工資（政府未公布，不推估）。
 - Audit 首頁卡死：`audit-cube-home.js` 的 moveToNav 和首頁 orderFiber 兩個 MutationObserver 互搬 → 加最多搬 3 次。改這兩支要留意。
+
+## 2026-12-31 PROD 上下櫃（倉庫搬櫃）連員工卡＋自動匯入（Claude）
+- 共用 `vrt-prod/shared/container-loading.js`：讀表、合併、統計、員工卡區塊；用在上下櫃頁、完整員工卡（hub）、部門人員頁、人員效率（倉庫多櫃數／佔比／天／時數）。資料在雲端 `people` 的 `kind:'cont'`，不存姓名。
+- 背景 `importContainers`：只動檔案年份那一塊、只新增／更新；頁面手動改過或刪掉的（src≠file／deleted）不蓋；讀不到的列列待核對。靠內容認表，Telegram 檔名不限；信件收檔規則多 `container loading`。
+- 一格兩個櫃號＝n:2，時間、箱數只算一次。時數沒扣午休。
+- `vrt-people-v1.js` 存檔：雲端被別台改過時先拉回逐筆合併再存（以前直接上傳失敗）。
+- 同日：排單重複的 1 筆經 Paul 同意刪除，雲端 1,161 筆／1,257,018 件。
+- 未實跑：公司電腦背景匯入（1/4 復工後第一次）。
