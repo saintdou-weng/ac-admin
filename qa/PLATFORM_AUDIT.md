@@ -304,3 +304,12 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - 過去月份：可存草稿，送審先擋。原因：後端 AC_GA_EXP 會把月份已過的 PO 自動改 EXPIRED。要開放補單，後端要改成「送單時月份就已過＝補單，不自動關閉」；未動，待 Paul 同意。
 - 測試 `tests/test-po-year-select.cjs`；正式頁已開視窗核對，未實際存草稿／送審 2027/1。
 - 同日更新：Paul 同意後，後端 AC_GA_EXP 部署第 62 版：`procIsExpiredRow_` 用 poId 內的送單時間判斷，送單時月份已過＝補單，不自動關閉；一般單逾期照舊關閉。網頁 `procIsExpired` 同規則，補單送審前先確認；年份可選到 YEAR+5。補單未在正式系統實送。退回方式：部署改回第 61 版。
+
+## 2026-12-31 跨年檢查：HRA／GA-EXP／GASCheck／SEC／PROD／Audit 開到 2030（Claude）
+- 方法：119 頁用 2026-12-31、2027-01-04、2030-06-10 三個日期各開一次，比年份選單和錯誤；有前後鍵的再往後按。連線擋掉（沒有正式資料）。
+- 改：GASCheck EHS／水桶／清潔／溫度、GA-EXP 維修、HRA 合約 → 年份至少到 2030，之後固定往後多 3 年。
+- Audit 兩個培訓頁：`CURRENT_YEAR` 固定 2026＝months 1–12 存放年；2027 起存 `months._years[年]`，用 `trPlan()/trMonths()` 讀寫；生產培訓的「歸檔並清空」拿掉（會清共用記錄）。
+- GA-EXP 庫存：加年份選單（`YEAR` 可切，離開庫存頁回今年）；先讀去年再讀今年，1 月期初接 12 月期末；`invWithYear` 讓補登的收貨進對的年份。
+- PROD 布料交期（只有月/日）取最近年份；車縫資料覆蓋年份自動長。HRA 行事曆 2028 起農曆用 Intl，2030 正月修正一天（天文新月核對 2028–2036）。
+- 未補：2028 以後的法定假日、最低工資（政府未公布，不推估）。
+- Audit 首頁卡死：`audit-cube-home.js` 的 moveToNav 和首頁 orderFiber 兩個 MutationObserver 互搬 → 加最多搬 3 次。改這兩支要留意。
