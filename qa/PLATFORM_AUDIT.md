@@ -303,3 +303,4 @@ psjerp 3、psjgas 2、psjhr 2、vrt-prod 26、vrt-acc-flow-cost 3。桌面 1366�
 - `procurement.html`：`curYear`＝採購單年份，`YEAR`＝庫存帳年份，分開；狀態多存 `curYear`，舊狀態沒有年份時取離今天最近的一年（`procStateYear`）。12/11 以後預設明年 1 月。採購紀錄跨年讀（`procFetchYears`）。
 - 過去月份：可存草稿，送審先擋。原因：後端 AC_GA_EXP 會把月份已過的 PO 自動改 EXPIRED。要開放補單，後端要改成「送單時月份就已過＝補單，不自動關閉」；未動，待 Paul 同意。
 - 測試 `tests/test-po-year-select.cjs`；正式頁已開視窗核對，未實際存草稿／送審 2027/1。
+- 同日更新：Paul 同意後，後端 AC_GA_EXP 部署第 62 版：`procIsExpiredRow_` 用 poId 內的送單時間判斷，送單時月份已過＝補單，不自動關閉；一般單逾期照舊關閉。網頁 `procIsExpired` 同規則，補單送審前先確認；年份可選到 YEAR+5。補單未在正式系統實送。退回方式：部署改回第 61 版。
