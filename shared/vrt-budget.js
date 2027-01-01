@@ -66,6 +66,7 @@ function Model(data,doc,live){
  keys(M.live.acc).forEach(function(ym){var a=M.live.acc[ym];if(a&&a[0]>0)M._acc[ym]=[Number(a[0])||0,a[1]!=null?Number(a[1]):null,a[2]!=null?Number(a[2]):null];});
  /* 會計 ACC 雲端（WIP／成品入庫／製造費用）每月摘要：網頁由 live.accx 或 VRTB_ACCX 帶進來；行政中心 GAS 自己抓（快取 3 小時） */
  M.accx=M.live.accx||G.VRTB_ACCX||null;if(!M.accx&&typeof UrlFetchApp!=='undefined')M.accx=accFromGas();M.accx=M.accx||{};
+ M.close=M.live.close||G.VRTB_CLOSE||null;if(!M.close&&typeof SpreadsheetApp!=='undefined')M.close=closeFromGas();M._closeNA=!M.close&&typeof SpreadsheetApp==='undefined';M.close=M.close||{};
  keys(M.accx).forEach(function(ym){var e=M.accx[ym].exp;if(e&&e.sal>0&&!(M.live.acc&&M.live.acc[ym]))M._acc[ym]=[e.sal,e.dl||null,e.oh||null];});
  keys(data.fc).forEach(function(ym){var o={};data.fc[ym].forEach(function(v,i){o[M.cats[i]]=v;});M._fc[ym]=o;M._src['fc|'+ym]='seed';});
  keys(M.live.fc).forEach(function(ym){var o={},s=M.live.fc[ym];M.cats.forEach(function(c){o[c]=Number(s[c])||0;});M._fc[ym]=o;M._src['fc|'+ym]='erp';});
@@ -317,6 +318,32 @@ function accFromGas(){
  try{var r=UrlFetchApp.fetch(ACC_GAS+'?action=pull&tool=vrt_acc&t='+Date.now(),{muteHttpExceptions:true,followRedirects:true});if(r.getResponseCode()!==200)return null;
   var p=accPayload(JSON.parse(r.getContentText()));if(!p||!p.state)return null;var s=accSummarize(p.state);try{if(c)c.put('ACCX_V1',JSON.stringify(s),10800);}catch(e){}return s;}catch(e){return null;}
 }
+/* ── 制單結案：PSJERP 雲端（GAS 以本人身分直接讀 Google 試算表，不經網頁、不用密碼）。
+   會計每月「製單結案清單」(refdoc prodclose_YYYY-MM) 為主；ERP W_CODK75 製單（結案日）當對照，會計清單沒匯入的月份用 ERP。 ── */
+var PSJ_ERP_INDEX='1sexB7dJSGPW5VC-PlCvGxS4pUnUojo3iNSN7x9KYfps';
+function ymCell(v){if(v instanceof Date)return v.getFullYear()+'-'+('0'+(v.getMonth()+1)).slice(-2);var s=String(v==null?'':v).trim();return /^\d{4}-\d\d/.test(s)?s.slice(0,7):'';}
+function closeAdd(o,type,qty,prod,fg,loss,dc){o.n++;if(/sample/i.test(type))o.ns++;o.qty+=qty;o.prod+=prod;o.fg+=fg;if(loss!=null){o.loss+=loss;if(loss>0)o.lossN++;}if(dc)o.dc++;}
+function closeNew(){return {n:0,ns:0,qty:0,prod:0,fg:0,loss:0,lossN:0,dc:0};}
+function closeFromGas(){
+ var c=null;try{c=CacheService.getScriptCache();var h=c.get('CLOSE_V1');if(h)return JSON.parse(h);}catch(e){}
+ try{
+  if(typeof SpreadsheetApp==='undefined')return null;
+  var ix=SpreadsheetApp.openById(PSJ_ERP_INDEX).getSheetByName('ERP_FILES');if(!ix)return null;
+  var v=ix.getDataRange().getValues(),h0=v[0].map(String),K=h0.indexOf('key'),S=h0.indexOf('sheet_id'),T=h0.indexOf('tab'),out={},y0=new Date().getFullYear()-2;
+  function cols(sid,tab,names){var sh=SpreadsheetApp.openById(sid).getSheetByName(tab);if(!sh||sh.getLastRow()<2)return null;var hd=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String),n=sh.getLastRow()-1,r={};
+   names.forEach(function(k){var j=hd.indexOf(k);r[k]=j<0?null:sh.getRange(2,j+1,n,1).getValues().map(function(x){return x[0];});});r._n=n;return r;}
+  v.slice(1).forEach(function(row){var key=String(row[K]||''),sid=row[S],tab=row[T];if(!sid||!tab)return;
+   var mk=key.match(/^ref\|prodclose_(\d{4}-\d\d)$/);
+   if(mk){var r=cols(sid,tab,['type','qty','prod_qty','fg_qty','loss','double_check']);if(!r)return;var o=closeNew();
+    for(var i=0;i<r._n;i++)closeAdd(o,(r.type||[])[i],nz((r.qty||[])[i]),nz((r.prod_qty||[])[i]),nz((r.fg_qty||[])[i]),nz((r.loss||[])[i]),nz((r.double_check||[])[i])!==0);
+    (out[mk[1]]=out[mk[1]]||{}).acc=o;return;}
+   if(/^codk75\|/.test(key)){var q=cols(sid,tab,['my_no','type','qty','prod_qty','fg_qty','closed','closed_date']);if(!q)return;var seen={};
+    for(var j=q._n-1;j>=0;j--){if(!/^(true|y|1)$/i.test(String(q.closed[j])))continue;var ym=ymCell(q.closed_date[j]);if(!ym||+ym.slice(0,4)<y0)continue;var id=String(q.my_no[j]);if(seen[id])continue;seen[id]=1;
+     var e=(out[ym]=out[ym]||{});e.erp=e.erp||closeNew();closeAdd(e.erp,q.type[j],nz(q.qty[j]),nz(q.prod_qty[j]),nz(q.fg_qty[j]),null,false);}}
+  });
+  try{if(c)c.put('CLOSE_V1',JSON.stringify(out),21600);}catch(e){}return out;
+ }catch(e){return null;}
+}
 function prevYm(y,m){return m>1?ymOf(y,m-1):ymOf(y-1,12);}
 /* 行政中心（GAS）發月報前：會計這個月的製造費用還沒進來、且還在下個月 25 日前 → 先不發（每天再看一次），到齊一起發一則 */
 P.accWait=function(ym){
@@ -326,6 +353,16 @@ P.accWait=function(ym){
  return t.slice(0,7)===nx&&+t.slice(8,10)<25;
 };
 P.accx_=function(ym){return (this.accx||{})[ym]||null;};
+/* 制單結案一段：會計清單為主、ERP 對照；跟上月比 */
+P.closeLine=function(ym,pym){
+ var C=this.close||{},x=C[ym]||{},xp=C[pym]||{},sk=x.acc?'acc':'erp',a=x[sk],ap=xp[sk],src=x.acc?'會計結案清單 accounting list':'ERP 製單結案（會計清單還沒匯入 list not in yet）';
+ if(!a)return this._closeNA?'📋 制單結案 Orders closed：網頁預覽不讀，寄出的月報會讀 PSJERP 雲端 read when the report is sent':'⏳ 制單結案 Orders closed：本月還沒有資料 not in yet';
+ var d=function(v,b,u){return b!=null?'（上月 '+N(b)+(u||'')+'，'+(v-b>=0?'+':'')+N(v-b)+'）':'';};
+ var s='📋 制單結案 Orders closed <b>'+N(a.n)+' 張</b>'+d(a.n,ap&&ap.n)+'\n　'+src+'\n　大貨 Bulk '+N(a.n-a.ns)+'・樣品 Sample '+N(a.ns)+'｜訂單 '+N(a.qty)+' 件・入庫 FG '+N(a.fg)+' 件'+(ap?'（上月 '+N(ap.qty)+' 件，'+sgn(pct(a.qty,ap.qty))+'）':'');
+ if(x.acc){var lp=a.prod?(a.loss/a.prod*100):0;s+='\n　'+(a.loss>0?'⚠️':'✅')+' 耗損 Loss '+N(a.loss)+' 件（'+lp.toFixed(2)+'%，'+N(a.lossN)+' 張）'+(a.dc?'・⚠️ 數量對不上 mismatch '+N(a.dc)+' 張':'・數量都對得上 all match');
+  if(x.erp){var g=x.erp.n-a.n;s+='\n　🔎 ERP 結案 '+N(x.erp.n)+' 張'+(g?'（'+(g>0?'比會計清單多 ':'比會計清單少 ')+N(Math.abs(g))+' 張 vs list）':'（和會計清單一樣 same）');}}
+ return s;
+};
 P.monthReport=function(ym,kind){
  var self=this,y=+ym.slice(0,4),m=+ym.slice(5),Y=this.year(y,kind),lab=kind==='labor',mo=Y.months[m-1];
  if(!mo.has)return null;
@@ -385,8 +422,7 @@ P.monthReport=function(ym,kind){
   if(X.fg){var g=X.fg,gp=XP.fg||{};L.push('📦 成品入庫 FG received <b>'+N(g.qty)+' 件 pcs・$'+N(g.val)+'</b>'+dv(g.val,gp.val)+(A&&A.rev?'\n　v6 出貨預算 shipment budget $'+N(A.rev[m-1])+'（'+sgn(pct(g.val,A.rev[m-1]))+'）'+this.light(g.val,A.rev[m-1]):''));}
   var miss=[];if(!X.exp)miss.push('製造費用 Mfg cost');if(!X.wip)miss.push('WIP');if(!X.fg)miss.push('成品入庫 FG');
   if(miss.length)L.push('⏳ 會計本月還沒進來 Not in yet：'+miss.join('、'));
-  var cl=this.live.close&&this.live.close[ym];
-  L.push(cl?'✅ 制單結案 Orders closed：'+N(cl.n)+' 張・訂單 '+N(cl.qty)+' 件・入庫 '+N(cl.fg)+' 件'+(cl.qty?'（入庫／訂單 '+(cl.fg/cl.qty*100).toFixed(1)+'%）':''):'⏳ 制單結案 Orders closed：還沒接上 PSJERP 結案月報 not linked yet');}
+  L.push(this.closeLine(ym,pym));}
  /* 今年累計 */
  var ytd={act:0,bud:Y.scen.map(function(){return 0;})};Y.months.slice(0,m).forEach(function(q){if(!q.has)return;ytd.act+=q.act;q.bud.forEach(function(b,si){ytd.bud[si]+=b;});});
  var bi=-1,bb=Infinity;ytd.bud.forEach(function(b,si){var d=Math.abs(b-ytd.act);if(d<bb){bb=d;bi=si;}});
@@ -404,5 +440,5 @@ P.monthReport=function(ym,kind){
  return L.join('\n');
 };
 G.VRTBudget={Model:Model,CAT_INFO:CAT_INFO,LAB_INFO:LAB_INFO,NSSF_RATE:NSSF_RATE,PLAN_YEARS:PLAN_YEARS,
- make:function(data,doc,live){return new Model(data,doc,live);},ver:'1.3.0',ADJ_KEY:ADJ_KEY,ACC_GAS:ACC_GAS,accSummarize:accSummarize,accPayload:accPayload};
+ make:function(data,doc,live){return new Model(data,doc,live);},ver:'1.4.0',ADJ_KEY:ADJ_KEY,ACC_GAS:ACC_GAS,accSummarize:accSummarize,accPayload:accPayload,closeFromGas:closeFromGas};
 })(typeof window!=='undefined'?window:this);
