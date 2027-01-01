@@ -117,6 +117,11 @@ P.years=function(){var ys={};keys(this._fc).concat(keys(this._lab)).forEach(func
 P.avgLines=function(y){var self=this;var a=this.monthsOf(y,'lab').map(function(ym){return self.lines(ym);});return a.length?avg(a):null;};
 P.scen=function(y){var o=this.doc.years[y]||{};if(o.scen&&o.scen.length)return o.scen.map(Number).filter(function(v){return v>0;}).sort(function(a,b){return a-b;});
  if(PLAN_YEARS.indexOf(+y)>=0||y>2027)return [10,12,15];var a=this.avgLines(y);if(!a)return [10,12,15];var m=Math.round(a);return [Math.max(1,m-2),m,m+2];};
+/* 2027-01-01：核定預算（例如 v6）。doc.years[y].appr 優先，沒有就用 data.appr（shared/vrt-budget-approved.js）。
+   管理部那張表多一個情境（標籤像「v6 9→10」），人工＝直接人工＋間接人工，各科目逐月照核定數；人工那張不加。 */
+P.appr=function(y){var o=this.doc.years[y]||{};if(o.appr&&o.appr.cats&&o.appr.dl)return o.appr;var d=(this.data.appr||{})[y];return d&&d.cats&&d.dl?d:null;};
+P.scenA=function(y,kind){var sc=this.scen(y).slice(),a=kind==='labor'?null:this.appr(y);if(a){var tag=String(a.tag||a.ver||'核定');sc.push({appr:a,toString:function(){return tag;}});}return sc;};
+function apVal(a,m,key){if(key==='labor')return (Number((a.dl||[])[m-1])||0)+(Number(((a.cats||{}).indirect_labor||[])[m-1])||0);var v=(a.cats||{})[key];return v?Number(v[m-1])||0:0;}
 P.scenKind=function(y){var o=this.doc.years[y]||{};if(o.scen&&o.scen.length)return 'custom';return (PLAN_YEARS.indexOf(+y)>=0||y>2027)?'plan':'avg';};
 
 /* 基準＝前一年（沒有前一年資料就往前找） */
@@ -155,7 +160,7 @@ P.customFor=function(y,m){var out=[];this.doc.custom.forEach(function(x){if(+x.y
 /* 一年的整張表：kind＝'admin' | 'labor' */
 P.year=function(y,kind,opt){
  /* opt＝{from:月,to:月}：只比較這段期間（單月＝from＝to）；圖表與逐月仍顯示全年 */
- var self=this,sc=this.scen(y),rows=[],lab=kind==='labor',F=(opt&&+opt.from)||1,TO=(opt&&+opt.to)||12;
+ var self=this,sc=this.scenA(y,kind),rows=[],lab=kind==='labor',F=(opt&&+opt.from)||1,TO=(opt&&+opt.to)||12;
  var allM=lab?this.monthsOf(y,'lab'):this.monthsOf(y,'both');
  var acts={};allM.forEach(function(ym){acts[+ym.slice(5)]=ym;});
  var actM=allM.filter(function(ym){var m=+ym.slice(5);return m>=F&&m<=TO;});
@@ -168,6 +173,8 @@ P.year=function(y,kind,opt){
  for(var m=1;m<=12;m++){
   var ym=ymOf(y,m),has=!!acts[m],inR=has&&m>=F&&m<=TO,la=has?this._lab[ym]:null,mo={ym:ym,m:m,has:has,inR:m>=F&&m<=TO,bud:sc.map(function(){return 0;}),flex:0,act:0,lines:has?this.lines(ym):null,prov:!lab&&has&&this.provAdmin(ym),est:has&&(lab?this._src['lab|'+ym]:this.admLabSrc(ym))==='est'};
   sc.forEach(function(L,si){
+   if(L&&L.appr){if(lab)return;var av=apVal(L.appr,m,'labor');R.labor.bud[si].full+=av;if(inR)R.labor.bud[si].ytd+=av;mo.bud[si]+=av;
+    self.cats.forEach(function(c){if(!R[c])return;var v=apVal(L.appr,m,c);R[c].bud[si].full+=v;if(inR)R[c].bud[si].ytd+=v;mo.bud[si]+=v;});return;}
    var lb=self.labBudget(y,m,L);
    if(lab){['dl','idl','off'].forEach(function(k){var v=lb[k+'G'];R[k].bud[si].full+=v;if(inR)R[k].bud[si].ytd+=v;R[k].hd.bud[si]+=lb[k+'N']/12;mo.bud[si]+=v;});}
    else{R.labor.bud[si].full+=lb.total*AK;if(inR)R.labor.bud[si].ytd+=lb.total*AK;mo.bud[si]+=lb.total*AK;
@@ -191,11 +198,12 @@ P.year=function(y,kind,opt){
  var closest=-1,best=Infinity;if(actM.length)T.bud.forEach(function(b,si){var d=Math.abs(b.ytd-T.act);if(d<best){best=d;closest=si;}});
  var lines=actM.length?avg(actM.map(function(ym){return self.lines(ym);})):null;
  return {y:y,kind:kind,from:F,to:TO,scen:sc,scenKind:this.scenKind(y),rows:rows,total:T,months:mon,actMonths:actM,allMonths:allM,closest:closest,lines:lines,base:this.base(y),
+  apprIdx:(function(){for(var i=0;i<sc.length;i++)if(sc[i]&&sc[i].appr)return i;return -1;})(),appr:lab?null:this.appr(y),
   estMonths:actM.filter(function(ym){return (lab?self._src['lab|'+ym]:self.admLabSrc(ym))==='est';}),provMonths:lab?[]:actM.filter(function(ym){return self.provAdmin(ym);}),accK:AK,accMonths:lab?[]:actM.filter(function(ym){return self.accFull(ym);})};
 };
 /* 單一項目的 12 個月明細（卡片用）：每月 預算(各情境)／彈性／實際／去年同月／人數 */
 P.item=function(y,kind,key){
- var self=this,sc=this.scen(y),lab=kind==='labor',out=[],idx={dl:0,idl:2,off:4},AK=lab?1:this.accK(y),adj=key===ADJ_KEY;
+ var self=this,sc=this.scenA(y,kind),lab=kind==='labor',out=[],idx={dl:0,idl:2,off:4},AK=lab?1:this.accK(y),adj=key===ADJ_KEY;
  var cx=key.indexOf('cx_')===0?this.doc.custom.filter(function(x){return 'cx_'+x.id===key;})[0]:null;
  function actOf(yy,mm){var ym=ymOf(yy,mm),la=self._lab[ym];
   if(lab){if(!la)return null;return {v:la[idx[key]+1],h:la[idx[key]]};}
@@ -207,7 +215,7 @@ P.item=function(y,kind,key){
   var ym=ymOf(y,m),la=this._lab[ym],hasL=!!la,hasF=lab||key==='labor'||cx?true:!!this._fc[ym];if(adj&&!this.accFull(ym))hasF=false;
   var a=hasL&&hasF?actOf(y,m):null,lines=hasL?this.lines(ym):null,o={ym:ym,m:m,lines:lines,act:a?a.v:null,heads:a&&a.h!=null?a.h:null,parts:a&&a.parts,hp:a&&a.hp,prev:(actOf(y-1,m)||{}).v,bud:[],budH:[],flex:null,flexH:null,est:hasL&&this._src['lab|'+ym]==='est',prov:!lab&&key!=='labor'&&!cx&&!adj&&this.unposted(ym,key),src:lab?this._src['lab|'+ym]:key==='labor'?this.admLabSrc(ym):adj?'acc':this._src['fc|'+ym]};
   if(o.prev==null)o.prev=null;
-  sc.forEach(function(L){var lb=self.labBudget(y,m,L);
+  sc.forEach(function(L){if(L&&L.appr){o.bud.push(adj||cx?0:apVal(L.appr,m,key));o.budH.push(key==='labor'?(Number((L.appr.heads||[])[m-1])||null):null);return;}var lb=self.labBudget(y,m,L);
    if(lab){o.bud.push(lb[key+'G']);o.budH.push(lb[key+'N']);}
    else if(key==='labor'){o.bud.push(lb.total*AK);o.budH.push(lb.dlN+lb.idlN+lb.offN);}
    else if(adj){o.bud.push(0);}
@@ -331,5 +339,5 @@ P.monthReport=function(ym,kind){
  return L.join('\n');
 };
 G.VRTBudget={Model:Model,CAT_INFO:CAT_INFO,LAB_INFO:LAB_INFO,NSSF_RATE:NSSF_RATE,PLAN_YEARS:PLAN_YEARS,
- make:function(data,doc,live){return new Model(data,doc,live);},ver:'1.1.0',ADJ_KEY:ADJ_KEY};
+ make:function(data,doc,live){return new Model(data,doc,live);},ver:'1.2.0',ADJ_KEY:ADJ_KEY};
 })(typeof window!=='undefined'?window:this);

@@ -7,7 +7,9 @@
 <title>VRT 預算 vs 實際</title>
 <script src="../../config.js"></script>
 <script src="../../shared/vrt-budget-data.js"></script>
-<script src="../../shared/vrt-budget.js"></script>
+<script src="../../shared/vrt-budget-approved.js?v=20270101.1"></script>
+<script src="../../shared/vrt-budget.js?v=20270101.1"></script>
+<script>if(window.VRTB_DATA&&window.VRTB_APPR)VRTB_DATA.appr=VRTB_APPR;</script>
 <style>
 :root{color-scheme:light;--bg:#f6f7f9;--card:#fff;--ink:#0f172a;--ink2:#475569;--mut:#64748b;--line:#e2e8f0;--soft:#f1f5f9;--acc:#2563eb;
  --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--flex:#8a8985;--good:#15803d;--warn:#b45309;--bad:#b91c1c;--info:#1d4ed8;--goodbg:#dcfce7;--warnbg:#fef3c7;--badbg:#fee2e2;--infobg:#dbeafe}
@@ -248,16 +250,18 @@ function render(){
  setSt();
  /* 年度卡 */
  $('years').innerHTML=ys.map(yy=>{const A=M.year(yy,VIEW);const c=A.closest>=0?A.scen[A.closest]:null;const acc=c!=null?100-Math.abs(pct(A.total.act,A.total.bud[A.closest].ytd)):null;
-  const kind=A.scenKind==='plan'?T('10／12／15 組','10/12/15 lines'):A.scenKind==='avg'?T('平均 ±2 組','avg ±2 lines'):T('自訂情境','custom');
+  const kind=(A.scenKind==='plan'?T('10／12／15 組','10/12/15 lines'):A.scenKind==='avg'?T('平均 ±2 組','avg ±2 lines'):T('自訂情境','custom'))+(A.appr?T('＋核定 ','＋approved ')+(A.appr.ver||''):'');
   return `<button class="yc ${yy===y?'on':''}" data-y="${yy}"><b>${yy}</b>${yy>=2027||!A.actMonths.length?' <span class="pill p-b">'+T('預算','Plan')+'</span>':''}<small>${kind}</small><small>${A.actMonths.length?T('實際 ','Actual ')+A.actMonths.length+T(' 個月','m')+' · '+T('組數 ','lines ')+P1(A.lines):T('等實際數進來','awaiting actuals')}</small><small>${c!=null?'⭐ '+c+T(' 組 · 準確 ',' lines · acc. ')+P1(acc)+'%':'&nbsp;'}</small></button>`}).join('');
  /* 提示 */
  const fl=[];
  if(Y.estMonths.length)fl.push(`<div class="flag w">⚠️ ${T('這些月份沒有 HRA-PAY 實發薪資，人工是依「出勤人數 × 最低工資 × 歷年平均倍數」估算：','No HRA-PAY payroll for these months — labour is estimated from attendance × minimum wage × historical ratio: ')}${Y.estMonths.map(s=>s.slice(5)).join('、')}</div>`);
  if(Y.provMonths.length)fl.push(`<div class="flag w">⏳ ${T('ERP 製造費用看起來還沒結完（低於前 3 月平均 80%），先照列、不當明年基準：','ERP overhead looks provisional (below 80% of the prior 3-month average) — shown, but not used as next year’s base: ')}${Y.provMonths.join('、')}</div>`);
  if(y===2021&&VIEW==='admin')fl.push(`<div class="flag">📎 ${T('2021 原始試作預算（Paul 2021.01，18 組 × 32 人，人車比 1.45）全年 $','Original 2021 trial budget (Paul, Jan 2021: 18 lines × 32 people, ratio 1.45) full year $')}${N(VRTB_DATA.paul2021.items.reduce((s,x)=>s+x[3].reduce((a,b)=>a+b,0),0))}${T('；1 月實際 $228,880。下表改用同一套公式重算，可跟實際逐月比。',' ; January actual $228,880. The table below recomputes it with the same formula so it can be compared month by month.')} <button class="btn sm" data-act="paul">${T('看原始表','View original')}</button></div>`);
+ if(Y.appr&&VIEW==='admin'){const A=Y.appr,S=A.sum||{},sm=a=>(a||[]).reduce((x,v)=>x+(+v||0),0),cm=sm(A.cont)/12;
+  fl.unshift(`<div class="flag" style="border-left:4px solid #8E44AD">📌 <b>${E(LANG==='en'?A.title[1]:A.title[0])}</b><br>${T('出貨 $','Shipments $')}${K(sm(A.rev))} · ${T('人工＋製造費用 $','labour + overhead $')}${K(sm(A.dl)+sm(A.oh))} · ${T('營業利益 $','operating profit $')}${K(sm(A.op))}（${P1(sm(A.op)/Math.max(1,sm(A.rev))*100)}%）· ${T('每月平均 ','avg ')}${P1(cm)}${T(' 櫃',' containers/month')} · ${T('全年接單目標 $','order target $')}${K(S.orders||0)}<br><small class="mut">${T('下表多一欄「'+A.tag+' 組」＝這份核定預算（人工＝直接人工＋間接人工，20 個製造費用科目逐月照 v6）；關稅、管理費用、材料不在這張表。','The column "'+A.tag+' lines" is this approved budget (labour = direct + indirect, 20 overhead accounts month by month); duty, admin and materials are outside this table.')}</small> <button class="btn sm" data-act="appr">${T('看逐月核定預算','Monthly approved budget')}</button></div>`)}
  $('flags').innerHTML=fl.join('');
  /* 比較情境 */
- if(CMP==null||CMP>=Y.scen.length)CMP=Y.closest>=0?Y.closest:Math.floor(Y.scen.length/2);
+ if(CMP==null||CMP>=Y.scen.length)CMP=Y.closest>=0?Y.closest:Y.apprIdx>=0?Y.apprIdx:Math.floor(Y.scen.length/2);
  $('cmpL').textContent=T('差異對照','Compare with');
  $('cmp').innerHTML=Y.scen.map((s,i)=>`<option value="${i}" ${i===CMP?'selected':''}>${s} ${T('組','lines')}${i===Y.closest?' ⭐':''}</option>`).join('')+`<option value="flex" ${CMP==='flex'?'selected':''}>${T('彈性預算（實際組數）','Flex budget (actual lines)')}</option>`;
  /* KPI */
@@ -273,7 +277,7 @@ function render(){
 function drawChart(Y){
  $('chT').textContent=T('每月 預算 vs 實際（USD）','Monthly budget vs actual (USD)');
  $('perSeg').innerHTML='';
- const cw=Math.max(320,Math.min(1000,($('chart').clientWidth||720))),W=cw,H=cw<520?230:270,pl=46,pr=cw<520?50:62,pt=12,pb=26,ser=Y.scen.map((s,i)=>({n:s+T(' 組',' lines'),c:COLS[i],d:true,v:Y.months.map(m=>m.bud[i])}));
+ const cw=Math.max(320,Math.min(1000,($('chart').clientWidth||720))),W=cw,H=cw<520?230:270,pl=46,pr=cw<520?50:62,pt=12,pb=26,ser=Y.scen.map((s,i)=>({n:s+T(' 組',' lines'),c:i===Y.apprIdx?'#8E44AD':COLS[i],d:true,v:Y.months.map(m=>m.bud[i])}));
  ser.push({n:T('彈性預算','Flex budget'),c:'var(--flex)',d:true,dot:true,v:Y.months.map(m=>m.has?m.flex:null)});
  ser.push({n:T('實際','Actual'),c:'var(--s1)',v:Y.months.map(m=>m.has?m.act:null),main:true});
  const all=ser.flatMap(s=>s.v).filter(v=>v!=null);const hi=Math.max(1,...all),lo=Math.min(...all);
@@ -305,19 +309,19 @@ function drawTable(Y){
  const y=Y.y,has=Y.actMonths.length,ci=CMP==='flex'?-1:CMP;
  $('tbT').textContent=has?T('各項 預算 vs 實際・'+perLabel(y)+'（'+has+' 個月，點項目看每月明細）','By item — budget vs actual · '+perLabel(y)+' ('+has+' m; tap an item for monthly detail)'):T('各項 全年預算（點項目看每月）','By item — full-year budget (tap for monthly)');
  let h=`<thead><tr><th>${T('項目','Item')}</th>`+Y.scen.map((s,i)=>`<th class="${i===ci?'cl':''}">${s} ${T('組','lines')}${i===Y.closest?' ⭐':''}<br><small>${has?T('同期預算','budget, same months'):T('全年預算','full-year')}</small></th>`).join('')+
-  (has?`<th class="${ci<0?'cl':''}">${T('彈性預算','Flex budget')}<br><small>${T('實際組數','actual lines')}</small></th><th>${T('實際','Actual')}</th><th>${T('差異','Variance')}</th><th>%</th><th>${T('差異說明','Explanation')}</th>`:`<th>${T('每月（中間情境）','Per month (mid)')}</th><th>${T('說明','Note')}</th>`)+'</tr></thead><tbody>';
+  (has?`<th class="${ci<0?'cl':''}">${T('彈性預算','Flex budget')}<br><small>${T('實際組數','actual lines')}</small></th><th>${T('實際','Actual')}</th><th>${T('差異','Variance')}</th><th>%</th><th>${T('差異說明','Explanation')}</th>`:`<th>${Y.apprIdx>=0?T('每月（核定 ','Per month (approved ')+Y.scen[Y.apprIdx]+'）':T('每月（中間情境）','Per month (mid)')}</th><th>${T('說明','Note')}</th>`)+'</tr></thead><tbody>';
  let grp='';
  const gName={L:T('人工','Labour'),A:T('管理部可控費用','Admin-controllable expenses'),B:T('其他帳列（折舊・運費・保險等，非管理部可控）','Other booked costs (depreciation, freight, insurance … not admin-controlled)'),C:T('自訂項目','Custom items')};
  const rows=Y.rows.filter(r=>r.act||r.flex||r.bud.some(b=>b.full)||M.note(y,r.key)).sort((a,b)=>'LABC'.indexOf(a.group)-'LABC'.indexOf(b.group));
  rows.forEach(r=>{
   if(r.group!==grp&&VIEW==='admin'){grp=r.group;h+=`<tr class="grp"><td colspan="${Y.scen.length+(has?6:3)}">${E(gName[grp]||'')}</td></tr>`}
-  const ref=ci<0?r.flex:r.bud[ci].ytd,nt=M.note(y,r.key),mid=Math.floor(Y.scen.length/2);
+  const ref=ci<0?r.flex:r.bud[ci].ytd,nt=M.note(y,r.key),mid=Y.apprIdx>=0?Y.apprIdx:Math.floor(Y.scen.length/2);
   const hd=r.hd&&r.hd.n?`<br><small class="mut">${T('人數 ','heads ')}${N(r.hd.act)} · ${T('預算 ','bud ')}${N(r.hd.bud[ci<0?(Y.closest>=0?Y.closest:mid):ci])}</small>`:'';
   h+=`<tr data-item="${E(r.key)}"><td>${E(rowName(r))} <span class="go">›</span>${hd}</td>`+Y.scen.map((s,i)=>`<td class="${i===ci?'cl':''}">${N(has?r.bud[i].ytd:r.bud[i].full)}</td>`).join('')+
    (has?`<td class="${ci<0?'cl':''}">${N(r.flex)}</td><td><b>${N(r.act)}</b></td><td>${(r.act-ref>=0?'+':'')+N(r.act-ref)}</td><td>${pill(r.act,ref)}</td><td class="ex">${E(M.explain(Y,r,ci<0?(Y.closest>=0?Y.closest:mid):ci,LANG))}${nt?`<span class="note">📝 ${E(nt)}</span>`:''} <button class="nb" data-note="${E(r.key)}" title="${T('寫說明','Add note')}">📝</button></td>`
    :`<td>${N(r.bud[mid].full/12)}</td><td class="ex">${nt?`<span class="note">📝 ${E(nt)}</span>`:''}<button class="nb" data-note="${E(r.key)}">📝</button></td>`)+'</tr>'});
  const t=Y.total,ref=ci<0?t.flex:(t.bud[ci]||{}).ytd;
- h+=`<tr class="tot"><td>${T('合計','Total')}</td>`+Y.scen.map((s,i)=>`<td class="${i===ci?'cl':''}">${N(has?t.bud[i].ytd:t.bud[i].full)}</td>`).join('')+(has?`<td class="${ci<0?'cl':''}">${N(t.flex)}</td><td>${N(t.act)}</td><td>${(t.act-ref>=0?'+':'')+N(t.act-ref)}</td><td>${pill(t.act,ref)}</td><td class="ex">${E(M.note(y,'year')||'')} <button class="nb" data-note="year">📝</button></td>`:`<td>${N(t.bud[Math.floor(Y.scen.length/2)].full/12)}</td><td class="ex">${E(M.note(y,'year')||'')}<button class="nb" data-note="year">📝</button></td>`)+'</tr></tbody>';
+ h+=`<tr class="tot"><td>${T('合計','Total')}</td>`+Y.scen.map((s,i)=>`<td class="${i===ci?'cl':''}">${N(has?t.bud[i].ytd:t.bud[i].full)}</td>`).join('')+(has?`<td class="${ci<0?'cl':''}">${N(t.flex)}</td><td>${N(t.act)}</td><td>${(t.act-ref>=0?'+':'')+N(t.act-ref)}</td><td>${pill(t.act,ref)}</td><td class="ex">${E(M.note(y,'year')||'')} <button class="nb" data-note="year">📝</button></td>`:`<td>${N(t.bud[Y.apprIdx>=0?Y.apprIdx:Math.floor(Y.scen.length/2)].full/12)}</td><td class="ex">${E(M.note(y,'year')||'')}<button class="nb" data-note="year">📝</button></td>`)+'</tr></tbody>';
  $('tbl').innerHTML=h;
  /* 手機：卡片清單 */
  const si=ci<0?(Y.closest>=0?Y.closest:Math.floor(Y.scen.length/2)):ci;let c='',g2='';
@@ -523,12 +527,12 @@ function settingsDlg(){const y=curYear(),o=DOC.years[y]||{},sc=M.scen(y);
   `<button class="btn" id="sReset">${T('恢復預設','Reset to default')}</button><button class="btn pri" id="sOk">${T('儲存','Save')}</button>`);
  $('sOk').onclick=()=>{const n={};const sv=$('sScen').value.split(/[,，\s]+/).map(Number).filter(v=>v>0);if(sv.length)n.scen=sv;
   [['ppl','sPpl'],['mw','sMw'],['decF','sDec'],['nssf','sNs']].forEach(([k,id])=>{const v=$(id).value;if(v!=='')n[k]=Number(v)});
-  DOC.years[y]=n;touch('years.'+y);
+  if(o.appr)n.appr=o.appr;DOC.years[y]=n;touch('years.'+y);
   if(VIEW==='admin')document.querySelectorAll('#dlgB tr[data-c]').forEach(tr=>{const c=tr.dataset.c,info=VRTBudget.CAT_INFO[c],x={};tr.querySelectorAll('[data-f]').forEach(el=>{const f=el.dataset.f,v=el.type==='checkbox'?el.checked:el.value;
    if(f==='driver'&&v!==info[2])x.driver=v;if(f==='up'&&Number(v)!==info[3])x.up=Number(v);if(f==='group'&&v!==info[4])x.group=v;if(f==='off'&&v)x.off=true});
    const had=JSON.stringify(DOC.cats[c]||{});if(Object.keys(x).length)DOC.cats[c]=x;else delete DOC.cats[c];if(had!==JSON.stringify(DOC.cats[c]||{}))touch('cats.'+c)});
   CMP=null;closeDlg();saveDoc(T('設定已儲存，已重算','Saved and recalculated'))};
- $('sReset').onclick=()=>{delete DOC.years[y];DOC.del['years.'+y]=now();CMP=null;closeDlg();saveDoc(T('已恢復預設','Reset to default'))}}
+ $('sReset').onclick=()=>{if(o.appr){DOC.years[y]={appr:o.appr};touch('years.'+y)}else{delete DOC.years[y];DOC.del['years.'+y]=now()};CMP=null;closeDlg();saveDoc(T('已恢復預設','Reset to default'))}}
 function customDlg(){const y=curYear();const list=DOC.custom.filter(x=>+x.y===y);
  const row=x=>`<tr data-id="${E(x.id)}"><td><input data-f="zh" value="${E(x.zh||'')}" placeholder="${T('名稱（中）','Name (zh)')}"></td><td><input data-f="en" value="${E(x.en||'')}" placeholder="Name (en)"></td><td><input data-f="amt" type="number" value="${E(x.amt||'')}"></td><td><input data-f="months" value="${E((x.months||[]).join(','))}" placeholder="1-12"></td><td><button class="btn sm danger" data-del>✕</button></td></tr>`;
  dlg(y+T(' 年自訂預算項目',' custom budget items'),`<p class="small mut">${T('例：驗廠費、年度健檢、一次性採購。金額＝每月預算；月份空白＝每個月。實際數可在「輸入實際數」填。','E.g. audit fees, annual check-up, one-off purchases. Amount = monthly budget; months blank = every month. Actuals go in “Enter actuals”.')}</p>
@@ -563,6 +567,25 @@ function tgDlg(ym){const y=curYear();ym=ym||M.year(y,VIEW).actMonths.slice(-1)[0
  const html=M.monthReport(ym,VIEW)||'';const txt=html.replace(/<pre>/g,'\n').replace(/<\/pre>/g,'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
  dlg(T('月報預覽 ','Report preview ')+ym,`<p class="small mut">${T('行政中心每月結算後會自動發這一則（','The Admin Center sends this automatically after each month’s close (')}${VIEW==='labor'?T('私訊 Paul','DM to Paul'):T('AI AC System 群組','AI AC System group')}${T('），這裡只預覽，不會發送。','); this is a preview only — nothing is sent.')}</p><pre class="tg">${E(txt)}</pre>`,`<button class="btn" id="tgCp">📋 ${T('複製','Copy')}</button>`);
  $('tgCp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>toast(T('已複製','Copied')))}}
+function apprDlg(){const y=curYear(),A=M.appr(y);if(!A)return;const S=A.sum||{},sm=a=>(a||[]).reduce((x,v)=>x+(+v||0),0);
+ const mh=`<th>${T('項目','Item')}</th>`+[...Array(12)].map((_,i)=>`<th>${i+1}${T('月','')}</th>`).join('')+`<th>${T('全年','Year')}</th>`;
+ const row=(zh,en,a,fmt,tot)=>`<tr><td>${T(zh,en)}</td>`+a.map(v=>`<td>${fmt(v)}</td>`).join('')+`<td><b>${tot==null?'':fmt(tot)}</b></td></tr>`;
+ const k=v=>K(v),p=v=>P1(v*100)+'%',n1=v=>P1(v),nn=v=>N(v);
+ const tot=i=>A.rev[i]?A.op[i]/A.rev[i]:0;
+ let b=`<p class="small mut">${T('來源：Paul 2027-01-01 提供的 ','Source: ')}${E(A.file)}${T('（Word＋Excel）。數字照 v6，不重算。',' (Word + Excel), figures as given.')}</p>`;
+ b+=`<h4>${T('損益','Income statement')}</h4><div class="tw"><table class="dtab"><thead><tr>${mh}</tr></thead><tbody>`+
+  row('組數','Lines',A.lines,nn,null)+row('人數','Headcount',A.heads,nn,null)+row('效率','Efficiency',A.eff,p,null)+
+  row('出貨（收入）','Shipments (revenue)',A.rev,k,sm(A.rev))+row('直接材料','Materials',A.mat,k,sm(A.mat))+row('直接人工','Direct labour',A.dl,k,sm(A.dl))+
+  row('製造費用（20 科目）','Overhead (20 accounts)',A.oh,k,sm(A.oh))+row('關稅（WPL DDP）','Duty (WPL DDP)',A.duty,k,sm(A.duty))+row('管理費用＋驗廠','Admin + audits',A.mg,k,sm(A.mg))+
+  row('營業利益','Operating profit',A.op,k,sm(A.op))+row('利益率','Margin',A.rev.map((_,i)=>tot(i)),p,sm(A.op)/Math.max(1,sm(A.rev)))+`</tbody></table></div>`;
+ b+=`<h4>${T('每月接單（比生產早 3 個月）與出櫃','Monthly orders (3 months ahead) and containers')}</h4><div class="tw"><table class="dtab"><thead><tr>${mh}</tr></thead><tbody>`+
+  Object.keys(A.orders).map(c=>row(c,c,A.orders[c],k,sm(A.orders[c]))).join('')+
+  row('一月另外補（第一季缺口）','Extra in January (Q1 gap)',[A.extraJan[0],0,0,0,0,0,0,0,0,0,0,0],k,A.extraJan[0])+
+  row('40 呎櫃（10 組）','40-ft containers (10 lines)',A.cont,n1,sm(A.cont))+row('停在 9 組','If nine lines',A.cont9,n1,sm(A.cont9))+row('照加權的單','On weighted orders',A.contW,n1,sm(A.contW))+`</tbody></table></div>`;
+ b+=`<p class="small">${T('全年接單目標 $','Order target $')}${N(S.orders)}${T('；打平約 $','; break-even about $')}${N(S.beOrders)}${T('；照機率加權 $','; weighted $')}${N(S.ordersW)}${T('，10 組照開會虧 $',', ten lines would lose $')}${N(-S.profitW)}${T('，走備案（逐月降到 8 組）虧 $',', Plan B (down to eight) loses $')}${N(-S.profitPlanB)}${T('。第 10 組沒開、9 組做滿賺 $','. Nine lines full earn $')}${N(S.nine)}${T('。','.')}</p>`;
+ dlg(T(y+' 年核定預算 ',y+' approved budget ')+(A.ver||''),b,`<button class="btn" onclick="document.getElementById('dlg').close()">${T('關閉','Close')}</button>`,true)}
+/* 核定預算寫進雲端文件（GAS 月報才看得到）：雲端還沒有、或版本比較舊時才寫一次 */
+function seedAppr(){const src=window.VRTB_APPR||{};let ch=false;Object.keys(src).forEach(y=>{const A=src[y],o=DOC.years[y]||{};if(o.appr&&(o.appr.rev||0)>=(A.rev||0))return;DOC.years[y]=Object.assign({},o,{appr:A});touch('years.'+y);ch=true});if(ch){jput(DOC_KEY,DOC);META.dirty=true;jput(META_KEY,META);rebuild();render();scheduleUp()}}
 function paulDlg(){const it=VRTB_DATA.paul2021.items;const tot=it.reduce((s,x)=>s+x[3].reduce((a,b)=>a+b,0),0);
  dlg(T('2021 原始試作預算（Paul，18 組）','Original 2021 trial budget (Paul, 18 lines)'),`<div class="tw"><table><thead><tr><th>${T('項目','Item')}</th><th>${T('全年預算','Full year')}</th><th>${T('每月平均','Per month')}</th><th>${T('1 月實際','Jan actual')}</th></tr></thead><tbody>`+
   it.map(x=>{const s=x[3].reduce((a,b)=>a+b,0);return `<tr><td>${E(LANG==='en'?x[1]:x[0])}</td><td>${N(s)}</td><td>${N(s/12)}</td><td>${x[4]?N(x[4]):'—'}</td></tr>`}).join('')+`<tr class="tot"><td>${T('合計','Total')}</td><td>${N(tot)}</td><td>${N(tot/12)}</td><td>${N(it.reduce((s,x)=>s+(x[4]||0),0))}</td></tr></tbody></table></div><p class="small mut">${E(VRTB_DATA.paul2021.note)}</p>`)}
@@ -603,7 +626,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-y],[data-v
  const a=t.dataset.act;
  if(a==='settings')settingsDlg();else if(a==='custom')customDlg();else if(a==='actual')actualDlg();else if(a==='down')down(true);else if(a==='up')up(true);
  else if(a==='import')$('file').click();else if(a==='exjson')download('VRT_budget_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({kind:'vrt-budget',exportedAt:now(),doc:DOC},null,1),'application/json');
- else if(a==='excsv')exportCsv();else if(a==='tg')tgDlg();else if(a==='paul')paulDlg();
+ else if(a==='excsv')exportCsv();else if(a==='tg')tgDlg();else if(a==='paul')paulDlg();else if(a==='appr')apprDlg();
  else if(a==='undo'){const p=jget(PREV_KEY,null);if(!p){toast(T('沒有可復原的修改','Nothing to undo'));return}localStorage.removeItem(PREV_KEY);DOC=p;const ts=now();Object.keys(DOC.at||{}).forEach(k=>DOC.at[k]=ts);jput(DOC_KEY,DOC);META.dirty=true;jput(META_KEY,META);rebuild();render();scheduleUp();toast(T('已復原上一次修改','Last change undone'))}});
 $('cmp').onchange=e=>{CMP=e.target.value==='flex'?'flex':+e.target.value;render()};
 $('file').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
@@ -611,7 +634,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.val
 if(EMBED){setInterval(()=>{const l=parentLang();if(l&&l!==LANG){LANG=l;render()}},1200)}
 window.addEventListener('storage',e=>{if(e.key===DOC_KEY&&e.newValue){try{DOC=JSON.parse(e.newValue);rebuild();render()}catch(x){}}});
 let rzT=null;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>drawChart(M.year(curYear(),VIEW,PERIOD())),200)});
-rebuild();render();down(false);
+rebuild();render();down(false).then(()=>{if(!EMBED||EMBED==='hub')seedAppr()});
 window.VRTB_PAGE={get M(){return M},get DOC(){return DOC},render,down,up};
 })();
 </script>
