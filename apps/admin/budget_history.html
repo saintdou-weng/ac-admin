@@ -8,7 +8,7 @@
 <script src="../../config.js"></script>
 <script src="../../shared/vrt-budget-data.js"></script>
 <script src="../../shared/vrt-budget-approved.js?v=20270101.1"></script>
-<script src="../../shared/vrt-budget.js?v=20270101.1"></script>
+<script src="../../shared/vrt-budget.js?v=20270101.2"></script>
 <script>if(window.VRTB_DATA&&window.VRTB_APPR)VRTB_DATA.appr=VRTB_APPR;</script>
 <style>
 :root{color-scheme:light;--bg:#f6f7f9;--card:#fff;--ink:#0f172a;--ink2:#475569;--mut:#64748b;--line:#e2e8f0;--soft:#f1f5f9;--acc:#2563eb;
@@ -192,6 +192,9 @@ function pill(act,bud){const p=pct(act,bud);if(p==null)return '<span class="pill
 let DOC=jget(DOC_KEY,null)||{v:1,rev:0,years:{},cats:{},notes:{},actual:{},custom:[],at:{},del:{}};
 ['years','cats','notes','actual','at','del'].forEach(k=>DOC[k]=DOC[k]||{});DOC.custom=DOC.custom||[];
 let LIVE=jget(LIVE_KEY,{});let META=jget(META_KEY,{rev:0,dirty:false,last:''});
+/* 會計 ACC Flow 每月摘要（WIP／成品入庫／製造費用）：本機快取 3 小時，月報預覽與行政中心月報用同一套算法 */
+const ACCX_KEY='vrt_budget_accx_v1';window.VRTB_ACCX=(jget(ACCX_KEY,null)||{}).s||null;
+async function accxLoad(){try{const c=jget(ACCX_KEY,null);if(c&&c.at&&Date.now()-c.at<3*3600e3)return;const r=await fetch(VRTBudget.ACC_GAS+'?action=pull&tool=vrt_acc&_='+Date.now(),{cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer'});const p=VRTBudget.accPayload(JSON.parse(await r.text()));if(!p||!p.state)return;const x=VRTBudget.accSummarize(p.state);window.VRTB_ACCX=x;jput(ACCX_KEY,{at:Date.now(),s:x});rebuild();render()}catch(e){console.warn('ACC',e)}}
 let M=null;
 function rebuild(){M=VRTBudget.make(VRTB_DATA,JSON.parse(JSON.stringify(DOC)),LIVE)}
 function touch(path){DOC.at[path]=now();delete DOC.del[path]}
@@ -634,7 +637,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.val
 if(EMBED){setInterval(()=>{const l=parentLang();if(l&&l!==LANG){LANG=l;render()}},1200)}
 window.addEventListener('storage',e=>{if(e.key===DOC_KEY&&e.newValue){try{DOC=JSON.parse(e.newValue);rebuild();render()}catch(x){}}});
 let rzT=null;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>drawChart(M.year(curYear(),VIEW,PERIOD())),200)});
-rebuild();render();down(false).then(()=>{if(!EMBED||EMBED==='hub')seedAppr()});
+rebuild();render();down(false).then(()=>{if(!EMBED||EMBED==='hub')seedAppr();if(VIEW!=='labor')accxLoad()});
 window.VRTB_PAGE={get M(){return M},get DOC(){return DOC},render,down,up};
 })();
 </script>

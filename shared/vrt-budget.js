@@ -64,6 +64,9 @@ function Model(data,doc,live){
  M._fc={}; M._lab={}; M._src={}; M._acc={};
  keys(data.acc).forEach(function(ym){M._acc[ym]=data.acc[ym].slice();});
  keys(M.live.acc).forEach(function(ym){var a=M.live.acc[ym];if(a&&a[0]>0)M._acc[ym]=[Number(a[0])||0,a[1]!=null?Number(a[1]):null,a[2]!=null?Number(a[2]):null];});
+ /* 會計 ACC 雲端（WIP／成品入庫／製造費用）每月摘要：網頁由 live.accx 或 VRTB_ACCX 帶進來；行政中心 GAS 自己抓（快取 3 小時） */
+ M.accx=M.live.accx||G.VRTB_ACCX||null;if(!M.accx&&typeof UrlFetchApp!=='undefined')M.accx=accFromGas();M.accx=M.accx||{};
+ keys(M.accx).forEach(function(ym){var e=M.accx[ym].exp;if(e&&e.sal>0&&!(M.live.acc&&M.live.acc[ym]))M._acc[ym]=[e.sal,e.dl||null,e.oh||null];});
  keys(data.fc).forEach(function(ym){var o={};data.fc[ym].forEach(function(v,i){o[M.cats[i]]=v;});M._fc[ym]=o;M._src['fc|'+ym]='seed';});
  keys(M.live.fc).forEach(function(ym){var o={},s=M.live.fc[ym];M.cats.forEach(function(c){o[c]=Number(s[c])||0;});M._fc[ym]=o;M._src['fc|'+ym]='erp';});
  keys(data.lab).forEach(function(ym){M._lab[ym]=data.lab[ym].slice();M._src['lab|'+ym]=data.lab[ym][6]?'pay':'est';});
@@ -292,9 +295,41 @@ function sgn(p){return (p>=0?'+':'')+p.toFixed(1)+'%';}
 function padL(s,n){s=String(s);while(s.length<n)s=' '+s;return s;}
 function padR(s,n){s=String(s);while(s.length<n)s+=' ';return s;}
 function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+/* ── 會計 ACC Flow 雲端（公開唯讀 pull）→ 每月摘要。WIP 是月底結存（不能跨月相加）；成品入庫只算正式成品（樣品、賣布、賣輔料另計）；製造總成本＝直接人工＋製造費用 ── */
+var ACC_GAS='https://script.google.com/macros/s/AKfycbzojXP0ixSsJqO1Ri2lfkdazTF-9XxoDqRYI0B4OEThkvjc95zacRflYtuArOd8ewHp/exec';
+function nz(v){v=Number(String(v==null?'':v).replace(/,/g,''));return isFinite(v)?v:0;}
+function fgKind(v){var s=String(v||'').toLowerCase();if(/sample/.test(s))return 'Sample';if(/sell[\s-]*fabric|賣布/.test(s))return 'Sell Fabric';if(/trim|輔料/.test(s))return 'Sell Trims';return 'FG';}
+function accPayload(d){return d&&d.data&&d.data.schema==='vrt-flow-cost'?d.data:d&&d.payload&&d.payload.schema==='vrt-flow-cost'?d.payload:d&&d.data&&d.data.data&&d.data.data.schema==='vrt-flow-cost'?d.data.data:null;}
+function accSummarize(st){
+ var out={};if(!st||!st.periods)return out;var tomb=(st.tombstones&&st.tombstones.periods)||{};
+ keys(st.periods).forEach(function(p){if(!/^\d{4}-\d\d$/.test(p)||tomb[p])return;var md=(st.periods[p]||{}).modules||{},o={};
+  function mod(k){var x=md[k];return x&&!(x.meta&&x.meta.deleteIntent)&&x.records&&x.records.length?x:null;}
+  function src(x){var m=x.meta||{};return {file:String(m.sourceFile||'').slice(0,80),at:String(m.importedAt||'').slice(0,10)};}
+  function tot(a,k){return Math.round(sum(a.map(function(x){return nz(x[k]);})));}
+  var w=mod('wip');if(w){var r=w.records;o.wip={n:r.length,amt:tot(r,'wipAmount'),qty:tot(r,'wipQty'),neg:r.filter(function(x){return nz(x.wipQty)<0;}).length,src:src(w)};}
+  var g=mod('fg');if(g){var f=g.records.filter(function(x){return fgKind(x.type)==='FG';});o.fg={n:f.length,qty:tot(f,'qty'),val:tot(f,'value'),src:src(g)};}
+  var e=mod('expense');if(e){var x=e.records[0]||{},dl=nz(x.directLabor),oh=nz(x.overhead);if(dl||oh||nz(x.salary))o.exp={sal:Math.round(nz(x.salary)),dl:Math.round(dl),oh:Math.round(oh),tc:Math.round(dl+oh),pv:Math.round(nz(x.pv)),ppl:Math.round(nz(x.associates)),src:src(e)};}
+  if(keys(o).length)out[p]=o;});
+ return out;
+}
+function accFromGas(){
+ var c=null;try{c=CacheService.getScriptCache();var h=c.get('ACCX_V1');if(h)return JSON.parse(h);}catch(e){}
+ try{var r=UrlFetchApp.fetch(ACC_GAS+'?action=pull&tool=vrt_acc&t='+Date.now(),{muteHttpExceptions:true,followRedirects:true});if(r.getResponseCode()!==200)return null;
+  var p=accPayload(JSON.parse(r.getContentText()));if(!p||!p.state)return null;var s=accSummarize(p.state);try{if(c)c.put('ACCX_V1',JSON.stringify(s),10800);}catch(e){}return s;}catch(e){return null;}
+}
+function prevYm(y,m){return m>1?ymOf(y,m-1):ymOf(y-1,12);}
+/* 行政中心（GAS）發月報前：會計這個月的製造費用還沒進來、且還在下個月 25 日前 → 先不發（每天再看一次），到齊一起發一則 */
+P.accWait=function(ym){
+ if(this.accx[ym]&&this.accx[ym].exp)return false;
+ var now=new Date(),t=typeof Utilities!=='undefined'?Utilities.formatDate(now,'Asia/Phnom_Penh','yyyy-MM-dd'):now.toISOString().slice(0,10);
+ var y=+ym.slice(0,4),m=+ym.slice(5),nx=m<12?ymOf(y,m+1):ymOf(y+1,1);
+ return t.slice(0,7)===nx&&+t.slice(8,10)<25;
+};
+P.accx_=function(ym){return (this.accx||{})[ym]||null;};
 P.monthReport=function(ym,kind){
  var self=this,y=+ym.slice(0,4),m=+ym.slice(5),Y=this.year(y,kind),lab=kind==='labor',mo=Y.months[m-1];
  if(!mo.has)return null;
+ if(!lab&&typeof UrlFetchApp!=='undefined'&&this.accWait(ym))return null;
  var title=lab?'👷 <b>VRT 直接／間接人工 預算 vs 實際</b>　'+y+' 年 '+m+' 月\n<b>Direct / indirect labour budget vs actual</b> · '+ym:'📊 <b>VRT 管理部 預算 vs 實際</b>　'+y+' 年 '+m+' 月\n<b>Admin budget vs actual</b> · '+ym;
  var L=[title];
  var la=this._lab[ym];L.push('🏭 組數 Lines：<b>'+(Math.round(mo.lines*10)/10)+'</b>（DL '+N(la[0])+' 人 ÷ '+this.ppl(y)+'）　IDL '+N(la[2])+'・OFF '+N(la[4]));
@@ -306,12 +341,22 @@ P.monthReport=function(ym,kind){
  L.push('━━━━━━━━━━━━');
  var bestM=-1,bd=Infinity;mo.bud.forEach(function(b,si){var d=Math.abs(b-mo.act);if(d<bd){bd=d;bestM=si;}});
  var t=['<b>本月 This month</b>（USD；差異＝實際−預算 Var = actual − budget）','<pre>'+padR('Scenario',11)+padL('Budget',9)+padL('Var',9)+padL('%',8)];
- Y.scen.forEach(function(s,si){var b=mo.bud[si];t.push(padR((si===bestM?'* ':'  ')+s+' lines',11)+padL(K(b),9)+padL(K(mo.act-b),9)+padL(sgn(pct(mo.act,b)),8));});
+ Y.scen.forEach(function(s,si){var b=mo.bud[si];t.push(padR((si===bestM?'* ':'  ')+(s&&s.appr?'v6 plan':s+' lines'),11)+padL(K(b),9)+padL(K(mo.act-b),9)+padL(sgn(pct(mo.act,b)),8));});
  t.push(padR('  Flex',11)+padL(K(mo.flex),9)+padL(K(mo.act-mo.flex),9)+padL(sgn(pct(mo.act,mo.flex)),8));
  t.push(padR('  Actual',11)+padL(K(mo.act),9)+'</pre>');
  L.push(t.join('\n'));
  if(mo.prov)L.push('⏳ 暫估月份不判定最接近情境 No closest scenario for a provisional month');
  else L.push('* ⭐ 最接近 Closest：<b>'+Y.scen[bestM]+' 組</b>（'+sgn(pct(mo.act,mo.bud[bestM]))+'）'+this.light(mo.act,mo.bud[bestM]));
+ /* 核定預算（v6）：本月合計＋各項差異前 3 名 */
+ var ai=lab?-1:Y.apprIdx,A=ai>=0?Y.appr:null,labN=['人工','Labour'];
+ if(A){var ab=mo.bud[ai],iv=[{n:labN,a:this.admLab(ym),b:apVal(A,m,'labor')}];
+  this.cats.forEach(function(c){if(self.catCfg(c).off)return;iv.push({n:[self.catName(c,'zh'),self.catName(c,'en')],a:(self._fc[ym]||{})[c]||0,b:apVal(A,m,c)});});
+  if(mo.adj!=null&&Math.abs(mo.adj)>=1)iv.push({n:ADJ_NAME,a:mo.adj,b:0});
+  iv.sort(function(p,q){return Math.abs(q.a-q.b)-Math.abs(p.a-p.b);});
+  L.push('━━━━━━━━━━━━');
+  L.push('🎯 <b>對核定預算 '+esc(String(A.tag||A.ver||'v6'))+' vs approved budget</b>\n實際 Actual $'+N(mo.act)+' vs 預算 Budget $'+N(ab)+'（'+(mo.act-ab>=0?'+':'')+N(mo.act-ab)+'，'+sgn(pct(mo.act,ab))+'）'+this.light(mo.act,ab)+(mo.prov?' ⏳':''));
+  iv.slice(0,3).forEach(function(x,i){var d=x.a-x.b;L.push((i+1)+'. '+self.light(x.a,x.b)+' '+esc(x.n[0])+' '+esc(x.n[1])+'　'+N(x.a)+' vs '+N(x.b)+'（'+(d>=0?'+':'')+N(d)+'）');});
+  L.push('　v6 本月 '+(A.lines?A.lines[m-1]:'')+' 組 '+(A.heads?N(A.heads[m-1]):'')+' 人；實際 '+(Math.round(mo.lines*10)/10)+' 組｜v6 plan '+(A.lines?A.lines[m-1]:'')+' lines, actual '+(Math.round(mo.lines*10)/10));}
  /* 本月各項差異（vs 彈性預算）前 4 名 */
  var items=[];
  if(lab){[['dl',0],['idl',2],['off',4]].forEach(function(p){var k=p[0],i=p[1];var fl=self.labBudget(y,m,mo.lines,la),sb=self.labBudget(y,m,Y.scen[bestM]);items.push({k:k,n:LAB_INFO[k],a:la[i+1],f:fl[k+'G'],hA:la[i],hF:sb[k+'N']});});}
@@ -322,6 +367,26 @@ P.monthReport=function(ym,kind){
  L.push('━━━━━━━━━━━━');L.push('<b>主要差異 Top variances</b>（vs 彈性預算 flex budget）');
  items.filter(function(x){return !x.u;}).slice(0,lab?3:4).forEach(function(x,i){var d=x.a-x.f;L.push((i+1)+'. '+(x.k===ADJ_KEY?'⏳':self.light(x.a,x.f))+' '+esc(x.n[0])+' '+esc(x.n[1])+'　'+N(x.a)+' vs '+N(x.f)+'（'+(d>=0?'+':'')+N(d)+'）'+(self.note(y,x.k+'@'+ym)?'\n　📝 '+esc(String(self.note(y,x.k+'@'+ym)).slice(0,160)):(function(){var I=self.item(y,kind,x.k),r=self.autoReason(I,m-1,bestM,'zh',kind),re=self.autoReason(I,m-1,bestM,'en',kind);return r.length?'\n　🤖 '+esc(r.slice(0,2).join('；'))+'\n　🤖 '+esc(re.slice(0,2).join('; ')):'';})())+(x.hA!=null?'\n　人數 Heads '+N(x.hA)+'（'+Y.scen[bestM]+' 組預算 budget '+N(x.hF)+'）':''));});
  if(unp.length)L.push('⏳ ERP 本月還沒入帳 Not posted in ERP yet：'+unp.map(function(c){return esc(self.catName(c,'zh'));}).join('、')+(accOk?'（金額已含在「ERP 未入帳」）':'')+'\n　'+unp.map(function(c){return esc(self.catName(c,'en'));}).join(', ')+(accOk?' (included in "Not yet in ERP")':''));
+ /* 對上月：合計＋變動最大的 3 項 */
+ var pym=prevYm(y,m),pm=+pym.slice(5),py=+pym.slice(0,4),PY=py===y?Y:this.year(py,kind),pmo=PY.months[pm-1];
+ if(pmo&&pmo.has){L.push('━━━━━━━━━━━━');
+  L.push('📅 <b>對上月 vs last month</b>（'+pym+' → '+ym+'）\n$'+N(pmo.act)+' → $'+N(mo.act)+'（'+(mo.act-pmo.act>=0?'+':'')+N(mo.act-pmo.act)+'，'+sgn(pct(mo.act,pmo.act))+'）'+(mo.prov||pmo.prov?' ⏳ 有暫估月份 provisional':''));
+  var ch=[];
+  if(lab){[['dl',0],['idl',2],['off',4]].forEach(function(p){var a=self._lab[ym],b=self._lab[pym];if(a&&b)ch.push({n:LAB_INFO[p[0]],a:a[p[1]+1],b:b[p[1]+1],h:[a[p[1]],b[p[1]]]});});}
+  else{ch.push({n:labN,a:this.admLab(ym),b:this.admLab(pym)});this.cats.forEach(function(c){if(self.catCfg(c).off)return;ch.push({n:[self.catName(c,'zh'),self.catName(c,'en')],a:(self._fc[ym]||{})[c]||0,b:(self._fc[pym]||{})[c]||0});});}
+  ch.sort(function(p,q){return Math.abs(q.a-q.b)-Math.abs(p.a-p.b);});
+  ch.slice(0,3).forEach(function(x){var d=x.a-x.b;L.push('· '+(d>0?'🔺':d<0?'🔻':'▪️')+' '+esc(x.n[0])+' '+esc(x.n[1])+'　'+N(x.b)+' → '+N(x.a)+'（'+(d>=0?'+':'')+N(d)+'）'+(x.h?'　人數 Heads '+N(x.h[1])+' → '+N(x.h[0]):''));});}
+ /* 會計（ACC Flow）：製造費用、WIP、成品入庫、制單結案 */
+ if(!lab){var X=this.accx_(ym)||{},XP=this.accx_(pym)||{},dv=function(a,b){return b?'（上月 '+(a-b>=0?'+':'')+N(a-b)+'，'+sgn(pct(a,b))+'）':'';};
+  L.push('━━━━━━━━━━━━');L.push('🧾 <b>會計 Accounting</b>（ACC Flow '+ym+'）');
+  if(X.exp){var e=X.exp,ep=XP.exp||{};L.push('🏭 製造總成本 Mfg cost <b>$'+N(e.tc)+'</b>'+dv(e.tc,ep.tc)+'\n　直接人工 DL $'+N(e.dl)+'・製造費用 OH $'+N(e.oh)+(e.pv?'　產值 PV $'+N(e.pv)+'・成本／產值 '+(e.tc/e.pv*100).toFixed(1)+'%':''));
+   if(A){var vb=(Number(A.dl[m-1])||0)+(Number(A.oh[m-1])||0);L.push('　v6 預算 budget $'+N(vb)+'（'+(e.tc-vb>=0?'+':'')+N(e.tc-vb)+'，'+sgn(pct(e.tc,vb))+'）'+this.light(e.tc,vb));}}
+  if(X.wip){var w=X.wip,wp=XP.wip||{};L.push('🧶 WIP 月底結存 Month-end <b>$'+N(w.amt)+'</b>'+dv(w.amt,wp.amt)+'\n　'+N(w.n)+' 張單 orders・'+N(w.qty)+' 件 pcs'+(w.neg?'　⚠️ 負數 negative '+w.neg+' 張':''));}
+  if(X.fg){var g=X.fg,gp=XP.fg||{};L.push('📦 成品入庫 FG received <b>'+N(g.qty)+' 件 pcs・$'+N(g.val)+'</b>'+dv(g.val,gp.val)+(A&&A.rev?'\n　v6 出貨預算 shipment budget $'+N(A.rev[m-1])+'（'+sgn(pct(g.val,A.rev[m-1]))+'）'+this.light(g.val,A.rev[m-1]):''));}
+  var miss=[];if(!X.exp)miss.push('製造費用 Mfg cost');if(!X.wip)miss.push('WIP');if(!X.fg)miss.push('成品入庫 FG');
+  if(miss.length)L.push('⏳ 會計本月還沒進來 Not in yet：'+miss.join('、'));
+  var cl=this.live.close&&this.live.close[ym];
+  L.push(cl?'✅ 制單結案 Orders closed：'+N(cl.n)+' 張・訂單 '+N(cl.qty)+' 件・入庫 '+N(cl.fg)+' 件'+(cl.qty?'（入庫／訂單 '+(cl.fg/cl.qty*100).toFixed(1)+'%）':''):'⏳ 制單結案 Orders closed：還沒接上 PSJERP 結案月報 not linked yet');}
  /* 今年累計 */
  var ytd={act:0,bud:Y.scen.map(function(){return 0;})};Y.months.slice(0,m).forEach(function(q){if(!q.has)return;ytd.act+=q.act;q.bud.forEach(function(b,si){ytd.bud[si]+=b;});});
  var bi=-1,bb=Infinity;ytd.bud.forEach(function(b,si){var d=Math.abs(b-ytd.act);if(d<bb){bb=d;bi=si;}});
@@ -339,5 +404,5 @@ P.monthReport=function(ym,kind){
  return L.join('\n');
 };
 G.VRTBudget={Model:Model,CAT_INFO:CAT_INFO,LAB_INFO:LAB_INFO,NSSF_RATE:NSSF_RATE,PLAN_YEARS:PLAN_YEARS,
- make:function(data,doc,live){return new Model(data,doc,live);},ver:'1.2.0',ADJ_KEY:ADJ_KEY};
+ make:function(data,doc,live){return new Model(data,doc,live);},ver:'1.3.0',ADJ_KEY:ADJ_KEY,ACC_GAS:ACC_GAS,accSummarize:accSummarize,accPayload:accPayload};
 })(typeof window!=='undefined'?window:this);
